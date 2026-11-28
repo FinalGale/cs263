@@ -1,0 +1,58 @@
+{
+  "name": "p3-btb-v1",
+  "description": "P3 (research report 3.3): BTB size and associativity, one change from the baseline (SimpleBTB 4096x1) per point. Screening mode (research report 3.2): engines default, tailcall and jit-on (jit-off dropped), benchmarks richards, nbody, fannkuch, raytrace. The baseline point is baseline-v1 r0.",
+  "hardware": "configs/hardware/baseline.json",
+  "suite": "benchmarks/pyperf/suite.json",
+  "baseline_campaign": "baseline-v1",
+  "engines": [
+    "default",
+    "tailcall",
+    "jit-on"
+  ],
+  "benchmarks": [
+    "richards",
+    "nbody",
+    "fannkuch",
+    "raytrace"
+  ],
+  "points": [
+    {
+      "id": "btb-512x1",
+      "parameter": "BTB entries (assoc 1)",
+      "value": "512 entries, 1-way",
+      "set": [
+        "branch_predictor.btb.params.numEntries=512"
+      ]
+    },
+    {
+      "id": "btb-1024x1",
+      "parameter": "BTB entries (assoc 1)",
+      "value": "1024 entries, 1-way",
+      "set": [
+        "branch_predictor.btb.params.numEntries=1024"
+      ]
+    },
+    {
+      "id": "btb-16384x1",
+      "parameter": "BTB entries (assoc 1)",
+      "value": "16384 entries, 1-way",
+      "set": [
+        "branch_predictor.btb.params.numEntries=16384"
+      ]
+    },
+    {
+      "id": "btb-4096x4",
+      "parameter": "BTB associativity",
+      "value": "4096 entries, 4-way",
+      "set": [
+        "branch_predictor.btb.params.associativity=4"
+      ]
+    }
+  ],
+  "repeats": [
+    {
+      "id": "r0",
+      "pad": 0
+    }
+  ]
+}

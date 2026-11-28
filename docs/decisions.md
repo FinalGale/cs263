@@ -61,6 +61,13 @@ Record a date, the selected option, evidence, alternatives considered, and effec
 - **Evidence:** LLVM 19's tail-duplication limit (llvm PR 78582) merged computed-goto dispatch: Elhage counted 332 `jmp *` sites with clang 18 against 3 with clang 19. That inflated the reported 3.14 tail-call gain. The fix (PR 114990) is in clang 21.1.8 and was not backported to 19.x (research report R4, R26). C0 shows that the clang 21.1.8 builds keep dispatch replicated.
 - **Consequences:** this control tests whether a weak dispatch layout makes the interpreter sensitive to the indirect predictor. It does not enter any engine comparison outside P1.
 
+### D11 — P3, P4, P5 screening sweeps (2026-11-28, captain decision)
+
+- **Decision:** after `p2-conditional-v1`, run P3 (BTB `numEntries` {512, 1024, 16384} at 1-way, plus 4096 entries at 4-way), P4 (L1I {8, 16, 64} KiB, assoc fixed at 8) and P5 (SimpleIndirect 64x2 and 4096x4) from research report section 3.3. The baseline values (BTB 4096x1, L1I 32 KiB, SimpleIndirect 256x2) are `baseline-v1` r0, and P5's 1024x4 point is already in `p1-indirect-v1`. Each campaign uses screening mode (report 3.2): 9 engine configs (3.12 default; 3.13 default and jit-on; 3.14 and 3.15 default, tailcall and jit-on; no `jit-off`), 4 benchmarks, and layout pad r0 only. P6-P10 are not queued; the research agent will re-rank them after seeing results.
+- **Benchmark choice (mine; the report names only a count of 4):** `richards` (call- and attribute-heavy), `nbody` (float, JIT-friendly), `fannkuch` (data-dependent branches), `raytrace` (largest code footprint, relevant to the BTB and L1I). `go`, `deltablue`, `nqueens` and `spectral_norm` are left out of the screening runs and remain in baseline and P1/P2.
+- **Size:** 144 + 108 + 72 = 324 runs; `configs/experiments/p3-btb-v1.json`, `p4-l1i-v1.json`, `p5-indirect-capacity-v1.json`. Checked with `run_queue.py plan` and by applying every `set` override to the baseline hardware spec (no unknown fields).
+- **Consequences:** `/home/dlu/cs263-data/logs/chain2.sh` waits for `chain.sh` (PID 788960) to exit, then runs P3, P4 and P5 in order with 15 workers each, followed by one `--retry-rejected` pass per campaign.
+
 ### D10 — Layout perturbation as the repeat unit (2026-11-28, proposal)
 
 - **Proposal:** gem5 is deterministic, so identical repeats give identical results. Repeats instead set `CS263_PAD` in the guest environment to strings of different lengths, which shifts the initial stack layout. The spread across pads estimates sensitivity to memory layout (cf. "measurement bias" from environment size). Pad 0 is the primary run.

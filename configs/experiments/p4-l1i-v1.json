@@ -1,0 +1,50 @@
+{
+  "name": "p4-l1i-v1",
+  "description": "P4 (research report 3.3): L1 instruction-cache size (assoc fixed at 8), one change from the baseline (32 KiB) per point. Screening mode (research report 3.2): engines default, tailcall and jit-on (jit-off dropped), benchmarks richards, nbody, fannkuch, raytrace. The baseline point is baseline-v1 r0.",
+  "hardware": "configs/hardware/baseline.json",
+  "suite": "benchmarks/pyperf/suite.json",
+  "baseline_campaign": "baseline-v1",
+  "engines": [
+    "default",
+    "tailcall",
+    "jit-on"
+  ],
+  "benchmarks": [
+    "richards",
+    "nbody",
+    "fannkuch",
+    "raytrace"
+  ],
+  "points": [
+    {
+      "id": "l1i-8k",
+      "parameter": "L1I size",
+      "value": "8 KiB",
+      "set": [
+        "caches.l1i.size=8KiB"
+      ]
+    },
+    {
+      "id": "l1i-16k",
+      "parameter": "L1I size",
+      "value": "16 KiB",
+      "set": [
+        "caches.l1i.size=16KiB"
+      ]
+    },
+    {
+      "id": "l1i-64k",
+      "parameter": "L1I size",
+      "value": "64 KiB",
+      "set": [
+        "caches.l1i.size=64KiB"
+      ]
+    }
+  ],
+  "repeats": [
+    {
+      "id": "r0",
+      "pad": 0
+    }
+  ]
+}

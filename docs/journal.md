@@ -204,3 +204,10 @@ Times in this entry are UTC.
 ## 2026-11-28 09:25Z — Worker model change
 
 The gem5 worker was relaunched on Sonnet 5.5 at high effort (for token efficiency) after the handoff above. The chain (`chain.sh`, PID 788960) was not touched; 81 of 288 baseline runs were accepted at 09:20Z. Note: `run_queue.py status` lists in-flight runs as `interrupted`; these are the currently running gem5 processes, not failures.
+
+## 2026-11-28 09:50Z — P3, P4, P5 queued behind the chain
+
+- **Instruction:** the captain asked that P3 (BTB), P4 (L1I size) and P5 (SimpleIndirect capacity) start automatically after `p2-conditional-v1`, so that the machine does not idle. P6-P10 stay unqueued until the research agent re-ranks them.
+- **Done:** wrote three campaign files (see D11), ran `run_queue.py plan` (144, 108, 72 runs, all pending) and checked every override against the baseline hardware spec. Started `chain2.sh`, which polls `chain.sh` (PID 788960) and only then starts P3 → P4 → P5 (15 workers each), then retries rejected runs. `chain.sh` and the running queues were not touched, and the new run directories are separate, so nothing collides.
+- **Choice to review:** the screening benchmarks (richards, nbody, fannkuch, raytrace) are my selection; the research report gives only a count.
+- **ETA (estimates from observed throughput, not measurements):** baseline about 12:00–12:30Z, P1 about 15:00–15:30Z, P2 about 18:30Z, P3–P5 (324 runs) about 23:00–00:00Z.
