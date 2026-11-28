@@ -1,0 +1,9 @@
+% Findings prose for this section; numbers only through generated macros.
+\paragraph{64~KiB is most of the benefit.}
+From the ITTAGE baseline, a 64~KiB L1I lowers cycles to \PGtwoSensDefaultFifteenSixtyfour{} (default), \PGtwoSensJitOffFifteenSixtyfour{} (JIT off) and \PGtwoSensJitOnFifteenSixtyfour{} (JIT on). The speedup of 3.15 JIT on over default is \PGtwoSpJitOnFifteenSixtyfour{} (\PGtwoJitVsOffFifteenSixtyfour{} over JIT off), against \PGoneSpJitOnFifteenBig{} at 128~KiB in G1 and \PGoneSpJitOnFifteenBase{} at 32~KiB. A more realistic 64~KiB cache therefore recovers most but not all of the JIT's advantage.
+
+\paragraph{A 4-way BTB does not change the JIT contrast on this baseline.}
+BTB associativity 4 at 4096 entries gives \PGtwoSensDefaultFifteenFourWay{} (default), \PGtwoSensJitOffFifteenFourWay{} (JIT off) and \PGtwoSensJitOnFifteenFourWay{} (JIT on). The JIT-on speedup over default is \PGtwoSpJitOnFifteenFourWay{}, against \PGtwoSpJitOnFifteenBase{} at the ITTAGE baseline, so unlike the L1I it does not separate the engines here. It removes almost all direct BTB-miss mispredictions for the interpreters (3.15 default: \PGtwoBtbMpkiDefaultFifteenBase{} to \PGtwoBtbMpkiDefaultFifteenFourWay{} MPKI) and most for JIT on (\PGtwoBtbMpkiJitOnFifteenBase{} to \PGtwoBtbMpkiJitOnFifteenFourWay). On the weak-predictor baseline the same BTB change (P3, four kernels) raised the JIT-on speedup only modestly (\PThreeSpJitOnFifteenBase{} to \PThreeSpJitOnFifteenFourWay); with ITTAGE the instruction cache, not the BTB, is the limiting structure for the JIT.
+
+\paragraph{Limits.}
+Same as G1: 3.15 only, six kernels, pad r0, baseline \texttt{p1-indirect-v1} \texttt{ind-ittage} r0.

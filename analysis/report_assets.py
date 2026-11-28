@@ -336,18 +336,26 @@ def main():
     put("LayoutPads", ", ".join(str(r["pad"]) for r in base.spec.get("repeats", [])))
 
     # ---------------- sweeps
+    by_name = {c.name: c for _, c in sweeps}
     for sw, camp in sweeps:
         key = sw["key"]
 
-        def look(point, ver, eng, bench, rep="r0", camp=camp):
+        ref = sw.get("baseline_ref")  # a second named baseline: another campaign's point is this sweep's baseline
+
+        def look(point, ver, eng, bench, rep="r0", camp=camp, ref=ref):
             r = camp.get(point, ver, eng, bench, rep)
             if r is None and point == "baseline":
-                r = base.get("baseline", ver, eng, bench, rep)
+                if ref:
+                    r = by_name[ref["campaign"]].get(ref["point"], ver, eng, bench, rep)
+                else:
+                    r = base.get("baseline", ver, eng, bench, rep)
             return r
 
         # A sweep may cover a subset of benchmarks and engines (screening mode); tables use only those.
         benches = camp.spec.get("benchmarks") or BENCHES
         sweep_engines = engines + ([("3.15", c) for c in camp.spec.get("controls", [])])
+        if camp.spec.get("versions"):
+            sweep_engines = [(v, e) for v, e in sweep_engines if v in camp.spec["versions"]]
         if camp.spec.get("engines"):
             allowed = set(camp.spec["engines"]) | set(camp.spec.get("controls", []))
             sweep_engines = [(v, e) for v, e in sweep_engines if e in allowed]
@@ -395,6 +403,15 @@ def main():
                         a12, av = look(pt["id"], "3.12", "default", b), look(pt["id"], ver, "default", b)
                         xs.append(None if a12 is None or av is None else a12["cycles"] / av["cycles"])
                     put(f"{key}Xver{VKEY[ver]}{pt['key']}", f2(gmean(xs) if all(x is not None for x in xs) else None, ".3f"))
+        # JIT on against its own control, JIT off (same build, JIT disabled), where a sweep has both.
+        for ver in VERSIONS[1:]:
+            if (ver, "jit-on") in sweep_engines and (ver, "jit-off") in sweep_engines:
+                for pt in sw["points"]:
+                    xs = []
+                    for b in benches:
+                        off, on = look(pt["id"], ver, "jit-off", b), look(pt["id"], ver, "jit-on", b)
+                        xs.append(None if off is None or on is None else off["cycles"] / on["cycles"])
+                    put(f"{key}JitVsOff{VKEY[ver]}{pt['key']}", f2(gmean(xs) if all(x is not None for x in xs) else None, ".3f"))
         hdr = ["Engine"] + [tex_escape(pt["label"]) for pt in sw["points"]]
         write(out, f"tab-{sw['id']}-sens.tex", table("@{}l" + "r" * len(sw["points"]) + "@{}", hdr, rows_sens,
               note=f"Sensitivity: geomean over {len(benches)} benchmarks ({tex_escape(', '.join(b.replace(chr(95), ' ') for b in benches))}) of cycles at each {tex_escape(sw['short'])} setting / cycles at the baseline setting (1.000 = no change; below 1 = faster)."))

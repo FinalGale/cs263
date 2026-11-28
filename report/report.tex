@@ -345,6 +345,61 @@ L2 of 256~KiB and 4~MiB against the baseline 1~MiB, for the default builds of al
 
 \input{results-f4.tex}
 
+\subsection{A second reference baseline with ITTAGE (G1, G2)}
+
+The single-change sweeps above all start from a core whose indirect predictor leaves 12--14\% of interpreter cycles as dispatch mispredictions (P1).
+To ask whether the JIT wins on a core that has \emph{both} a strong indirect predictor and an adequate instruction cache, the captain approved exactly one second named baseline, \texttt{baseline-ittage}: the baseline with gem5's ITTAGE as its indirect predictor, identical to P1's ITTAGE point (D18).
+Its reference runs are those of \texttt{p1-indirect-v1}; one run from the new hardware specification reproduced their cycle and instruction counts exactly.
+The campaigns below change one field from that baseline, for 3.15 and all four engines on six kernels.
+
+\subsection{L1I size and prefetcher from the ITTAGE baseline (G1)}
+
+L1I 128~KiB, 512~KiB (capacity-unlimited reference) and the Tagged prefetcher.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{\GeneratedDir/fig-g1.pdf}
+\caption{G1, CPython 3.15.2. Left: cycles relative to each engine's ITTAGE baseline. Right: speedup over 3.15 default.}
+\end{figure}
+
+\begin{table}[H]
+\centering\scriptsize
+\input{\GeneratedDir/tab-g1-sens.tex}
+\caption{L1I size and prefetcher from the ITTAGE baseline (G1): sensitivity (3.15, all four engines).}
+\end{table}
+
+\begin{table}[H]
+\centering\scriptsize
+\input{\GeneratedDir/tab-g1-speedup.tex}
+\caption{L1I size and prefetcher from the ITTAGE baseline (G1): speedup over 3.15 default.}
+\end{table}
+
+\input{results-g1.tex}
+
+\subsection{64~KiB L1I and 4-way BTB from the ITTAGE baseline (G2)}
+
+L1I 64~KiB and BTB associativity 4 at 4096 entries.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{\GeneratedDir/fig-g2.pdf}
+\caption{G2, CPython 3.15.2. Left: cycles relative to each engine's ITTAGE baseline. Right: speedup over 3.15 default.}
+\end{figure}
+
+\begin{table}[H]
+\centering\scriptsize
+\input{\GeneratedDir/tab-g2-sens.tex}
+\caption{64~KiB L1I and 4-way BTB from the ITTAGE baseline (G2): sensitivity (3.15, all four engines).}
+\end{table}
+
+\begin{table}[H]
+\centering\scriptsize
+\input{\GeneratedDir/tab-g2-speedup.tex}
+\caption{64~KiB L1I and 4-way BTB from the ITTAGE baseline (G2): speedup over 3.15 default.}
+\end{table}
+
+\input{results-g2.tex}
+
 \section{Across releases (context)}
 
 \begin{table}[H]
@@ -385,6 +440,8 @@ F1 (L1I prefetcher): \PSevenRuns{} planned, \PSevenAccepted{} accepted, \PSevenR
 F2 (large L1I): \PTwoLargeRuns{} planned, \PTwoLargeAccepted{} accepted, \PTwoLargeRejected{} rejected, \PTwoLargePending{} pending.
 F3 (L1I fill): \PFillRuns{} planned, \PFillAccepted{} accepted, \PFillRejected{} rejected, \PFillPending{} pending.
 F4 (L2 size): \PLtwoRuns{} planned, \PLtwoAccepted{} accepted, \PLtwoRejected{} rejected, \PLtwoPending{} pending.
+G1 (ITTAGE baseline, L1I): \PGoneRuns{} planned, \PGoneAccepted{} accepted, \PGoneRejected{} rejected, \PGonePending{} pending.
+G2 (ITTAGE baseline, L1I and BTB): \PGtwoRuns{} planned, \PGtwoAccepted{} accepted, \PGtwoRejected{} rejected, \PGtwoPending{} pending.
 Raw output and manifests are under \texttt{\$CS263\_DATA/results/raw/<campaign>/} (not committed); the median run took \HostMinMedian{} host minutes.
 
 \begin{table}[H]

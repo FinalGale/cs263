@@ -309,3 +309,10 @@ The captain decided that the research agent chooses the next sweeps and that the
 
 - **Instruction (inbox 025):** drop the `l1i-512k` point from F8 `p4-l1i-jitoff-fill-v1` if F8 has not started; nothing added or reordered.
 - **Done:** F8 had not started (no run directory yet; `chainG.sh` reads the campaign file when it reaches the group). Removed the point; `run_queue.py plan` now gives 72 runs (4 points × 3 jit-off builds × 6 kernels), all pending. Recorded in D14. The running G1 queue and `chainG.sh` were not touched.
+
+## 2026-11-29 00:00Z — G1 and G2 complete: the JIT contrast on the ITTAGE baseline (H16)
+
+- **Result:** `b1-ittage-l1i-v1` (72/72) and `b2-ittage-l1i64-btb-v1` (48/48) accepted, no rejections. The report generator gained a per-sweep `baseline_ref` (a second named baseline whose reference runs are another campaign's point), a `versions` filter, and `JitVsOff` macros (JIT on against its own JIT-off control). G1/G2 are in the report as a subsection with `results-g1.tex`/`results-g2.tex`. Summaries: `/home/dlu/firstmate/data/cs263-gem5-sweeps/g1-summary/SUMMARY.md` and `.../g2-summary/SUMMARY.md`.
+- **G1 key numbers (3.15, 6 kernels, measured):** at the ITTAGE baseline the JIT does not win (JIT on 0.991 of default, 0.969 of its JIT-off control). With a 128 KiB L1I it does: 1.225 over default (1.204 over JIT off); 512 KiB 1.230; Tagged prefetcher 1.141. The F2 sweep on the weak-predictor baseline gave 1.304 at 128 KiB, so the large-cache advantage is smaller with ITTAGE, as P1 predicts, but still large. Tail-call stays level with default (0.989 to 1.001).
+- **G2 key numbers:** 64 KiB L1I gives JIT-on 1.137 over default (1.114 over JIT off); a 4-way BTB does not change the contrast on this baseline (0.998), although it removes most BTB-miss mispredictions (JIT on 2.88 to 0.31 MPKI). With ITTAGE the instruction cache, not the BTB, limits the JIT.
+- **G3:** at 29 of 32 runs accepted at 00:00Z; the dynamic acceptance gate runs when it completes.
