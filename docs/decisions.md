@@ -82,6 +82,12 @@ Record a date, the selected option, evidence, alternatives considered, and effec
 - **Neutrality check (measured, `diag-storeset-neutral`, 3.15 default nbody r0):** with `baseline-storeset.json` and no override, `numCycles` is 14,494,289 and `memOrderViolationEvents` 173,585, identical to `baseline-v1`. So the spec change is neutral. With `SSITSize=4096`, `config.ini` shows `SSITSize=4096` (`LFSTSize=1024`, `SSITAssoc=1`) and the same run has 70 violations and 12,947,146 cycles. This diagnostic is not part of the report; F5 reruns the point.
 - **Consequences:** `chain4.sh` waits for `chain3.sh` (PID 1107709) and then runs F5, F6, F7 with 15 workers each, then a retry pass.
 
+### D14 — Research queue v1.6: F8 and F9, jit-off L1I fills (2026-11-28, standing captain instruction)
+
+- **Decision:** queue after F7: F8 `p4-l1i-jitoff-fill-v1` (L1I 8/16/64/128/512 KiB, engine `jit-off` of 3.13, 3.14 and 3.15 × richards, nbody, fannkuch, raytrace, nqueens, deltablue; 90 runs) and F9 `p7-l1i-prefetch-jitoff-v1` (L1I `TaggedPrefetcher`, `jit-off` × all 8 kernels; 24 runs). The screening L1I campaigns have no `jit-off`, and the baseline shows that `jit-off`, not `default`, is the JIT's control. Existing builds only.
+- **Checks:** `run_queue.py plan` (90 and 24 runs, all pending), every override applied to the baseline spec, and all runs carry `PYTHON_JIT=0`. The two knobs (L1I size, L1I `TaggedPrefetcher`) are the ones whose effect was already confirmed from `config.ini` in D12, so no new smoke run was made. Point ids and values match `p4-l1i-v1`/F2 and F1.
+- **Consequences:** `chain5.sh` waits for `chain4.sh` (PID 2071045). Analysis must key on campaign and point; the jit-off L1I data are in separate campaigns.
+
 ### D10 — Layout perturbation as the repeat unit (2026-11-28, proposal)
 
 - **Proposal:** gem5 is deterministic, so identical repeats give identical results. Repeats instead set `CS263_PAD` in the guest environment to strings of different lengths, which shifts the initial stack layout. The spread across pads estimates sensitivity to memory layout (cf. "measurement bias" from environment size). Pad 0 is the primary run.
