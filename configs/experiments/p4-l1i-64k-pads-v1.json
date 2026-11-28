@@ -1,0 +1,38 @@
+{
+  "name": "p4-l1i-64k-pads-v1",
+  "description": "F15 (research report 0.0): L1I 64 KiB for 3.15, 4 engines, richards, nbody, fannkuch, raytrace, nqueens, deltablue, layout repeats r1 and r2. Layout repeats r1 and r2 only (same pads as baseline-v1; r0 is the point's run in its original campaign), to give error bars. Lowest priority: yields to any captain-approved campaign. Queued from the research report's Next sweep queue v1.9 (section 0.0). Existing builds only.",
+  "hardware": "configs/hardware/baseline.json",
+  "suite": "benchmarks/pyperf/suite.json",
+  "baseline_campaign": "baseline-v1",
+  "versions": [
+    "3.15"
+  ],
+  "benchmarks": [
+    "richards",
+    "nbody",
+    "fannkuch",
+    "raytrace",
+    "nqueens",
+    "deltablue"
+  ],
+  "points": [
+    {
+      "id": "l1i-64k",
+      "parameter": "L1I size",
+      "value": "64 KiB",
+      "set": [
+        "caches.l1i.size=64KiB"
+      ]
+    }
+  ],
+  "repeats": [
+    {
+      "id": "r1",
+      "pad": 40
+    },
+    {
+      "id": "r2",
+      "pad": 1000
+    }
+  ]
+}
