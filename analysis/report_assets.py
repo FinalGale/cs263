@@ -369,6 +369,8 @@ def main():
                 ind = [look(pt["id"], ver, eng, b) for b in BENCHES]
                 if all(r is not None for r in ind):
                     put(f"{key}IndMpki{k}{pt['key']}", f"{sum(r['indirect_mpki'] for r in ind) / len(ind):.2f}")
+                    put(f"{key}CondMpki{k}{pt['key']}",
+                        f"{sum(1000.0 * r['mispred_DirectCond'] / r['insts'] for r in ind) / len(ind):.2f}")
             rows_sens.append([tex_escape(engine_label(ver, eng))] + sens_cells)
             if eng != "default":
                 rows_sp.append([tex_escape(engine_label(ver, eng))] + sp_cells)
@@ -382,6 +384,7 @@ def main():
         put(f"{key}Accepted", str(len(camp.rows)))
         put(f"{key}Rejected", str(len(camp.rejected)))
         put(f"{key}Pending", str(len(camp.missing)))
+        put(f"{key}Retried", str(len(camp.retried)))
 
     # ---------------- run accounting and failures
     put("BaseRuns", str(len(base.planned)))

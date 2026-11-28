@@ -151,6 +151,32 @@ The merged-dispatch control takes part only in this sweep.
 
 \input{results-p1.tex}
 
+\subsection{Conditional branch predictor (P2)}
+
+The conditional predictor is changed from the baseline TournamentBP to BiModeBP, LTAGE or TAGE-SC-L (64 KB), with gem5's default sizes for each; the indirect predictor, BTB and RAS are unchanged.
+This tests whether engine differences, especially the JIT's, depend on conditional-branch prediction quality.
+Conditional MPKI is the mean, over the eight kernels, of mispredicted conditional direct branches per 1000 retired instructions.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{\GeneratedDir/fig-p2.pdf}
+\caption{P2, CPython 3.15.2. Left: each engine's cycles relative to its own baseline. Right: speedup over 3.15 default at each predictor.}
+\end{figure}
+
+\begin{table}[H]
+\centering\scriptsize
+\input{\GeneratedDir/tab-p2-sens.tex}
+\caption{P2 sensitivity, all releases.}
+\end{table}
+
+\begin{table}[H]
+\centering\scriptsize
+\input{\GeneratedDir/tab-p2-speedup.tex}
+\caption{P2: speedup over the same release's default at each predictor.}
+\end{table}
+
+\input{results-p2.tex}
+
 \section{Across releases (context)}
 
 \begin{table}[H]
@@ -180,8 +206,10 @@ The merged-dispatch control takes part only in this sweep.
 \end{table}
 
 \section{Run accounting}
+\label{sec:accounting}
 Baseline: \BaseRuns{} planned runs, \BaseAccepted{} accepted, \BaseRejected{} rejected, \BasePending{} pending; \BaseRetried{} earlier attempts were rejected and rerun.
-P1: \POneRuns{} planned, \POneAccepted{} accepted, \POneRejected{} rejected, \POnePending{} pending.
+P1: \POneRuns{} planned, \POneAccepted{} accepted, \POneRejected{} rejected, \POnePending{} pending; \POneRetried{} earlier attempts rerun.
+P2: \PTwoRuns{} planned, \PTwoAccepted{} accepted, \PTwoRejected{} rejected, \PTwoPending{} pending; \PTwoRetried{} earlier attempts rerun.
 Raw output and manifests are under \texttt{\$CS263\_DATA/results/raw/<campaign>/} (not committed); the median run took \HostMinMedian{} host minutes.
 
 \begin{table}[H]
