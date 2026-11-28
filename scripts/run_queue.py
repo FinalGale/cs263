@@ -169,7 +169,7 @@ def state(out, run):
     return "interrupted" if d.exists() else "pending"
 
 
-def execute(out, run, image, timeout, progress_ticks, retry_rejected=False):
+def execute(out, run, image, timeout, progress_ticks, retry_rejected=False, stall_seconds=1800):
     d = out / run["key"]
     if not claim(out, run):
         return run["key"], "skipped (claimed by another queue process)"
@@ -177,12 +177,12 @@ def execute(out, run, image, timeout, progress_ticks, retry_rejected=False):
         st = state(out, run)
         if st == "accepted" or (st == "rejected" and not retry_rejected):
             return run["key"], f"skipped ({st} meanwhile)"
-        return _execute(out, run, image, timeout, progress_ticks, st)
+        return _execute(out, run, image, timeout, progress_ticks, st, stall_seconds)
     finally:
         (out / ".claims" / run["key"]).unlink(missing_ok=True)
 
 
-def _execute(out, run, image, timeout, progress_ticks, st):
+def _execute(out, run, image, timeout, progress_ticks, st, stall_seconds=1800):
     d = out / run["key"]
     if st == "rejected":  # keep the rejected attempt as a record
         dest = out / ".attempts" / f"{run['key']}-{dt.datetime.now(dt.timezone.utc):%Y%m%dT%H%M%SZ}"
@@ -198,7 +198,7 @@ def _execute(out, run, image, timeout, progress_ticks, st):
         json.dump(meta, f)
     cmd = [sys.executable, str(REPO / "scripts/run_gem5.py"), "--label", run["key"],
            "--out-dir", str(d), "--roi-switch", "--meta", f.name, "--image", image,
-           "--timeout", str(timeout), "--progress-ticks", str(progress_ticks),
+           "--timeout", str(timeout), "--progress-ticks", str(progress_ticks), "--stall-seconds", str(stall_seconds),
            "--hw", str(REPO / run["hw"]), "--engine", f"cpython-{run['version']}-{run['engine']}",
            "--binary", run["binary"], "--guest-mount", f"{run['install']}={GUEST_PYTHON}",
            "--expected-stdout", str(REPO / run["expected"])]
@@ -229,6 +229,8 @@ def main():
     ap.add_argument("--retry-rejected", action="store_true")
     ap.add_argument("--image", default="cs263-gem5:v26.0.0.0-x86-opt")
     ap.add_argument("--timeout", type=int, default=3 * 3600, help="host seconds per run before it is killed and rejected")
+    ap.add_argument("--stall-seconds", type=int, default=1800,
+                    help="kill a run whose retired-instruction heartbeat does not change for this many host seconds (0 = off); it is then rejected as stalled")
     ap.add_argument("--progress-ticks", type=int, default=10_000_000_000,
                     help="heartbeat interval in simulated ticks (10 ms); progress is in each run's gem5.stdout")
     opts = ap.parse_args()
@@ -247,10 +249,12 @@ def main():
     todo = [r for r in runs if states[r["key"]] in ("pending", "interrupted")
             or (opts.retry_rejected and states[r["key"]] == "rejected")]
     todo = [r for r in todo if all(s in r["key"] for s in opts.only)]
+    # A rejected run whose directory holds NO_RETRY is a confirmed deterministic failure: do not rerun it.
+    todo = [r for r in todo if not (states[r["key"]] == "rejected" and (out / r["key"] / "NO_RETRY").exists())]
     print(f"running {len(todo)} with {opts.jobs} parallel gem5 processes", flush=True)
     done = 0
     with cf.ThreadPoolExecutor(opts.jobs) as pool:
-        for fut in cf.as_completed([pool.submit(execute, out, r, opts.image, opts.timeout, opts.progress_ticks, opts.retry_rejected) for r in todo]):
+        for fut in cf.as_completed([pool.submit(execute, out, r, opts.image, opts.timeout, opts.progress_ticks, opts.retry_rejected, opts.stall_seconds) for r in todo]):
             key, st = fut.result()
             done += 1
             print(f"[{done}/{len(todo)}] {st:9s} {key}", flush=True)

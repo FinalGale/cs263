@@ -118,6 +118,26 @@ def apply_override(spec, assignment):
     node[parts[-1]] = value
 
 
+def last_retired(path):
+    """Instructions retired so far, from the last PROGRESS heartbeat in gem5.stdout (None if unknown)."""
+    try:
+        with open(path, "rb") as f:
+            f.seek(0, os.SEEK_END)
+            f.seek(max(0, f.tell() - 4096))
+            lines = f.read().decode(errors="replace").splitlines()
+    except OSError:
+        return None
+    for line in reversed(lines):
+        if line.startswith("PROGRESS "):
+            try:
+                insts = json.loads(line[len("PROGRESS "):])["insts"]
+            except (ValueError, KeyError):
+                return None
+            vals = [v for v in insts.values() if v is not None]
+            return max(vals) if vals else None
+    return None
+
+
 def parse_stats(path):
     """Return (first dump as {name: value string}, number of dumps)."""
     stats, dumps = {}, 0
@@ -206,6 +226,8 @@ def main():
                    "(used to give every engine the same interpreter path)")
     p.add_argument("--timeout", type=int, default=0, metavar="SECONDS",
                    help="kill the simulation after SECONDS of host time and record the run as rejected (0 = none)")
+    p.add_argument("--stall-seconds", type=int, default=0, metavar="SECONDS",
+                   help="kill the run if the heartbeat's retired-instruction count does not change for this many host seconds (needs --progress-ticks); the run is then rejected as stalled")
     p.add_argument("--progress-ticks", type=int, default=0,
                    help="se_run.py heartbeat: print a PROGRESS line to gem5.stdout every N simulated ticks")
     p.add_argument("--out-dir", type=Path, help="run directory (must not exist)")
@@ -259,14 +281,30 @@ def main():
     t0 = time.monotonic()
     # Stream console output to the run directory so heartbeats are visible live.
     timed_out = False
+    stalled = False
     with open(out / "gem5.stdout", "w") as so, open(out / "gem5.stderr", "w") as se:
         proc = subprocess.Popen(docker_cmd, stdout=so, stderr=se)
-        try:
-            proc.wait(timeout=opts.timeout or None)
-        except subprocess.TimeoutExpired:
-            timed_out = True
-            run(["docker", "kill", container])
-            proc.wait()
+        last_insts, last_change = None, time.monotonic()
+        while True:
+            try:
+                proc.wait(timeout=20 if opts.stall_seconds else (opts.timeout or None))
+                break
+            except subprocess.TimeoutExpired:
+                now = time.monotonic()
+                if opts.timeout and now - t0 > opts.timeout:
+                    timed_out = True
+                    run(["docker", "kill", container])
+                    proc.wait()
+                    break
+                if opts.stall_seconds:
+                    insts = last_retired(out / "gem5.stdout")
+                    if insts != last_insts:
+                        last_insts, last_change = insts, now
+                    elif insts is not None and now - last_change > opts.stall_seconds:
+                        stalled = True
+                        run(["docker", "kill", container])
+                        proc.wait()
+                        break
     wall = time.monotonic() - t0
 
     m5out = out / "m5out"
@@ -279,6 +317,7 @@ def main():
 
     checks = {
         "finished_within_timeout": not timed_out,
+        "not_stalled": not stalled,
         "gem5_process_exit_zero": proc.returncode == 0,
         "simulator_exit_normal": bool(sim_exit) and sim_exit["exit_cause"] == NORMAL_EXIT_CAUSE,
         "guest_exit_code_zero": bool(sim_exit) and sim_exit["exit_code"] == 0,

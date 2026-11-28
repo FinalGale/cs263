@@ -159,6 +159,25 @@
           "key": "Large"
         }
       ]
+    },
+    {
+      "key": "PSeven",
+      "id": "p7",
+      "campaign": "p7-l1i-prefetch-v1",
+      "title": "L1I prefetcher (F1)",
+      "short": "L1I prefetcher",
+      "points": [
+        {
+          "id": "baseline",
+          "label": "none (baseline)",
+          "key": "Base"
+        },
+        {
+          "id": "l1i-pf-tagged",
+          "label": "Tagged",
+          "key": "Tagged"
+        }
+      ]
     }
   ]
 }
