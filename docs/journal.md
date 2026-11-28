@@ -123,3 +123,23 @@ Times are local to the lab host (US Pacific, UTC−8) unless marked Z.
 
 ### ~23:40 — Merged-dispatch control (captain decision, inbox 003)
 - **Tried:** started downloading official `LLVM-19.1.7-Linux-X64.tar.xz` (1.65 GB, no GitHub asset digest) and its `.sig`. Added `/opt/llvm19` (only the clang drivers and resource headers) to the builder image, a `controls.default-clang19` entry in `configs/cpython/build.json`, control support in `build_variant.sh` (base variant's configure arguments, only CC/CXX differ), and the engine in `run_queue.py` (only for campaigns that list it). Recorded as D9.
+
+## 2026-11-28
+
+### ~00:00 — C2: instructions per iteration (atomic CPU ROI runs, 3.15 default and jit-on)
+- **Tried:** 16 atomic ROI runs (`$CS263_DATA/results/raw/.diagnostics/c2/`), 12 in parallel, with the provisional sizes.
+- **Result (3.15 default, per measured iteration):** deltablue(50) 20.9M, fannkuch(7) 50.9M, go(10) 68.3M, nbody(2000) 127.5M, nqueens(6) 16.0M, raytrace(20) 124.4M, spectral_norm(40) 123.7M, richards(1 upstream run) 547.6M. All were "rejected" only because the atomic CPU has no branch counters, as expected. **Setback:** 90M instructions *after* the measured region (more than startup), mostly the engine report's `import json` (which pulls in `re`) and `sysconfig`.
+- **Next:** the engine report now prints a Python literal (parsed with `ast.literal_eval`) and drops `sysconfig`; build-time engine flags come from the build manifest. Native import time fell from about 8.6 ms to 3.6 ms.
+
+### ~00:05 — LLVM 19.1.7 verification
+- **Tried:** downloaded `LLVM-19.1.7-Linux-X64.tar.xz` and `.sig`.
+- **Result:** the `.sig` URL returned 404, and the release has no asset digest. It does ship `LLVM-19.1.7-Linux-X64.tar.xz.jsonl`, a Sigstore SLSA provenance bundle. `gh attestation verify <file> --bundle <jsonl> --repo llvm/llvm-project` passed: subject SHA-256 `4a5ec539…caf679`, signed by `.github/workflows/release-binaries.yml@refs/tags/llvmorg-19.1.7`.
+- **Next:** pinned that SHA-256 in `docker/cpython-build/Dockerfile`, rebuilt the image, and rebuilt all 9 builds plus the control on that one image.
+
+### ~00:10 — C0 gate for the merged-dispatch control
+- **Result:** `3.15/default-clang19` has **1** `jmp *` site in `_PyEval_EvalFrameDefault`, against 282 for clang 21.1.8. The eval loop is 54,142 bytes against 65,817. Dispatch is merged, so the control is valid for P1 (D9). The other builds' counts were unchanged after the rebuild.
+
+### ~00:15 — Sizing: richards input and JIT warm-up
+- **Setback 1:** a richards iteration is one upstream `Richards.run(1)` (548M instructions). Making the `10000` argument of `IdleTask(...)` the input did nothing (identical counts and time at 10 and 10000), because that argument is an ignored work-queue parameter. The real bound is `IdleTaskRec.count` (upstream 10000). With it as the input, 10000 reproduces upstream's 9297/23246 and 200 gives 187/468.
+- **Setback 2:** with about 10M instructions per iteration, 3.14/3.15 `jit-on` needed many iterations before traces formed. Native executor counts at warm-ups of 2/4/8/16/40 (3.15): richards 0/1/2/3/8, deltablue 0/0/0/0/6, raytrace 0/0/2/5/6, go 1/1/1/3/25. 3.13 (threshold 16) forms traces almost at once.
+- **Decision:** warm-up 16, detailed warm-up 1, measured 4 (D5). Executor counts are reported, because "JIT on" does not by itself mean that JIT code dominates the measured region.

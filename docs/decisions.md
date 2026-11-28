@@ -17,6 +17,24 @@ Record a date, the selected option, evidence, alternatives considered, and effec
 
 ## Entries
 
+### D5 — Benchmarks and measured region (2026-11-28)
+
+- **Decision:**
+  - **Kernels:** eight pyperformance 1.14.0 kernels: nbody, spectral_norm, fannkuch, nqueens, richards, deltablue, raytrace, go. `benchmarks/pyperf/vendor.py` copies them from the archive (SHA-256 checked), removing only `import pyperf` and the `__main__` block.
+  - **Harness:** `benchmarks/pyperf/harness.py` runs fixed iterations of each upstream loop body. Sizes and counts are in `benchmarks/pyperf/suite.json`: one iteration is about 10M guest instructions in 3.15 default; there are 16 warm-up iterations, 1 detailed warm-up, and 4 measured iterations.
+  - **Measured region:** guest m5 ops from the built-in `_cs263_m5` module. Startup and warm-up run on the atomic CPU, `workbegin` switches to O3, and the measured region lies between `resetstats` and `dumpstats`. `workend` switches back to atomic for output and the engine report.
+  - **Expected output:** native runs of every engine of a version must agree; that output becomes `benchmarks/pyperf/expected/<version>/`.
+- **Evidence:**
+  - The measured region retires the same instruction count on O3 and on the atomic CPU (nbody: 127,527,986), so the two CPUs execute one instruction stream.
+  - A run that fails the measured-region check (`roi_markers_seen`) is rejected.
+  - Executor counts after the run show JIT traces in `jit-on` only.
+  - The warm-up length follows native executor counts. With 2 warm-up iterations, 3.14/3.15 `jit-on` had 0 executors for richards, deltablue, raytrace, and go. The counts stabilize by about 16 iterations for most kernels; go and deltablue still grow at 40.
+- **Alternatives:** whole-process measurement with startup subtraction (rejected: startup is about 70M instructions and would dominate); O3 for the whole run (about 2x the host time); larger inputs (longer O3 time per run).
+- **Consequences:**
+  - `jit-on` is measured after a fixed warm-up, not at a proven steady state; the executor counts are reported with the results.
+  - `richards` uses `IdleTaskRec.count` = 200 instead of 10000, and the harness checks the resulting counts against the native expected output.
+  - Tail-call and JIT-build flags are build properties, checked in the build manifests; each run records the binary SHA-256 and links its build manifest.
+
 ### D8 — CPython versions, lab host, and data root (2026-11-28)
 
 - **Decision:** build every engine each release supports, from the latest patch release of each series, pinned by commit:
