@@ -1,0 +1,44 @@
+{
+  "name": "p4-l1i-large-v1",
+  "description": "F2 (research report 0.0): large L1I (assoc stays 8). 512 KiB is a capacity-unlimited reference, not a realistic design point. 9 engine configs x 6 benchmarks. One hardware field changed from the baseline per point; the baseline point is baseline-v1 r0; layout pad r0 only. Queued from the research report's Next sweep queue v1.4 (section 0.0).",
+  "hardware": "configs/hardware/baseline.json",
+  "suite": "benchmarks/pyperf/suite.json",
+  "baseline_campaign": "baseline-v1",
+  "engines": [
+    "default",
+    "tailcall",
+    "jit-on"
+  ],
+  "benchmarks": [
+    "richards",
+    "nbody",
+    "fannkuch",
+    "raytrace",
+    "nqueens",
+    "deltablue"
+  ],
+  "points": [
+    {
+      "id": "l1i-128k",
+      "parameter": "L1I size",
+      "value": "128 KiB",
+      "set": [
+        "caches.l1i.size=128KiB"
+      ]
+    },
+    {
+      "id": "l1i-512k",
+      "parameter": "L1I size",
+      "value": "512 KiB (capacity-unlimited reference)",
+      "set": [
+        "caches.l1i.size=512KiB"
+      ]
+    }
+  ],
+  "repeats": [
+    {
+      "id": "r0",
+      "pad": 0
+    }
+  ]
+}

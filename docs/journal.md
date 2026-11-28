@@ -215,3 +215,9 @@ The gem5 worker was relaunched on Sonnet 5.5 at high effort (for token efficienc
 ## 2026-11-28 09:55Z — Standing instruction on sweep queueing
 
 The captain decided that the research agent chooses the next sweeps and that they are queued without captain approval. When firstmate forwards an updated "Next sweep queue" from the research report, the gem5 worker creates the campaign files, validates them with `run_queue.py plan` and by applying the overrides to the baseline spec, commits them, and appends them to the chain (`chain2.sh` pattern, no duplicate run sets). An entry that would break a measurement rule or needs a new kind of build is reported as `needs-decision` instead. No updated queue has been forwarded yet.
+
+## 2026-11-28 10:05Z — Research queue v1.4: F1–F4 queued behind P5
+
+- **Instruction:** research report v1.4 section 0.0, relayed by firstmate. Queue F1 `p7-l1i-prefetch-v1`, F2 `p4-l1i-large-v1`, F3 `p4-l1i-fill-v1`, F4 `p10-l2-xver-v1` (see D12), but not the provisional V1–V4.
+- **Done:** wrote the four campaign files (72, 108, 54, 16 runs, all pending in `run_queue.py plan`), applied every override to the baseline spec, and ran four small O3 smoke runs to check that the knobs take effect (prefetcher present with `pfIssued` > 0; cache sizes resolved). Started `chain3.sh`, which polls `chain2.sh` (PID 1039057). The running chains and queues were not touched.
+- **ETA (estimates, from the research report's measured cost of 486 s mean per run, ±30%):** the chain ends about 01:45Z on 2026-11-29. Baseline about 12:15Z, P1 about 15:15Z, P2 about 18:30Z, P3–P5 about 23:30Z, F1–F4 about 01:45Z.

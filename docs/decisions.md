@@ -68,6 +68,13 @@ Record a date, the selected option, evidence, alternatives considered, and effec
 - **Size:** 144 + 108 + 72 = 324 runs; `configs/experiments/p3-btb-v1.json`, `p4-l1i-v1.json`, `p5-indirect-capacity-v1.json`. Checked with `run_queue.py plan` and by applying every `set` override to the baseline hardware spec (no unknown fields).
 - **Consequences:** `/home/dlu/cs263-data/logs/chain2.sh` waits for `chain.sh` (PID 788960) to exit, then runs P3, P4 and P5 in order with 15 workers each, followed by one `--retry-rejected` pass per campaign.
 
+### D12 — Research queue v1.4 firm entries F1–F4 (2026-11-28, standing captain instruction)
+
+- **Decision:** queue four campaigns after P3–P5, taken from research report section 0.0 (v1.4): `p7-l1i-prefetch-v1` (L1I `TaggedPrefetcher`, 9 engine configs × all 8 benchmarks, 72 runs), `p4-l1i-large-v1` (L1I 128 KiB and 512 KiB, 9 × 6 benchmarks, 108 runs), `p4-l1i-fill-v1` (L1I 8/16/64 KiB on nqueens and deltablue, 54 runs), `p10-l2-xver-v1` (L2 256 KiB and 4 MiB, default builds of 4 versions × deltablue and go, 16 runs). 250 runs. The provisional V1–V4 entries are not queued.
+- **Interpretation notes:** 512 KiB L1I is a capacity-unlimited reference, not a realistic design point. `p4-l1i-fill-v1` reuses the point ids of `p4-l1i-v1` but is a separate campaign with different benchmarks; analysis must key on campaign and point. The baseline for every campaign is `baseline-v1` r0.
+- **Effect checks (config only, C smoke `collatz` 20000 under O3; not measurements):** with `caches.l1i.prefetcher=TaggedPrefetcher`, `config.ini` shows a `TaggedPrefetcher` under `l1i-cache-0` (degree 2, on_inst true, on_miss false, prefetch_on_pf_hit true) and `pfIssued` = 1758 > 0. The L1I 512 KiB and L2 256 KiB / 4 MiB runs show the resolved sizes (524288, 262144, 4194304) with associativity unchanged (8 and 16). Outputs are in `$CS263_DATA/results/raw/.diagnostics/f1chk-pf`, `f2chk-512k`, `f4chk-l2-256k`, `f4chk-l2-4m`.
+- **Consequences:** `chain3.sh` waits for `chain2.sh`, then runs F1, F2, F3 and F4 in order with 15 workers each, then one retry pass per campaign.
+
 ### D10 — Layout perturbation as the repeat unit (2026-11-28, proposal)
 
 - **Proposal:** gem5 is deterministic, so identical repeats give identical results. Repeats instead set `CS263_PAD` in the guest environment to strings of different lengths, which shifts the initial stack layout. The spread across pads estimates sensitivity to memory layout (cf. "measurement bias" from environment size). Pad 0 is the primary run.
