@@ -163,3 +163,40 @@ Times are local to the lab host (US Pacific, UTC−8) unless marked Z.
 - **Result:** the host has no TeX, and its Python 3.14 cannot install the pinned `numpy==2.2.6` (no cp314 wheels). **Setback:** while restarting an image build, `pkill -f "docker build … cs263-report"` again matched its own shell (exit 144), the same mistake as at 23:40. Lesson: never `pkill -f` with a pattern that appears in the same command line.
 - **Workaround:** `docker/report/Dockerfile` (same Ubuntu snapshot; TeX Live, latexmk, Python 3.12 venv with `analysis/requirements.txt`, poppler for page previews) and `make report-docker` / `make report-draft`. The new `analysis/report_assets.py` validates every campaign run (completeness, required checks, engine mode, no executors outside `jit-on`) and writes 449 macros, tables, and figures. The draft report builds from the first 17 baseline runs.
 - **Setback:** a LaTeX macro name with digits (`MeanL1iMpki…`) was rejected by the generator's own name check; counter keys now map to letter-only names (`IcacheMpki`, `LtwoMpki`).
+
+## 2026-11-28 09:16Z — Handoff state (worker relaunch onto another model)
+
+Times in this entry are UTC.
+
+**Done (committed on `fm/cs263-gem5-sweeps`):**
+- **Images:** gem5 v26.0.0.0 (`cs263-gem5:v26.0.0.0-x86-opt`), the CPython builder (`cs263-cpython-build:llvm21.1.8-amd64`, with LLVM 21.1.8, Ubuntu clang 18/19, and official clang 19.1.7 at `/opt/llvm19`), and the report image (`cs263-report:texlive2023-py312`). All are on amd64 with the pinned Ubuntu snapshot.
+- **Builds:** 9 builds plus the D9 control, all under `$CS263_DATA/build/cpython/<ver>/<variant>/`, from one builder image:
+  - 3.12 default; 3.13 default and jit; 3.14 default, tailcall and jit; 3.15 default, tailcall and jit;
+  - control: `3.15/default-clang19`, which C0 shows has merged dispatch (1 `jmp *` site, against 282).
+  C0 output is in `$CS263_DATA/analysis/c0/c0.json` (`analysis/c0_dispatch.py`).
+- **Benchmarks:** suite v1 (`benchmarks/pyperf/suite.json`): 8 kernels, about 10M instructions per iteration, warm-up 16 / detailed 1 / measured 4. Expected outputs come from native runs (`make_expected.py`, all engines agree).
+- **Diagnostics:** in `$CS263_DATA/results/raw/.diagnostics/` (ROI validation, C2 sizing, assertion reruns, P1/P2 config checks).
+
+**Running (do not restart; `$CS263_DATA/logs/chain.sh` sequences them):**
+
+| Campaign | Runs | Logs | State at 09:15Z | ETA |
+| --- | --- | --- | --- | --- |
+| `baseline-v1` | 288 = 12 engine configs × 8 benchmarks × layout pads r0/r1/r2 | `queue-baseline.log` | 74 manifests, 0 rejected (1 earlier crash kept in `.attempts/`) | about 12:00–12:30Z |
+| `p1-indirect-v1` | 320 = 3 points × 96, plus the clang-19 control at 4 points | `queue-p1-a.log` (4 workers); `chain.sh` adds 11 when the baseline ends (`queue-p1-b.log`) | 20 done | about 15:00–15:30Z |
+| `p2-conditional-v1` | BiModeBP, LTAGE, TAGE_SC_L_64KB | `queue-p2.log` | not started; `chain.sh` starts it with 15 workers once P1 (and its retries) finish | about 18:30Z |
+
+- `chain.sh` also reruns rejected baseline and P1 runs once (`--retry-rejected`, old attempts kept in `.attempts/`).
+- Check progress with `CS263_DATA=/home/dlu/cs263-data scripts/run_queue.py status configs/experiments/<campaign>.json`. Each run directory's `gem5.stdout` carries `PROGRESS` heartbeats.
+
+**Analysis code:**
+- `analysis/cs263stats.py`: run loader (first stats dump, per-branch-type mispredictions, three cache levels, ENGINE_REPORT).
+- `analysis/report_assets.py` with `analysis/report_config.json` (baseline plus P1 so far): validation, macros, tables, figures.
+- `report/report.tex`: structure and methods.
+- `make report-draft CS263_DATA=/home/dlu/cs263-data` builds `build/report/report.pdf` from partial data. The full `make report-docker` refuses pending runs.
+
+**Next:**
+1. When the baseline completes, write the findings prose in `report/results-summary.tex`, `results-baseline.tex`, and `results-crossversion.tex` (currently placeholders, "Results pending"). Use macros only, and state directions from the data, e.g. JIT on vs default per version, tail-call gain and its instruction-count vs misprediction mechanism (H1c/H1d), and the layout spread.
+2. Append a status `working:` milestone line for "baseline complete" with a one-line key finding.
+3. When P1 completes, write `results-p1.tex` and post the P1 milestone. Then add P2 to `analysis/report_config.json` and to `report.tex` (a sweep section like P1).
+4. When the baseline, P1 and (if firstmate agrees) P2 are complete and `make report-docker` builds without `--draft`, post `done:` (that starts the no-mistakes pipeline). Do not commit after that run.
+5. Still open: the root cause of the transient atomic-CPU `Packet::dataStatic` assertion (seen once); the first calibration run's unexplained slowness; D10 layout padding stays a proposal until the baseline spread is known.
