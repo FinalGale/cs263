@@ -181,7 +181,7 @@ Conditional MPKI is the mean, over the eight kernels, of mispredicted conditiona
 
 The BTB (SimpleBTB, baseline 4096 entries, direct-mapped) is varied in entries at one way, and in associativity at the baseline size.
 This is a screening sweep over four kernels (richards, nbody, fannkuch, raytrace) and the default, tail-call and JIT-on engines.
-BTB-miss MPKI is the mean, over those kernels, of mispredictions caused by a BTB miss per 1000 retired instructions.
+BTB-miss MPKI is the mean, over those kernels, of mispredicted direct conditional, direct unconditional and direct-call branches whose BTB lookup missed, per 1000 retired instructions. (gem5's \texttt{mispredictDueToBTBMiss} total also counts every indirect misprediction, because indirect jumps are not installed in the BTB when an indirect predictor exists, so we use only the direct components.)
 
 \begin{figure}[H]
 \centering

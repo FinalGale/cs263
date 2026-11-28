@@ -105,7 +105,12 @@ def load(run_dir):
     row["cond_predicted"] = num(st.get(bp + "condPredicted"))
     row["cond_predicted_taken"] = num(st.get(bp + "condPredictedTaken"))
     row["indirect_mispred"] = num(st.get(bp + "indirectMispredicted"))
-    row["btb_miss_mispred"] = num(st.get(bp + "mispredictDueToBTBMiss_0::total"))
+    # mispredictDueToBTBMiss_0::total also counts every indirect misprediction here (indirect
+    # jumps are not installed in the BTB when an indirect predictor exists), so BTB-miss
+    # mispredictions are the direct components only (research report R51).
+    row["btb_miss_mispred_total"] = num(st.get(bp + "mispredictDueToBTBMiss_0::total"))
+    _btb = [num(st.get(bp + f"mispredictDueToBTBMiss_0::{t}")) for t in ("DirectCond", "DirectUncond", "CallDirect")]
+    row["btb_miss_mispred"] = None if any(v is None for v in _btb) else sum(_btb)
     row["btb_lookups"] = num(st.get(bp + "BTBLookups"))
     row["btb_hits"] = num(st.get(bp + "BTBHits"))
     for k, name in CACHES.items():
