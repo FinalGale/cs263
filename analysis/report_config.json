@@ -317,5 +317,9 @@
         }
       ]
     }
-  ]
+  ],
+  "layout_control": {
+    "campaign": "l1-layout-baseline-v1",
+    "version": "3.15"
+  }
 }

@@ -53,6 +53,7 @@ Three kinds of contrast are reported:
 A labelled \emph{control} build tests the compiler interaction directly. It is 3.15.2 default built with clang 19.1.7, whose tail-duplication limit merges computed-goto dispatch into a single indirect jump. That compiler effect inflated the first reported tail-call gains.
 
 \section{Setup}
+\label{sec:setup}
 
 \begin{table}[H]
 \centering\small
@@ -400,6 +401,22 @@ L1I 64~KiB and BTB associativity 4 at 4096 entries.
 
 \input{results-g2.tex}
 
+\section{Uncertainty from code layout}
+\label{sec:layout}
+
+The stack-padding repeats of the baseline change the layout of the initial stack and not the code, so they understate how far two builds of the same design can differ.
+To measure that, the captain approved a layout control (D18): four extra 3.15 builds, default and tail-call each configured with \texttt{CFLAGS=-falign-functions=32} and \texttt{=64}, which aligns every function start to that many bytes (the clang default is 16) and changes nothing inside a function.
+Each is run at the baseline hardware on all eight kernels.
+
+\begin{table}[H]
+\centering\scriptsize
+\input{\GeneratedDir/tab-layout-control.tex}
+\caption{Layout spread of cycles for default and tail-call (three layouts each) and the tail-call speedup over default across the nine layout pairs.}
+\label{tab:layout}
+\end{table}
+
+\input{results-g3.tex}
+
 \section{Across releases (context)}
 
 \begin{table}[H]
@@ -442,6 +459,7 @@ F3 (L1I fill): \PFillRuns{} planned, \PFillAccepted{} accepted, \PFillRejected{}
 F4 (L2 size): \PLtwoRuns{} planned, \PLtwoAccepted{} accepted, \PLtwoRejected{} rejected, \PLtwoPending{} pending.
 G1 (ITTAGE baseline, L1I): \PGoneRuns{} planned, \PGoneAccepted{} accepted, \PGoneRejected{} rejected, \PGonePending{} pending.
 G2 (ITTAGE baseline, L1I and BTB): \PGtwoRuns{} planned, \PGtwoAccepted{} accepted, \PGtwoRejected{} rejected, \PGtwoPending{} pending.
+G3 (layout control): \LayCtlRuns{} planned, \LayCtlAccepted{} accepted, \LayCtlRejected{} rejected, \LayCtlPending{} pending.
 Raw output and manifests are under \texttt{\$CS263\_DATA/results/raw/<campaign>/} (not committed); the median run took \HostMinMedian{} host minutes.
 
 \begin{table}[H]

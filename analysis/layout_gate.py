@@ -112,8 +112,8 @@ def dynamic():
             if c["status"] != "accepted" or r0["status"] != "accepted":
                 rows[b] = {"item3": False, "status": c["status"]}
                 continue
-            d_dis = c["committed_IndirectUncond"] - r0["committed_IndirectUncond"]
-            d_ins = c["insts"] - r0["insts"]
+            d_dis = int(c["committed_IndirectUncond"] - r0["committed_IndirectUncond"])
+            d_ins = int(c["insts"] - r0["insts"])
             rows[b] = {"item3": item3, "dispatch_base": r0["committed_IndirectUncond"], "dispatch_control": c["committed_IndirectUncond"],
                        "item4_delta": d_dis, "item4": abs(d_dis) <= 10, "insts_base": r0["insts"], "insts_control": c["insts"],
                        "item5_insts_delta": d_ins, "item5_pct": 100.0 * d_ins / r0["insts"],

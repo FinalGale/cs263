@@ -425,6 +425,84 @@ def main():
         put(f"{key}Pending", str(len(camp.missing)))
         put(f"{key}Retried", str(len(camp.retried)))
 
+    # ---------------- layout control (G3): rebuilds with -falign-functions=32 and 64
+    lc = cfg.get("layout_control")
+    if lc:
+        lcamp = Campaign(raw, lc["campaign"], checks, opts.draft)
+        ver = lc["version"]
+        builds = {"Default": ("default", [("Base", "default"), ("FaThirtytwo", "default-fa32"), ("FaSixtyfour", "default-fa64")]),
+                  "TailCall": ("tailcall", [("Base", "tailcall"), ("FaThirtytwo", "tailcall-fa32"), ("FaSixtyfour", "tailcall-fa64")])}
+
+        def lrow(eng, b):  # the unperturbed build is baseline-v1 r0
+            return base.get("baseline", ver, eng, b, "r0") if eng in ("default", "tailcall") \
+                else lcamp.get("baseline", ver, eng, b, "r0")
+
+        cyc = {(e, b): None for _, (_, bl) in builds.items() for _, e in bl for b in BENCHES}
+        for _, (_, bl) in builds.items():
+            for _, e in bl:
+                for b in BENCHES:
+                    r = lrow(e, b)
+                    cyc[(e, b)] = None if r is None else r
+        complete = all(v is not None for v in cyc.values())
+        if complete:
+            spread_rows = []
+            inst_max, disp_max = 0.0, 0
+            for ek, (eng, bl) in builds.items():
+                for lk, e in bl[1:]:
+                    ratios = [cyc[(e, b)]["cycles"] / cyc[(eng, b)]["cycles"] for b in BENCHES]
+                    put(f"LayCtl{ek}{lk}Geo", f2(gmean(ratios), ".3f"))
+                    put(f"LayCtl{ek}{lk}Pct", fsign((gmean(ratios) - 1) * 100))
+                    for b in BENCHES:
+                        x, y = cyc[(e, b)], cyc[(eng, b)]
+                        inst_max = max(inst_max, abs(x["insts"] - y["insts"]) / y["insts"] * 100)
+                        disp_max = max(disp_max, abs(int(x["committed_IndirectUncond"] - y["committed_IndirectUncond"])))
+            put("LayCtlInstMaxPct", f"{inst_max:.3f}")
+            put("LayCtlDispMax", str(disp_max))
+            tail_all = []
+            straddle = 0
+            for b in BENCHES:
+                row = [BKEY[b] and tex_escape(b.replace("_", " "))]
+                spans = {}
+                for ek, (eng, bl) in builds.items():
+                    cs = [cyc[(e, b)]["cycles"] for _, e in bl]
+                    spans[ek] = (max(cs) - min(cs)) / cyc[(eng, b)]["cycles"] * 100
+                    row.append(f"{spans[ek]:.1f}")
+                sp = [cyc[(d, b)]["cycles"] / cyc[(t, b)]["cycles"] for _, d in builds["Default"][1] for _, t in builds["TailCall"][1]]
+                base_sp = cyc[("default", b)]["cycles"] / cyc[("tailcall", b)]["cycles"]
+                straddle += min(sp) < 1.0 < max(sp)
+                row += [f"{base_sp:.3f}", f"{min(sp):.3f}--{max(sp):.3f}"]
+                spread_rows.append(row)
+            for ek, (eng, bl) in builds.items():
+                allspans = sorted((max(cyc[(e, b)]["cycles"] for _, e in bl) - min(cyc[(e, b)]["cycles"] for _, e in bl))
+                                  / cyc[(eng, b)]["cycles"] * 100 for b in BENCHES)
+                put(f"LayCtl{ek}SpreadMax", f"{allspans[-1]:.1f}")
+                put(f"LayCtl{ek}SpreadMin", f"{allspans[0]:.1f}")
+                put(f"LayCtl{ek}SpreadMedian", f"{allspans[len(allspans) // 2]:.1f}")
+            for d in builds["Default"][1]:
+                for t in builds["TailCall"][1]:
+                    tail_all.append(gmean([cyc[(d[1], b)]["cycles"] / cyc[(t[1], b)]["cycles"] for b in BENCHES]))
+            put("LayCtlTailBase", f2(gmean([cyc[("default", b)]["cycles"] / cyc[("tailcall", b)]["cycles"] for b in BENCHES]), ".3f"))
+            put("LayCtlTailMin", f2(min(tail_all), ".3f"))
+            put("LayCtlTailMax", f2(max(tail_all), ".3f"))
+            put("LayCtlTailStraddle", str(straddle))
+            put("LayCtlKernels", str(len(BENCHES)))
+            write(out, "tab-layout-control.tex", table(
+                "@{}lrrrr@{}", ["Kernel", "default spread (\\%)", "tail-call spread (\\%)", "tail-call speedup, unperturbed", "tail-call speedup, 9 layout pairs"],
+                spread_rows,
+                note="Spread = (max - min) / unperturbed cycles over the three layouts (unperturbed, -falign-functions=32, =64) of one engine. "
+                     "Speedup = default cycles / tail-call cycles; the nine pairs combine every default layout with every tail-call layout."))
+        gate = data / "analysis/g3/gate-static.json"
+        if gate.exists():
+            gj = json.loads(gate.read_text())
+            put("LayCtlEvalModBase", str(gj["default-fa32"]["item6"]["base"]["mod64"]))
+            put("LayCtlEvalModThirtytwo", str(gj["default-fa32"]["item6"]["control"]["mod64"]))
+            put("LayCtlEvalModSixtyfour", str(gj["default-fa64"]["item6"]["control"]["mod64"]))
+            put("LayCtlStaticPass", "all four" if all(v["static_pass"] for v in gj.values()) else "NOT all four")
+        put("LayCtlRuns", str(len(lcamp.planned)))
+        put("LayCtlAccepted", str(len(lcamp.rows)))
+        put("LayCtlRejected", str(len(lcamp.rejected)))
+        put("LayCtlPending", str(len(lcamp.missing)))
+
     # ---------------- run accounting and failures
     put("BaseRuns", str(len(base.planned)))
     put("BaseAccepted", str(len(base.rows)))
