@@ -177,6 +177,58 @@ Conditional MPKI is the mean, over the eight kernels, of mispredicted conditiona
 
 \input{results-p2.tex}
 
+\subsection{Branch target buffer (P3)}
+
+The BTB (SimpleBTB, baseline 4096 entries, direct-mapped) is varied in entries at one way, and in associativity at the baseline size.
+This is a screening sweep over four kernels (richards, nbody, fannkuch, raytrace) and the default, tail-call and JIT-on engines.
+BTB-miss MPKI is the mean, over those kernels, of mispredictions caused by a BTB miss per 1000 retired instructions.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{\GeneratedDir/fig-p3.pdf}
+\caption{P3, CPython 3.15.2. Left: each engine's cycles relative to its own baseline. Right: speedup over 3.15 default at each BTB setting.}
+\end{figure}
+
+\begin{table}[H]
+\centering\scriptsize
+\input{\GeneratedDir/tab-p3-sens.tex}
+\caption{P3 sensitivity, all releases (BTB entries $\times$ ways).}
+\end{table}
+
+\begin{table}[H]
+\centering\scriptsize
+\input{\GeneratedDir/tab-p3-speedup.tex}
+\caption{P3: speedup over the same release's default at each BTB setting.}
+\end{table}
+
+\input{results-p3.tex}
+
+\subsection{L1 instruction-cache size (P4)}
+
+The L1 instruction cache (baseline 32~KiB, 8-way) is varied in size at fixed associativity.
+Like P3, this is a screening sweep over four kernels and three engines per release.
+L1I MPKI is the mean, over those kernels, of L1I misses per 1000 retired instructions.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{\GeneratedDir/fig-p4.pdf}
+\caption{P4, CPython 3.15.2. Left: each engine's cycles relative to its own baseline. Right: speedup over 3.15 default at each L1I size.}
+\end{figure}
+
+\begin{table}[H]
+\centering\scriptsize
+\input{\GeneratedDir/tab-p4-sens.tex}
+\caption{P4 sensitivity, all releases (L1I size).}
+\end{table}
+
+\begin{table}[H]
+\centering\scriptsize
+\input{\GeneratedDir/tab-p4-speedup.tex}
+\caption{P4: speedup over the same release's default at each L1I size.}
+\end{table}
+
+\input{results-p4.tex}
+
 \section{Across releases (context)}
 
 \begin{table}[H]
@@ -210,6 +262,8 @@ Conditional MPKI is the mean, over the eight kernels, of mispredicted conditiona
 Baseline: \BaseRuns{} planned runs, \BaseAccepted{} accepted, \BaseRejected{} rejected, \BasePending{} pending; \BaseRetried{} earlier attempts were rejected and rerun.
 P1: \POneRuns{} planned, \POneAccepted{} accepted, \POneRejected{} rejected, \POnePending{} pending; \POneRetried{} earlier attempts rerun.
 P2: \PTwoRuns{} planned, \PTwoAccepted{} accepted, \PTwoRejected{} rejected, \PTwoPending{} pending; \PTwoRetried{} earlier attempts rerun.
+P3: \PThreeRuns{} planned, \PThreeAccepted{} accepted, \PThreeRejected{} rejected, \PThreePending{} pending; \PThreeRetried{} earlier attempts rerun.
+P4: \PFourRuns{} planned, \PFourAccepted{} accepted, \PFourRejected{} rejected, \PFourPending{} pending; \PFourRetried{} earlier attempts rerun.
 Raw output and manifests are under \texttt{\$CS263\_DATA/results/raw/<campaign>/} (not committed); the median run took \HostMinMedian{} host minutes.
 
 \begin{table}[H]

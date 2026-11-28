@@ -88,6 +88,11 @@ Record a date, the selected option, evidence, alternatives considered, and effec
 - **Checks:** `run_queue.py plan` (90 and 24 runs, all pending), every override applied to the baseline spec, and all runs carry `PYTHON_JIT=0`. The two knobs (L1I size, L1I `TaggedPrefetcher`) are the ones whose effect was already confirmed from `config.ini` in D12, so no new smoke run was made. Point ids and values match `p4-l1i-v1`/F2 and F1.
 - **Consequences:** `chain5.sh` waits for `chain4.sh` (PID 2071045). Analysis must key on campaign and point; the jit-off L1I data are in separate campaigns.
 
+### D15 — Research queue v1.7: F10 and F11, BTB fills (2026-11-28, standing captain instruction)
+
+- **Decision:** queue after F9: F10 `p3-btb-fill-v1` (points `btb-512x1`, `btb-16384x1`, `btb-4096x4`; 9 engine configs × nqueens, deltablue; 54 runs) and F11 `p3-btb-jitoff-fill-v1` (same points; `jit-off` of 3.13–3.15 × richards, nbody, fannkuch, raytrace, nqueens, deltablue; 54 runs). Existing builds only. `chain6.sh` waits for `chain5.sh` (PID 2610621).
+- **Analysis note:** `analysis/report_assets.py` now restricts each sweep's tables to the campaign's own benchmarks and engines, so screening campaigns (4 kernels, 3 engines per release) are labelled as such, and it adds per-point IPC, direct, L1I, L1D, and BTB-miss MPKI macros. A sweep's baseline point is `baseline-v1` r0 restricted to the same kernels, so its geomeans differ from the eight-kernel baseline table; the report says so.
+
 ### D10 — Layout perturbation as the repeat unit (2026-11-28, proposal)
 
 - **Proposal:** gem5 is deterministic, so identical repeats give identical results. Repeats instead set `CS263_PAD` in the guest environment to strings of different lengths, which shifts the initial stack layout. The spread across pads estimates sensitivity to memory layout (cf. "measurement bias" from environment size). Pad 0 is the primary run.

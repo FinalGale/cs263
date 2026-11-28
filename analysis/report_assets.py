@@ -345,7 +345,12 @@ def main():
                 r = base.get("baseline", ver, eng, bench, rep)
             return r
 
+        # A sweep may cover a subset of benchmarks and engines (screening mode); tables use only those.
+        benches = camp.spec.get("benchmarks") or BENCHES
         sweep_engines = engines + ([("3.15", c) for c in camp.spec.get("controls", [])])
+        if camp.spec.get("engines"):
+            allowed = set(camp.spec["engines"]) | set(camp.spec.get("controls", []))
+            sweep_engines = [(v, e) for v, e in sweep_engines if e in allowed]
         rows_sens, rows_sp = [], []
         fig_sens, fig_sp = {}, {}
         for ver, eng in sweep_engines:
@@ -353,11 +358,11 @@ def main():
             sens_cells, sp_cells = [], []
             for pt in sw["points"]:
                 vals = []
-                for b in BENCHES:
+                for b in benches:
                     a, e = look("baseline", ver, eng, b), look(pt["id"], ver, eng, b)
                     vals.append(None if a is None or e is None else e["cycles"] / a["cycles"])
                 s = gmean(vals) if all(v is not None for v in vals) else None
-                sp_vals = [speedup(look, pt["id"], ver, eng, b, "r0") for b in BENCHES]
+                sp_vals = [speedup(look, pt["id"], ver, eng, b, "r0") for b in benches]
                 spg = gmean(sp_vals) if all(v is not None for v in sp_vals) else None
                 sens_cells.append(f2(s, ".3f"))
                 sp_cells.append(f2(spg, ".3f"))
@@ -366,8 +371,14 @@ def main():
                 put(f"{key}Sp{k}{pt['key']}", f2(spg, ".3f"))
                 fig_sens.setdefault((ver, eng), []).append(s)
                 fig_sp.setdefault((ver, eng), []).append(spg)
-                ind = [look(pt["id"], ver, eng, b) for b in BENCHES]
+                ind = [look(pt["id"], ver, eng, b) for b in benches]
                 if all(r is not None for r in ind):
+                    for mk, mname, fmt in (("ipc", "Ipc", ".3f"), ("direct_mpki", "DirMpki", ".2f"),
+                                           ("l1i_mpki", "IcacheMpki", ".1f"), ("l1d_mpki", "DcacheMpki", ".2f"),
+                                           ("btb_mpki", "BtbMpki", ".2f")):
+                        vals = [r.get(mk) for r in ind]
+                        if all(v is not None for v in vals):
+                            put(f"{key}{mname}{k}{pt['key']}", format(sum(vals) / len(vals), fmt))
                     put(f"{key}IndMpki{k}{pt['key']}", f"{sum(r['indirect_mpki'] for r in ind) / len(ind):.2f}")
                     put(f"{key}CondMpki{k}{pt['key']}",
                         f"{sum(1000.0 * r['mispred_DirectCond'] / r['insts'] for r in ind) / len(ind):.2f}")
@@ -376,7 +387,7 @@ def main():
                 rows_sp.append([tex_escape(engine_label(ver, eng))] + sp_cells)
         hdr = ["Engine"] + [tex_escape(pt["label"]) for pt in sw["points"]]
         write(out, f"tab-{sw['id']}-sens.tex", table("@{}l" + "r" * len(sw["points"]) + "@{}", hdr, rows_sens,
-              note=f"Sensitivity: geomean over benchmarks of cycles at each {tex_escape(sw['short'])} setting / cycles at the baseline setting (1.000 = no change; below 1 = faster)."))
+              note=f"Sensitivity: geomean over {len(benches)} benchmarks ({tex_escape(', '.join(b.replace(chr(95), ' ') for b in benches))}) of cycles at each {tex_escape(sw['short'])} setting / cycles at the baseline setting (1.000 = no change; below 1 = faster)."))
         write(out, f"tab-{sw['id']}-speedup.tex", table("@{}l" + "r" * len(sw["points"]) + "@{}", hdr, rows_sp,
               note="Geomean speedup over the same version's default engine at each setting (the clang-19 control is compared with 3.15 default)."))
         fig_sweep(out / f"fig-{sw['id']}.pdf", sw, fig_sens, fig_sp)

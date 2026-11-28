@@ -72,6 +72,69 @@
           "key": "TageScl"
         }
       ]
+    },
+    {
+      "key": "PThree",
+      "id": "p3",
+      "campaign": "p3-btb-v1",
+      "title": "Branch target buffer (P3)",
+      "short": "BTB",
+      "points": [
+        {
+          "id": "btb-512x1",
+          "label": "512x1",
+          "key": "Fivetwelve"
+        },
+        {
+          "id": "btb-1024x1",
+          "label": "1024x1",
+          "key": "Kilo"
+        },
+        {
+          "id": "baseline",
+          "label": "4096x1 (baseline)",
+          "key": "Base"
+        },
+        {
+          "id": "btb-16384x1",
+          "label": "16384x1",
+          "key": "Huge"
+        },
+        {
+          "id": "btb-4096x4",
+          "label": "4096x4",
+          "key": "FourWay"
+        }
+      ]
+    },
+    {
+      "key": "PFour",
+      "id": "p4",
+      "campaign": "p4-l1i-v1",
+      "title": "L1 instruction-cache size (P4)",
+      "short": "L1I size",
+      "points": [
+        {
+          "id": "l1i-8k",
+          "label": "8 KiB",
+          "key": "Eight"
+        },
+        {
+          "id": "l1i-16k",
+          "label": "16 KiB",
+          "key": "Sixteen"
+        },
+        {
+          "id": "baseline",
+          "label": "32 KiB (baseline)",
+          "key": "Base"
+        },
+        {
+          "id": "l1i-64k",
+          "label": "64 KiB",
+          "key": "Sixtyfour"
+        }
+      ]
     }
   ]
 }

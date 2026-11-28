@@ -105,6 +105,7 @@ def load(run_dir):
     row["cond_predicted"] = num(st.get(bp + "condPredicted"))
     row["cond_predicted_taken"] = num(st.get(bp + "condPredictedTaken"))
     row["indirect_mispred"] = num(st.get(bp + "indirectMispredicted"))
+    row["btb_miss_mispred"] = num(st.get(bp + "mispredictDueToBTBMiss_0::total"))
     row["btb_lookups"] = num(st.get(bp + "BTBLookups"))
     row["btb_hits"] = num(st.get(bp + "BTBHits"))
     for k, name in CACHES.items():
@@ -125,6 +126,7 @@ def load(run_dir):
     row["direct_mpki"] = per_k(row["mispred_direct"])
     row["indirect_mpki"] = per_k(row["mispred_indirect"])
     row["return_mpki"] = per_k(row["mispred_Return"])
+    row["btb_mpki"] = per_k(row["btb_miss_mispred"])
     for k in CACHES:
         row[f"{k}_mpki"] = per_k(row[f"{k}_misses"])
     row["engine_report"] = engine_report(run_dir)
