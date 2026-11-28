@@ -157,3 +157,9 @@ Times are local to the lab host (US Pacific, UTC−8) unless marked Z.
 - **Tried:** to use idle cores while the baseline queue (11 workers) runs, start P1 in a second process, and add workers later.
 - **Change:** `run_queue.py` now claims each run atomically (`<campaign>/.claims/<key>` created with `O_EXCL`, holding the owner's PID; a dead owner's claim is taken over), so several processes can work on one campaign. The baseline process started before this change, so no second process may join it.
 - **Checks:** C smoke runs with `branch_predictor.indirect.class=none` (config shows `indirectBranchPred=Null`) and with `ITTAGE` were both accepted. Started P1 with 4 workers (320 runs, including the D9 control at 4 points).
+
+### ~00:45 — Report pipeline
+- **Tried:** building the report on the host.
+- **Result:** the host has no TeX, and its Python 3.14 cannot install the pinned `numpy==2.2.6` (no cp314 wheels). **Setback:** while restarting an image build, `pkill -f "docker build … cs263-report"` again matched its own shell (exit 144), the same mistake as at 23:40. Lesson: never `pkill -f` with a pattern that appears in the same command line.
+- **Workaround:** `docker/report/Dockerfile` (same Ubuntu snapshot; TeX Live, latexmk, Python 3.12 venv with `analysis/requirements.txt`, poppler for page previews) and `make report-docker` / `make report-draft`. The new `analysis/report_assets.py` validates every campaign run (completeness, required checks, engine mode, no executors outside `jit-on`) and writes 449 macros, tables, and figures. The draft report builds from the first 17 baseline runs.
+- **Setback:** a LaTeX macro name with digits (`MeanL1iMpki…`) was rejected by the generator's own name check; counter keys now map to letter-only names (`IcacheMpki`, `LtwoMpki`).

@@ -1,7 +1,8 @@
-% CS 263 Phase 0 feasibility report.
-% Build with `make report` from the repository root. Every number comes from
-% build/report/generated/, written by analysis/report_assets.py from the runs
-% listed in analysis/report_runs.json; this file types no measured values.
+% CS 263: CPython execution engines on simulated hardware.
+% Build with `make report-docker` (or `make report`) from the repository root.
+% Every number comes from build/report/generated/, written by
+% analysis/report_assets.py from the campaigns in analysis/report_config.json;
+% this file types no measured values.
 \documentclass[11pt]{article}
 
 % Reproducible PDF: no build timestamp or random trailer ID.
@@ -12,7 +13,7 @@
 \usepackage[T1]{fontenc}
 \usepackage[utf8]{inputenc}
 \usepackage{lmodern}
-\usepackage[margin=1in]{geometry}
+\usepackage[margin=0.9in]{geometry}
 \usepackage{microtype}
 \usepackage{booktabs}
 \usepackage{graphicx}
@@ -23,136 +24,170 @@
 \usepackage{enumitem}
 \setlist{itemsep=2pt,topsep=4pt}
 
-% Generated assets, relative to report/ (latexmk runs with -cd).
 \providecommand{\GeneratedDir}{../build/report/generated}
 \input{\GeneratedDir/numbers.tex}
 
-\title{CPython Engines on gem5: Phase 0 Feasibility Report}
+\title{Why Are CPython's New Engines Faster?\\\large A gem5 Cross-Layer Characterization of the Specializing, Tail-Call, and JIT Engines in CPython 3.12--3.15}
 \author{CS 263 project}
 \date{}
 
 \begin{document}
 \maketitle
+\DraftNote
 
-\noindent CPython \CPythonTag{} runs in gem5 under all four engine configurations, and the JIT demonstrably executes in the simulated hot loop.
-On a small smoke workload, the tail-call interpreter took \CycleSavingPctTailCall\% fewer cycles than the default interpreter and the JIT \CycleSavingPctJitOn\% fewer.
-These are single feasibility runs, not findings: startup is included and a JIT probe sits inside the measured loop (Section~\ref{sec:limits}).
+\input{results-summary.tex}
+
+\section{Question and approach}
+
+CPython now has three execution engines: the specializing adaptive interpreter (PEP 659, since 3.11), a tail-call interpreter (3.14+, clang only), and an experimental copy-and-patch JIT (3.13+).
+Published speedups for them come from real machines, where the engine, the compiler, and the hardware all change at once.
+We separate these factors in a simulator.
+Every engine is built from one pinned source revision per release with one C compiler (clang 21.1.8), the same Python workloads run on one simulated x86-64 core in gem5, and one microarchitectural feature at a time is changed while the software is held fixed.
+
+Three kinds of contrast are reported:
+\begin{itemize}
+  \item \textbf{Within a release} (the main result): \emph{default} (computed-goto dispatch), \emph{tail-call}, and one JIT-capable binary run with the JIT \emph{off} and \emph{on}.
+  \item \textbf{Hardware sensitivity}: how each engine's cycles change when one predictor or cache parameter changes (Section~\ref{sec:sweeps}).
+  \item \textbf{Across releases} (context only): 3.12.16, 3.13.18, 3.14.10, and 3.15.2 differ in far more than their engines, so cross-version differences are not attributed to engine design.
+\end{itemize}
+A labelled \emph{control} build tests the compiler interaction directly. It is 3.15.2 default built with clang 19.1.7, whose tail-duplication limit merges computed-goto dispatch into a single indirect jump. That compiler effect inflated the first reported tail-call gains.
 
 \section{Setup}
-
-Every engine is built from one CPython commit with one compiler and runs on the same simulated x86-64 core.
-gem5 runs natively in an arm64 container on Apple silicon and simulates x86-64.
 
 \begin{table}[H]
 \centering\small
 \input{\GeneratedDir/tab-setup.tex}
-\caption{Pinned inputs.}
+\caption{Simulated machine (baseline). All parameters are written out in \texttt{configs/hardware/baseline.json}.}
 \end{table}
-
-\paragraph{Engine configurations.} Three builds give four configurations:
-\begin{itemize}
-  \item \emph{default}: specializing interpreter, computed-goto dispatch;
-  \item \emph{tail-call}: configured with \texttt{-{}-with-tail-call-interp};
-  \item \emph{JIT off} and \emph{JIT on}: one binary configured with \texttt{-{}-enable-experimental-jit=yes-off}, run with \texttt{PYTHON\_JIT=0} or \texttt{PYTHON\_JIT=1}.
-\end{itemize}
-
-\paragraph{Workload.} A Python Collatz loop over 1--2000 (\InnerIterations{} inner iterations) whose output line is checked against an independent C implementation.
-The guest environment holds only two variables: \texttt{PYTHON\_JIT} and \texttt{PYTHONHASHSEED=0}.
-
-\section{Feasibility by engine}
-
-All four configurations pass every check: gem5 exited normally, the guest exited 0, the output matched, and all required counters were recorded.
-The engine mode was confirmed from inside the guest, not inferred from the build (Table~\ref{tab:feas}).
-
-\begin{table}[H]
-\centering\small
-\input{\GeneratedDir/tab-feasibility.tex}
-\caption{Per-engine checks and mode evidence.}
-\label{tab:feas}
-\end{table}
-
-\paragraph{The JIT works under syscall emulation.} gem5 ignores the \texttt{mprotect} call the JIT uses to make its code executable (\MprotectJit{} warnings in the JIT run, \MprotectOther{} in the default run).
-Even so, \JitActiveJitOn{} of \InnerIterations{} hot-loop iterations (\JitActivePct\%) ran inside JIT code in gem5, the same count as under Docker's amd64 emulation outside gem5.
-
-\section{Results}
-
-\begin{figure}[H]
-\centering
-\includegraphics[width=\textwidth]{\GeneratedDir/fig-relative.pdf}
-\caption{Tail-call saves cycles; the JIT saves instructions. Whole run relative to the default interpreter (default $=1.00$), O3 baseline, one run each.}
-\label{fig:relative}
-\end{figure}
-
-The tail-call interpreter runs nearly the same instructions as default (\RelInstsTailCall) but needs fewer cycles (\RelCyclesTailCall).
-That is consistent with its \BrCutPctTailCall\% fewer branch mispredictions (Table~\ref{tab:counters}); the mechanism is a proposal, not yet tested.
-The JIT's gain comes mostly from running fewer instructions (\RelInstsJitOn), at lower IPC.
-The JIT-capable binary with the JIT off runs \InstExtraPctJitOff\% more instructions than default for about the same cycles.
-
-\begin{figure}[H]
-\centering
-\includegraphics[width=\textwidth]{\GeneratedDir/fig-startup.pdf}
-\caption{Startup is about \StartupMeanM M instructions in every engine, \StartupShareMin--\StartupShareMax\% of each run. Startup measured with input 1 on gem5's atomic CPU; workload $=$ total minus startup.}
-\label{fig:startup}
-\end{figure}
-
-The JIT shrinks the workload from \WorkMDefault M to \WorkMJitOn M instructions (\JitWorkSavingPct\% fewer) while startup is unchanged.
-The subtraction relies on O3 and the atomic CPU retiring the same instruction stream: \InstStreamNote.
-Startup cycles on O3 were not measured, so cycles cannot be split the same way.
-
-\begin{table}[H]
-\centering\small
-\input{\GeneratedDir/tab-counters.tex}
-\caption{Engine counters on the O3 baseline.}
-\label{tab:counters}
-\end{table}
-
-\section{C smoke test: branch predictor sweep}
-
-Changing one hardware parameter works as intended.
-On a static C Collatz loop, resizing the predictor's global table moved cycles by at most \CSweepMaxDeltaPct\%.
-The loop's key branch tests whether a number is odd, which is close to random, so \CSweepMPKIMin--\CSweepMPKIMax{} mispredictions per 1k instructions remain at every size.
-
-\begin{table}[H]
-\centering\small
-\input{\GeneratedDir/tab-sweep.tex}
-\caption{One-factor sweep of \texttt{globalPredictorSize}. Every run executed exactly \CSweepInsts{} instructions.}
-\end{table}
-
-Repeating the baseline reproduced an earlier run's simulated time to the tick (\CBaselineTicks{} ticks), and halving the L1 instruction cache gave the same tick count.
-
-\section{Limits}
-\label{sec:limits}
-
-The engine ratios above show the pipeline works; they do not yet measure the engines.
-\begin{itemize}
-  \item \textbf{The probe is in the measured loop.} Every engine calls \texttt{sys.\_jit.is\_active()} on each hot-loop iteration. That adds about \ProbeOverheadM M instructions to the default run (\NoProbeInstsM M without it, \ProbeInstsM M with it), so the ratios partly measure that builtin call.
-  \item \textbf{Startup is included.} Interpreter startup is \StartupShareMin--\StartupShareMax\% of each run. No region-of-interest markers exist yet.
-  \item \textbf{One run per configuration.} Only the C smoke run has been repeated; sensitivity to small input or code-layout changes is untested.
-  \item \textbf{One tiny workload.} A single integer loop says nothing about object-heavy or call-heavy code.
-  \item \textbf{Hardware is a proposal.} The O3 baseline (decision D6) is not final, and no hardware sweep has been run on CPython.
-  \item \textbf{Missing stdlib modules.} zlib, \texttt{\_decimal}, \texttt{\_ctypes}, \texttt{\_ssl} and others are not built, because their libraries are not cross-built for x86-64.
-  \item \textbf{Builds are not release builds.} With \texttt{\BuildOpt} and no PGO or LTO, absolute speeds are below distributed CPython builds.
-  \item \textbf{Simulation is slow.} O3 runs at about \SimMIPS M simulated instructions per host second, \HostMinMin--\HostMinMax{} minutes per run here.
-\end{itemize}
-
-\section{Next steps}
-
-\begin{enumerate}
-  \item Add region-of-interest markers (\texttt{m5\_work\_begin}/\texttt{m5\_work\_end}, already in the gem5 image) so startup is excluded, and move the JIT probe out of the measured region.
-  \item Cross-build zlib, mpdecimal and libffi so standard benchmarks can import their modules.
-  \item Choose a small benchmark set with fixed inputs and expected outputs that fits a per-run simulation budget (decision D5).
-  \item Settle the baseline hardware and sweep values (D6), then run one-factor predictor and cache sweeps across all four engines.
-\end{enumerate}
-
-\appendix
-\section{Runs used}
-
-All numbers come from raw gem5 output and manifests under \texttt{results/raw/} (not committed), selected in \texttt{analysis/report\_runs.json}.
-The CPython engine runs were made from repository state \RunsCommit.
 
 \begin{table}[H]
 \centering\footnotesize
-\input{\GeneratedDir/tab-runs.tex}
+\input{\GeneratedDir/tab-builds.tex}
+\caption{Builds: static x86-64, \texttt{-O3}, no PGO or LTO, frame pointers as each release defaults (on in 3.15 only).}
+\label{tab:builds}
+\end{table}
+
+\paragraph{Dispatch structure (check C0).} Before simulating anything, we counted indirect-jump dispatch sites in each binary (Table~\ref{tab:builds}).
+clang 21.1.8 replicates computed-goto dispatch: there are \CzDefaultFifteen{} sites in the 3.15 default eval loop, about one per opcode handler.
+The clang-19 control has \CzDefaultClangNineteenFifteen{} site, so it is genuinely merged.
+So with the project's compiler, \emph{default} and \emph{tail-call} differ in how handlers are compiled, not in how many places dispatch from.
+
+\paragraph{Workloads and measured region.} Eight kernels from pyperformance 1.14.0 (nbody, spectral\_norm, fannkuch, nqueens, richards, deltablue, raytrace, go) run in a harness:
+\Warmup{} warm-up iterations, then \Detail{} detailed warm-up iteration, then \Measure{} measured iterations, each about 10M guest instructions in 3.15 default.
+A built-in module, linked identically into every build, issues gem5 m5 ops.
+Startup and warm-up run on gem5's atomic CPU, which keeps the caches warm. The \texttt{workbegin} op switches to the O3 core, and the measured region lies between \texttt{resetstats} and \texttt{dumpstats}.
+Measured regions are \RoiMinstMin--\RoiMinstMax{}M instructions in 3.15 default.
+
+Every run must pass all of the following before it enters analysis:
+\begin{itemize}
+  \item gem5 exited normally and the guest exited 0;
+  \item stdout matches, byte for byte, an expected output that every engine of the release produced natively;
+  \item both region markers were seen;
+  \item all required counters are present;
+  \item the guest reports the requested engine mode.
+\end{itemize}
+JIT evidence is the number of tier-2 executors installed in the benchmark's code after the run. It is zero for every non-JIT run.
+
+\paragraph{Uncertainty.} gem5 is deterministic, so identical repeats are identical.
+Each baseline run is instead repeated with three guest-environment sizes (padding \LayoutPads{} bytes), which shifts the initial stack layout.
+Across \LayoutRuns{} configurations, the cycle spread over the three layouts has median \LayoutSpreadMedianPct\% and maximum \LayoutSpreadMaxPct\% (\LayoutSpreadMaxWhat).
+Ranges in Table~\ref{tab:speedup} are over these layouts.
+
+\section{Baseline: where the speed comes from}
+\label{sec:baseline}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{\GeneratedDir/fig-baseline.pdf}
+\caption{Geomean speedup over the same release's default engine (eight benchmarks, O3 baseline). Bars: range over the three stack layouts.}
+\label{fig:baseline}
+\end{figure}
+
+\begin{table}[H]
+\centering\scriptsize
+\input{\GeneratedDir/tab-baseline-speedup.tex}
+\caption{Per-benchmark speedup over the same release's default engine.}
+\label{tab:speedup}
+\end{table}
+
+\begin{table}[H]
+\centering\scriptsize
+\input{\GeneratedDir/tab-baseline-counters.tex}
+\caption{Counters on the O3 baseline (measured region).}
+\label{tab:counters}
+\end{table}
+
+\input{results-baseline.tex}
+
+\section{Hardware sensitivity}
+\label{sec:sweeps}
+
+Each sweep changes one parameter of the baseline and reruns the engine matrix.
+Sensitivity is the geomean, over benchmarks, of an engine's cycles at a setting divided by its cycles at the baseline setting.
+
+\subsection{Indirect branch predictor (P1)}
+
+The predictor is set to none (BTB targets only), the baseline SimpleIndirect 256$\times$2, a 4$\times$ larger SimpleIndirect (1024$\times$4), or the 64 KB ITTAGE.
+This tests the folklore that interpreters live or die by indirect-branch prediction (Ertl and Gregg, 2003) against Rohou et al.'s finding (CGO 2015) that modern predictors make it ``no longer critical''.
+The merged-dispatch control takes part only in this sweep.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{\GeneratedDir/fig-p1.pdf}
+\caption{P1, CPython 3.15.2. Left: each engine's cycles relative to its own baseline. Right: speedup over 3.15 default at each setting.}
+\end{figure}
+
+\begin{table}[H]
+\centering\scriptsize
+\input{\GeneratedDir/tab-p1-sens.tex}
+\caption{P1 sensitivity, all releases.}
+\end{table}
+
+\begin{table}[H]
+\centering\scriptsize
+\input{\GeneratedDir/tab-p1-speedup.tex}
+\caption{P1: speedup over the same release's default at each setting.}
+\end{table}
+
+\input{results-p1.tex}
+
+\section{Across releases (context)}
+
+\begin{table}[H]
+\centering\scriptsize
+\input{\GeneratedDir/tab-crossversion.tex}
+\caption{Default engine of each release relative to 3.12.16.}
+\end{table}
+
+\input{results-crossversion.tex}
+
+\section{Limits}
+
+\begin{itemize}
+  \item \textbf{No PGO or LTO.} Absolute speeds and some engine gaps differ from release builds; the tail-call interpreter's published numbers assume PGO.
+  \item \textbf{JIT warm-up is finite.} \Warmup{} warm-up iterations push most hot loops past the 3.14 and 3.15 thresholds (about 4000 backward jumps), but executor counts still grow for some kernels. \emph{JIT on} means JIT-capable and enabled; Table~\ref{tab:counters} lists the traces actually installed.
+  \item \textbf{Syscall emulation.} There is no OS and no page-table walk cost (gem5 SE fills TLB misses for free), so TLB effects are excluded. gem5 ignores the JIT's \texttt{mprotect} calls, but JIT code still executes.
+  \item \textbf{Small inputs.} The kernels are sized for simulation (about 10M instructions per iteration) and their data fits in L2, so memory-system effects are understated.
+  \item \textbf{Cross-release confounds.} The releases also differ in JIT thresholds, JIT stencil compilers (LLVM 18/19/21), frame pointers (on by default in 3.15, PEP 831), garbage collection, and the standard library.
+  \item \textbf{One simulator model.} Results hold for gem5's O3 model and predictor implementations, not for any specific real CPU.
+\end{itemize}
+
+\appendix
+\section{3.15 per-benchmark counters}
+\begin{table}[H]
+\centering\scriptsize
+\input{\GeneratedDir/tab-detail-315.tex}
+\end{table}
+
+\section{Run accounting}
+Baseline: \BaseRuns{} planned runs, \BaseAccepted{} accepted, \BaseRejected{} rejected, \BasePending{} pending; \BaseRetried{} earlier attempts were rejected and rerun.
+P1: \POneRuns{} planned, \POneAccepted{} accepted, \POneRejected{} rejected, \POnePending{} pending.
+Raw output and manifests are under \texttt{\$CS263\_DATA/results/raw/<campaign>/} (not committed); the median run took \HostMinMedian{} host minutes.
+
+\begin{table}[H]
+\centering\scriptsize
+\input{\GeneratedDir/tab-failures.tex}
+\caption{Rejected runs and rerun attempts.}
 \end{table}
 
 \end{document}

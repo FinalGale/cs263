@@ -1,0 +1,20 @@
+{
+  "note": "Campaigns that feed report/report.tex. analysis/report_assets.py reads every run each campaign's queue.json lists under $CS263_DATA/results/raw/<campaign>/ and refuses to build (without --draft) if a run is missing, fails its required checks, or reports the wrong engine mode. Rejected runs are listed in the report, never dropped silently.",
+  "required_checks": ["finished_within_timeout", "gem5_process_exit_zero", "simulator_exit_normal", "guest_exit_code_zero", "stats_present", "required_counters_present", "roi_markers_seen", "stdout_matches_expected"],
+  "baseline": {"campaign": "baseline-v1", "primary_repeat": "r0"},
+  "sweeps": [
+    {
+      "key": "POne",
+      "id": "p1",
+      "campaign": "p1-indirect-v1",
+      "title": "Indirect branch predictor (P1)",
+      "short": "indirect predictor",
+      "points": [
+        {"id": "ind-none", "label": "none (BTB only)", "key": "None"},
+        {"id": "baseline", "label": "Simple 256x2 (baseline)", "key": "Base"},
+        {"id": "ind-simple1024x4", "label": "Simple 1024x4", "key": "Big"},
+        {"id": "ind-ittage", "label": "ITTAGE 64 KB", "key": "Ittage"}
+      ]
+    }
+  ]
+}

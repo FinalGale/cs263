@@ -1,27 +1,34 @@
 #!/usr/bin/env python3
 """Generate the figures, tables and number macros used by report/report.tex.
 
-    .venv/bin/python analysis/report_assets.py [--runs analysis/report_runs.json] [--out build/report/generated]
+    python analysis/report_assets.py [--config analysis/report_config.json]
+                                     [--out build/report/generated] [--draft]
 
-Reads only saved run data: results/raw/<run>/manifest.json, m5out/stats.txt,
-hardware.resolved.json, gem5.stderr and program.stderr, plus the committed
-configs. Every run named in the runs file must exist and pass its set's
-required checks, or nothing is written. Every number the report prints comes
-from a macro written here; report.tex types none.
+Reads only saved data under $CS263_DATA (or the repository root): each
+campaign's results/raw/<campaign>/queue.json and run directories (manifest,
+stats.txt, program.stderr), the build manifests, and the C0 disassembly
+counts ($CS263_DATA/analysis/c0/c0.json, from analysis/c0_dispatch.py).
 
-Outputs (in --out):
-  numbers.tex          \\newcommand macros for every number in the prose
-  tab-setup.tex        pinned inputs
-  tab-feasibility.tex  per-engine checks and mode evidence
-  tab-counters.tex     IPC and per-1k-instruction miss rates
-  tab-sweep.tex        C smoke predictor sweep
-  tab-runs.tex         provenance: every run used
-  fig-relative.pdf     instructions vs cycles relative to the baseline engine
-  fig-startup.pdf      startup vs workload instructions
+Refuses to write anything unless every listed run exists, every accepted run
+passed the required checks and reports the requested engine mode. With
+--draft, missing (pending) runs are allowed and the report is marked DRAFT.
+Rejected runs never enter ratios; they are counted and listed. Every number
+the report prints comes from a macro written here; report.tex types none.
+
+Definitions (all on the measured region, the first stats dump):
+  cycles             O3 core numCycles
+  speedup(e)         cycles(default of the same version) / cycles(e), same
+                     benchmark, hardware point and layout repeat; the
+                     merged-dispatch control is compared with 3.15 default
+  geomean            geometric mean over the eight benchmarks
+  sensitivity(e, p)  geomean over benchmarks of cycles(e, p) / cycles(e, baseline)
+  layout range       min..max of a quantity over the layout repeats r0..r2
 """
 
 import argparse
 import json
+import math
+import os
 import re
 import sys
 from pathlib import Path
@@ -32,27 +39,35 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt  # noqa: E402
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from summarize_runs import load as load_run  # noqa: E402
+import cs263stats  # noqa: E402
 
 REPO = Path(__file__).resolve().parent.parent
-RAW = REPO / "results" / "raw"
+VERSIONS = ["3.12", "3.13", "3.14", "3.15"]
+VKEY = {"3.12": "Twelve", "3.13": "Thirteen", "3.14": "Fourteen", "3.15": "Fifteen"}
+ENGINES = ["default", "tailcall", "jit-off", "jit-on", "default-clang19"]
+EKEY = {"default": "Default", "tailcall": "TailCall", "jit-off": "JitOff", "jit-on": "JitOn",
+        "default-clang19": "ClangNineteen"}
+ELABEL = {"default": "default", "tailcall": "tail-call", "jit-off": "JIT off", "jit-on": "JIT on",
+          "default-clang19": "default, clang 19 (control)"}
+BENCHES = ["nbody", "spectral_norm", "fannkuch", "nqueens", "richards", "deltablue", "raytrace", "go"]
+BKEY = {b: "".join(p.capitalize() for p in b.split("_")) for b in BENCHES}
+MKEY = {"ipc": "Ipc", "direct_mpki": "DirMpki", "indirect_mpki": "IndMpki", "l1i_mpki": "IcacheMpki",
+        "l1d_mpki": "DcacheMpki", "l2_mpki": "LtwoMpki"}
 
-# Plot styling: one quiet grey for context, one blue accent for the finding.
-GREY = "#b9b8b0"
-BLUE = "#2b6fd6"
-TEXT = "#222222"
-MUTED = "#666666"
+# Plot styling: muted palette, one colour per engine.
+ECOLOR = {"default": "#5b5b5b", "tailcall": "#2b6fd6", "jit-off": "#9c9c9c", "jit-on": "#d6612b",
+          "default-clang19": "#7b3fb5"}
 GRID = "#e4e4e4"
-ENGINE_KEYS = {
-    "cpython-default": "Default",
-    "cpython-tailcall": "TailCall",
-    "cpython-jit-off": "JitOff",
-    "cpython-jit-on": "JitOn",
-}
+MUTED = "#666666"
 
 
 class ReportError(SystemExit):
     pass
+
+
+def data_root():
+    root = os.environ.get("CS263_DATA")
+    return Path(root) if root else REPO
 
 
 def tex_escape(s):
@@ -69,294 +84,443 @@ def thousands(n):
     return f"{int(round(n)):,}".replace(",", "{,}")
 
 
-def load_set(spec, name):
-    rows = []
-    for entry in spec["runs"]:
-        run_dir = RAW / entry["run"]
-        if not (run_dir / "manifest.json").exists():
-            raise ReportError(f"[{name}] missing run {entry['run']} (results/raw is not committed; run it or fix {name}.runs)")
-        manifest = json.loads((run_dir / "manifest.json").read_text())
-        failed = [c for c in spec["required_checks"] if not manifest["checks"].get(c)]
-        if failed:
-            raise ReportError(f"[{name}] {entry['run']} fails required checks {failed}")
-        if "engine" in entry and manifest["engine"] != entry["engine"]:
-            raise ReportError(f"[{name}] {entry['run']} is engine {manifest['engine']}, expected {entry['engine']}")
-        row = load_run(run_dir)
-        row.update(entry)
-        row["manifest"] = manifest
-        row["dir"] = run_dir
-        row["hw"] = json.loads((run_dir / "hardware.resolved.json").read_text())
-        stderr = (run_dir / "gem5.stderr").read_text() if (run_dir / "gem5.stderr").exists() else ""
-        row["mprotect_warnings"] = stderr.count("ignoring syscall mprotect")
-        rows.append(row)
-    return rows
+def gmean(xs):
+    xs = list(xs)
+    if not xs or any(x is None or x <= 0 for x in xs):
+        return None
+    return math.exp(sum(math.log(x) for x in xs) / len(xs))
+
+
+def table(colspec, header, body, note=None):
+    lines = [r"\begin{tabular}{" + colspec + "}", r"\toprule", " & ".join(header) + r" \\", r"\midrule"]
+    for r in body:
+        lines.append(r"\midrule" if r == "MIDRULE" else " & ".join(r) + r" \\")
+    lines += [r"\bottomrule", r"\end{tabular}"]
+    if note:
+        lines.append(r"\par\smallskip{\footnotesize " + note + "}")
+    return "\n".join(lines) + "\n"
+
+
+def f2(x, spec=".2f"):
+    return "---" if x is None else format(x, spec)
+
+
+def fsign(x, spec="+.1f"):
+    return "---" if x is None else format(x, spec).replace("-", "$-$")
+
+
+def engine_label(ver, eng):
+    return f"{ver} {ELABEL[eng]}"
+
+
+# ---------------------------------------------------------------- loading
+
+
+class Campaign:
+    def __init__(self, raw, name, required_checks, draft):
+        self.name = name
+        qpath = raw / name / "queue.json"
+        if not qpath.exists():
+            raise ReportError(f"[{name}] no queue.json under {raw / name}: run scripts/run_queue.py plan")
+        q = json.loads(qpath.read_text())
+        self.spec = q["campaign"]
+        self.planned = q["runs"]
+        self.rows, self.missing, self.rejected = {}, [], []
+        for r in self.planned:
+            d = raw / name / r["key"]
+            if not (d / "manifest.json").exists():
+                self.missing.append(r["key"])
+                continue
+            row = cs263stats.load(d)
+            if row["status"] != "accepted":
+                self.rejected.append(row)
+                continue
+            m = json.loads((d / "manifest.json").read_text())
+            failed = [c for c in required_checks if not m["checks"].get(c)]
+            if failed:
+                raise ReportError(f"[{name}] {r['key']} accepted but fails {failed}")
+            check_engine(r, row)
+            self.rows[(r["point"], r["version"], r["engine"], r["benchmark"], r["repeat"])] = row
+        attempts = raw / name / ".attempts"
+        self.retried = sorted(p.name for p in attempts.iterdir()) if attempts.exists() else []
+        if self.missing and not draft:
+            raise ReportError(f"[{name}] {len(self.missing)} planned runs have no manifest "
+                              f"(e.g. {self.missing[0]}); finish the campaign or use --draft")
+
+    def get(self, point, ver, eng, bench, rep="r0"):
+        return self.rows.get((point, ver, eng, bench, rep))
+
+
+def check_engine(plan, row):
+    rep = row.get("engine_report")
+    if rep is None:
+        raise ReportError(f"{plan['key']}: no ENGINE_REPORT in program.stderr")
+    want_jit = plan["engine"] == "jit-on"
+    if rep.get("python_jit_env") != ("1" if want_jit else "0"):
+        raise ReportError(f"{plan['key']}: PYTHON_JIT={rep.get('python_jit_env')}, wrong for {plan['engine']}")
+    if rep.get("jit_enabled") is not None and rep["jit_enabled"] != want_jit:
+        raise ReportError(f"{plan['key']}: jit_enabled={rep['jit_enabled']}, wrong for {plan['engine']}")
+    if not want_jit and rep.get("executors") not in (0, None):
+        raise ReportError(f"{plan['key']}: {rep['executors']} executors in a non-JIT run")
+
+
+# ---------------------------------------------------------------- metrics
+
+
+def speedup(lookup, point, ver, eng, bench, rep):
+    base_ver = "3.15" if eng == "default-clang19" else ver
+    a = lookup(point, base_ver, "default", bench, rep)
+    b = lookup(point, ver, eng, bench, rep)
+    if a is None or b is None:
+        return None
+    return a["cycles"] / b["cycles"]
+
+
+def main():
+    p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    p.add_argument("--config", type=Path, default=REPO / "analysis" / "report_config.json")
+    p.add_argument("--out", type=Path, default=REPO / "build" / "report" / "generated")
+    p.add_argument("--draft", action="store_true", help="allow pending runs; marks the report DRAFT")
+    opts = p.parse_args()
+    cfg = json.loads(opts.config.read_text())
+    data = data_root()
+    raw = data / "results" / "raw"
+    checks = cfg["required_checks"]
+
+    base = Campaign(raw, cfg["baseline"]["campaign"], checks, opts.draft)
+    sweeps = [(s, Campaign(raw, s["campaign"], checks, opts.draft)) for s in cfg["sweeps"]]
+    reps = [r["id"] for r in base.spec.get("repeats", [{"id": "r0"}])]
+    primary = cfg["baseline"]["primary_repeat"]
+    engines = [(v, e) for v in VERSIONS for e in ENGINES[:4]
+               if any(k[1] == v and k[2] == e for k in base.rows) or any(
+                   r["version"] == v and r["engine"] == e for r in base.planned)]
+
+    out = opts.out
+    out.mkdir(parents=True, exist_ok=True)
+    plt.rcParams.update({"font.size": 8.5, "pdf.fonttype": 42, "axes.edgecolor": GRID})
+    macros = {"DraftNote": r"\textbf{DRAFT: some planned runs are still pending; numbers are incomplete.}"
+              if opts.draft and (base.missing or any(c.missing for _, c in sweeps)) else ""}
+
+    def put(name, value):
+        if not re.fullmatch(r"[A-Za-z]+", name):
+            raise ReportError(f"bad macro name {name}")
+        macros[name] = value
+
+    blook = base.get
+
+    # ---------------- baseline speedups (vs same-version default)
+    sp_rows, geo = [], {}
+    for ver, eng in engines:
+        cells, per_rep = [], {}
+        for rep in reps:
+            vals = [speedup(blook, "baseline", ver, eng, b, rep) for b in BENCHES]
+            per_rep[rep] = gmean(vals) if all(v is not None for v in vals) else None
+        for b in BENCHES:
+            cells.append(f2(speedup(blook, "baseline", ver, eng, b, primary), ".3f"))
+        g = per_rep[primary]
+        rng = [x for x in per_rep.values() if x is not None]
+        geo[(ver, eng)] = (g, min(rng) if rng else None, max(rng) if rng else None)
+        cells.append(r"\textbf{" + f2(g, ".3f") + "}")
+        cells.append(f"{f2(min(rng) if rng else None, '.3f')}--{f2(max(rng) if rng else None, '.3f')}")
+        sp_rows.append([tex_escape(engine_label(ver, eng))] + cells)
+        k = EKEY[eng] + VKEY[ver]
+        put(f"BaseGeo{k}", f2(g, ".3f"))
+        put(f"BaseGeoPct{k}", fsign(None if g is None else (g - 1) * 100))
+        put(f"BaseGeoMin{k}", f2(min(rng) if rng else None, ".3f"))
+        put(f"BaseGeoMax{k}", f2(max(rng) if rng else None, ".3f"))
+        for b in BENCHES:
+            s = speedup(blook, "baseline", ver, eng, b, primary)
+            put(f"BaseSp{k}{BKEY[b]}", f2(s, ".3f"))
+    write(out, "tab-baseline-speedup.tex", table(
+        "@{}l" + "r" * len(BENCHES) + "rr@{}",
+        ["Engine"] + [tex_escape(b.replace("_", " ")) for b in BENCHES] + ["Geomean", "Layout range"],
+        sp_rows,
+        note="Speedup = cycles of the same version's default engine / cycles of the engine, measured region, O3 baseline, layout repeat r0. "
+             "Layout range: geomean speedup's minimum and maximum over the three guest-environment sizes (r0--r2)."))
+
+    # ---------------- baseline counters (mean over benchmarks, r0)
+    def mean_of(ver, eng, key, rep=primary):
+        vals = [blook("baseline", ver, eng, b, rep) for b in BENCHES]
+        vals = [v[key] for v in vals if v is not None and v.get(key) is not None]
+        return sum(vals) / len(vals) if len(vals) == len(BENCHES) else None
+
+    def rel_insts(ver, eng):
+        vals = []
+        for b in BENCHES:
+            a, e = blook("baseline", ver, "default", b, primary), blook("baseline", ver, eng, b, primary)
+            vals.append(None if a is None or e is None else e["insts"] / a["insts"])
+        return gmean(vals) if all(v is not None for v in vals) else None
+
+    ct_rows = []
+    for ver, eng in engines:
+        k = EKEY[eng] + VKEY[ver]
+        ri = rel_insts(ver, eng)
+        vals = {key: mean_of(ver, eng, key) for key in
+                ("ipc", "direct_mpki", "indirect_mpki", "l1i_mpki", "l1d_mpki", "l2_mpki")}
+        ex = [blook("baseline", ver, eng, b, primary) for b in BENCHES]
+        exs = [r["engine_report"].get("executors") for r in ex if r is not None]
+        exs = [x for x in exs if x is not None]
+        ct_rows.append([tex_escape(engine_label(ver, eng)), f2(ri, ".3f"), f2(vals["ipc"]),
+                        f2(vals["direct_mpki"]), f2(vals["indirect_mpki"]), f2(vals["l1i_mpki"], ".1f"),
+                        f2(vals["l1d_mpki"]), f2(vals["l2_mpki"], ".3f"),
+                        (f"{min(exs)}--{max(exs)}" if eng == "jit-on" and exs else "---")])
+        put(f"RelInsts{k}", f2(ri, ".3f"))
+        put(f"InstPct{k}", fsign(None if ri is None else (ri - 1) * 100))
+        for key, v in vals.items():
+            put(f"Mean{MKEY[key]}{k}", f2(v, ".1f" if key == "l1i_mpki" else ".2f"))
+        if eng == "jit-on" and exs:
+            put(f"ExecMin{k}", str(min(exs)))
+            put(f"ExecMax{k}", str(max(exs)))
+    write(out, "tab-baseline-counters.tex", table(
+        "@{}lrrrrrrrr@{}",
+        ["Engine", "Insts", "IPC", "Dir.\\ MPKI", "Ind.\\ MPKI", "L1I MPKI", "L1D MPKI", "L2 MPKI", "Executors"],
+        ct_rows,
+        note="Insts: geomean over benchmarks of measured instructions relative to the same version's default. "
+             "Other columns: mean over the eight benchmarks. Dir.\\ = mispredicted direct conditional/unconditional jumps and direct calls; "
+             "Ind.\\ = mispredicted indirect jumps and calls (gem5 \\texttt{mispredicted\\_0} by branch type); "
+             "MPKI per 1000 measured instructions. Executors: tier-2 traces in the kernel after the run (min--max over benchmarks)."))
+
+    # ---------------- per-benchmark detail for 3.15 (absolute counts)
+    det_rows = []
+    for b in BENCHES:
+        for eng in ENGINES[:4]:
+            r = blook("baseline", "3.15", eng, b, primary)
+            if r is None:
+                continue
+            det_rows.append([tex_escape(b.replace("_", " ")) if eng == "default" else "", tex_escape(ELABEL[eng]),
+                             f2(r["insts"] / 1e6, ".1f"), f2(r["cycles"] / 1e6, ".1f"), f2(r["ipc"]),
+                             f2(r["mispred_direct"] / 1e3, ".0f"), f2(r["mispred_indirect"] / 1e3, ".0f"),
+                             f2(r["committed_IndirectUncond"] / 1e3, ".0f"),
+                             f2(r["l1i_misses"] / 1e3, ".0f"), f2(r["l1d_misses"] / 1e3, ".0f")])
+        det_rows.append("MIDRULE")
+    if det_rows and det_rows[-1] == "MIDRULE":
+        det_rows.pop()
+    write(out, "tab-detail-315.tex", table(
+        "@{}llrrrrrrrr@{}",
+        ["Benchmark", "Engine", "Minsts", "Mcycles", "IPC", "Dir.\\ misp.\\ (k)", "Ind.\\ misp.\\ (k)",
+         "Ind.\\ jumps (k)", "L1I miss (k)", "L1D miss (k)"],
+        det_rows,
+        note="Absolute counts per measured region (identical Python work for every engine of a benchmark), CPython 3.15.2, O3 baseline, r0. "
+             "Ind.\\ jumps: committed indirect unconditional jumps (dispatch in the interpreters)."))
+
+    # ---------------- cross-version context (defaults vs 3.12 default)
+    cv_rows = []
+    for ver in VERSIONS:
+        vals = []
+        for b in BENCHES:
+            a, e = blook("baseline", "3.12", "default", b, primary), blook("baseline", ver, "default", b, primary)
+            vals.append(None if a is None or e is None else a["cycles"] / e["cycles"])
+        g = gmean(vals) if all(v is not None for v in vals) else None
+        cv_rows.append([ver] + [f2(v, ".3f") for v in vals] + [r"\textbf{" + f2(g, ".3f") + "}"])
+        put(f"CrossGeo{VKEY[ver]}", f2(g, ".3f"))
+    write(out, "tab-crossversion.tex", table(
+        "@{}l" + "r" * len(BENCHES) + "r@{}",
+        ["Version"] + [tex_escape(b.replace("_", " ")) for b in BENCHES] + ["Geomean"], cv_rows,
+        note="Cycles of CPython 3.12.16 default / cycles of each version's default engine (higher = faster than 3.12). Context only: releases differ in much more than the engine."))
+
+    # ---------------- layout sensitivity (uncertainty)
+    spreads = []
+    for (pt, ver, eng, b, rep), row in base.rows.items():
+        if rep != primary:
+            continue
+        cyc = [base.get(pt, ver, eng, b, r) for r in reps]
+        if all(c is not None for c in cyc):
+            cs = [c["cycles"] for c in cyc]
+            spreads.append(((max(cs) - min(cs)) / cs[0] * 100, f"{ver} {eng} {b}"))
+    spreads.sort()
+    if spreads:
+        put("LayoutSpreadMaxPct", f"{spreads[-1][0]:.2f}")
+        put("LayoutSpreadMaxWhat", tex_escape(spreads[-1][1]))
+        put("LayoutSpreadMedianPct", f"{spreads[len(spreads) // 2][0]:.2f}")
+        put("LayoutRuns", str(len(spreads)))
+    put("LayoutPads", ", ".join(str(r["pad"]) for r in base.spec.get("repeats", [])))
+
+    # ---------------- sweeps
+    for sw, camp in sweeps:
+        key = sw["key"]
+
+        def look(point, ver, eng, bench, rep="r0", camp=camp):
+            r = camp.get(point, ver, eng, bench, rep)
+            if r is None and point == "baseline":
+                r = base.get("baseline", ver, eng, bench, rep)
+            return r
+
+        sweep_engines = engines + ([("3.15", c) for c in camp.spec.get("controls", [])])
+        rows_sens, rows_sp = [], []
+        fig_sens, fig_sp = {}, {}
+        for ver, eng in sweep_engines:
+            k = EKEY[eng] + VKEY[ver]
+            sens_cells, sp_cells = [], []
+            for pt in sw["points"]:
+                vals = []
+                for b in BENCHES:
+                    a, e = look("baseline", ver, eng, b), look(pt["id"], ver, eng, b)
+                    vals.append(None if a is None or e is None else e["cycles"] / a["cycles"])
+                s = gmean(vals) if all(v is not None for v in vals) else None
+                sp_vals = [speedup(look, pt["id"], ver, eng, b, "r0") for b in BENCHES]
+                spg = gmean(sp_vals) if all(v is not None for v in sp_vals) else None
+                sens_cells.append(f2(s, ".3f"))
+                sp_cells.append(f2(spg, ".3f"))
+                put(f"{key}Sens{k}{pt['key']}", f2(s, ".3f"))
+                put(f"{key}SensPct{k}{pt['key']}", fsign(None if s is None else (s - 1) * 100))
+                put(f"{key}Sp{k}{pt['key']}", f2(spg, ".3f"))
+                fig_sens.setdefault((ver, eng), []).append(s)
+                fig_sp.setdefault((ver, eng), []).append(spg)
+                ind = [look(pt["id"], ver, eng, b) for b in BENCHES]
+                if all(r is not None for r in ind):
+                    put(f"{key}IndMpki{k}{pt['key']}", f"{sum(r['indirect_mpki'] for r in ind) / len(ind):.2f}")
+            rows_sens.append([tex_escape(engine_label(ver, eng))] + sens_cells)
+            if eng != "default":
+                rows_sp.append([tex_escape(engine_label(ver, eng))] + sp_cells)
+        hdr = ["Engine"] + [tex_escape(pt["label"]) for pt in sw["points"]]
+        write(out, f"tab-{sw['id']}-sens.tex", table("@{}l" + "r" * len(sw["points"]) + "@{}", hdr, rows_sens,
+              note=f"Sensitivity: geomean over benchmarks of cycles at each {tex_escape(sw['short'])} setting / cycles at the baseline setting (1.000 = no change; below 1 = faster)."))
+        write(out, f"tab-{sw['id']}-speedup.tex", table("@{}l" + "r" * len(sw["points"]) + "@{}", hdr, rows_sp,
+              note="Geomean speedup over the same version's default engine at each setting (the clang-19 control is compared with 3.15 default)."))
+        fig_sweep(out / f"fig-{sw['id']}.pdf", sw, fig_sens, fig_sp)
+        put(f"{key}Runs", str(len(camp.planned)))
+        put(f"{key}Accepted", str(len(camp.rows)))
+        put(f"{key}Rejected", str(len(camp.rejected)))
+        put(f"{key}Pending", str(len(camp.missing)))
+
+    # ---------------- run accounting and failures
+    put("BaseRuns", str(len(base.planned)))
+    put("BaseAccepted", str(len(base.rows)))
+    put("BaseRejected", str(len(base.rejected)))
+    put("BasePending", str(len(base.missing)))
+    put("BaseRetried", str(len(base.retried)))
+    fail_rows = []
+    for name, camp in [(base.name, base)] + [(c.name, c) for _, c in sweeps]:
+        for r in camp.rejected:
+            fail_rows.append([tt(name), tt(r["run_id"]), tex_escape("; ".join(r["rejection_reasons"])[:90])])
+        for a in camp.retried:
+            fail_rows.append([tt(name), tt(a), "earlier attempt, rejected, rerun (kept in .attempts/)"])
+    write(out, "tab-failures.tex", table("@{}lll@{}", ["Campaign", "Run", "Reason"],
+                                         fail_rows or [["---", "none", "---"]]))
+
+    # ---------------- setup, builds, C0
+    builds = {}
+    for m in sorted((data / "build/cpython").glob("*/*/build-manifest.json")):
+        bm = json.loads(m.read_text())
+        builds[(bm["version"], bm["variant"])] = bm
+    c0p = data / "analysis/c0/c0.json"
+    c0 = json.loads(c0p.read_text())["builds"] if c0p.exists() else {}
+    b_rows = []
+    for (ver, var), bm in sorted(builds.items()):
+        c = c0.get(f"{ver}/{var}", {})
+        sites = c.get("tailcall_jmp_indirect") if var == "tailcall" else c.get("eval_jmp_indirect")
+        b_rows.append([ver, tex_escape(var), tex_escape(bm["cpython"]["commit"][:8]),
+                       tex_escape(bm["toolchain"]["cc_version"].split(" (")[0]),
+                       tex_escape((bm["toolchain"].get("jit_stencil_clang") or "---").split(" (")[0]),
+                       "---" if sites is None else str(sites),
+                       "---" if not c else thousands(c["eval_bytes"])])
+        vk = VKEY[ver]
+        vark = "".join(p.capitalize() for p in re.split(r"[-_]", var)).replace("19", "Nineteen")
+        if c:
+            put(f"Cz{vark}{vk}", str(sites))
+            put(f"CzBytes{vark}{vk}", thousands(c["eval_bytes"]))
+    write(out, "tab-builds.tex", table("@{}llllllr@{}",
+        ["Ver.", "Build", "Commit", "C compiler", "JIT stencils", "Dispatch \\texttt{jmp *}", "Eval bytes"], b_rows,
+        note="Dispatch \\texttt{jmp *}: indirect jumps in \\texttt{\\_PyEval\\_EvalFrameDefault} (all \\texttt{\\_TAIL\\_CALL\\_*} handlers for tail-call builds), GNU objdump (check C0). "
+             "Eval bytes: size of the eval function plus all tail-call handlers."))
+
+    hwrow = next(iter(base.rows.values()), None)
+    hw = json.loads((Path(hwrow["dir"]) / "hardware.resolved.json").read_text()) if hwrow else None
+    man = json.loads((Path(hwrow["dir"]) / "manifest.json").read_text()) if hwrow else None
+    suite = json.loads((REPO / "benchmarks/pyperf/suite.json").read_text())["benchmarks"]
+    if hw:
+        c = hw["caches"]
+        bp = hw["branch_predictor"]
+        img = man["container"]["image_manifest"]
+        write(out, "tab-setup.tex", table("@{}ll@{}", ["Component", "Value"], [
+            ["Simulator", f"gem5 {tt(img['gem5']['commit'][:8])} (v26.0.0.0), X86 \\texttt{{gem5.opt}}, syscall emulation"],
+            ["CPU", f"1 {tex_escape(hw['cpu']['type'])} core, {tex_escape(hw['cpu']['clock'])}, width {hw['cpu']['o3_params']['fetchWidth']}, ROB {hw['cpu']['o3_params']['numROBEntries']}"],
+            ["Branch prediction", f"{tex_escape(bp['conditional']['class'])}, {tex_escape(bp['btb']['class'])} {bp['btb']['params']['numEntries']} entries, RAS {bp['ras']['params']['numEntries']}, {tex_escape(bp['indirect']['class'])} {bp['indirect']['params']['indirectSets']}$\\times${bp['indirect']['params']['indirectWays']}"],
+            ["Caches", f"L1I/L1D {tex_escape(c['l1i']['size'])} {c['l1i']['assoc']}-way, L2 {tex_escape(c['l2']['size'])} {c['l2']['assoc']}-way, prefetchers off"],
+            ["Memory", tex_escape(f"{hw['memory']['class']}, {hw['memory']['size']}")],
+            ["Measured region", "guest m5 ops; startup and warm-up fast-forwarded on the atomic CPU"],
+        ]))
+        put("CpuClock", tex_escape(hw["cpu"]["clock"]))
+        put("GemCommit", img["gem5"]["commit"][:8])
+    put("Warmup", str(suite["nbody"]["warmup"]))
+    put("Detail", str(suite["nbody"]["detail"]))
+    put("Measure", str(suite["nbody"]["measure"]))
+    if base.rows:
+        insts = [r["insts"] for (pt, v, e, b, rep), r in base.rows.items() if rep == primary and e == "default" and v == "3.15"]
+        if insts:
+            put("RoiMinstMin", f"{min(insts) / 1e6:.0f}")
+            put("RoiMinstMax", f"{max(insts) / 1e6:.0f}")
+        walls = [r["host_wall_seconds"] for r in base.rows.values() if r.get("host_wall_seconds")]
+        put("HostMinMedian", f"{sorted(walls)[len(walls) // 2] / 60:.1f}")
+
+    fig_baseline(out / "fig-baseline.pdf", engines, geo)
+
+    lines = ["% Generated by analysis/report_assets.py; do not edit."]
+    lines += [r"\newcommand{\%s}{%s}" % (k, v) for k, v in macros.items()]
+    write(out, "numbers.tex", "\n".join(lines) + "\n")
+    print(f"wrote {len(macros)} macros to {out}; baseline {len(base.rows)} accepted, "
+          f"{len(base.rejected)} rejected, {len(base.missing)} pending"
+          + "".join(f"; {c.name} {len(c.rows)}/{len(c.planned)}" for _, c in sweeps))
+    return 0
 
 
 def write(out, name, text):
     (out / name).write_text(text)
 
 
-def table(colspec, header, body, note=None):
-    lines = [r"\begin{tabular}{" + colspec + "}", r"\toprule", " & ".join(header) + r" \\", r"\midrule"]
-    lines += [" & ".join(r) + r" \\" for r in body]
-    lines.append(r"\bottomrule")
-    lines.append(r"\end{tabular}")
-    if note:
-        lines.append(r"\par\smallskip{\footnotesize " + note + "}")
-    return "\n".join(lines) + "\n"
-
-
-def style_axes(ax):
-    for side in ("top", "right", "left"):
+def style(ax):
+    for side in ("top", "right"):
         ax.spines[side].set_visible(False)
-    ax.spines["bottom"].set_color(GRID)
     ax.tick_params(colors=MUTED, length=0)
-
-
-def fig_relative(engines, base, path):
-    others = [r for r in engines if r is not base]
-    fig, ax = plt.subplots(figsize=(6.5, 2.6))
-    style_axes(ax)
-    ys = list(range(len(others)))[::-1]
-    for y, r in zip(ys, others):
-        ri, rc = r["insts"] / base["insts"], r["cycles"] / base["cycles"]
-        ax.plot([ri, rc], [y, y], color=GREY, lw=2, zorder=1)
-        ax.scatter([ri], [y], s=60, color=GREY, zorder=2, label="Instructions" if y == ys[0] else None)
-        ax.scatter([rc], [y], s=60, color=BLUE, zorder=3, label="Cycles" if y == ys[0] else None)
-        # Value above each dot, aligned away from the other dot so labels
-        # never cross each other or the reference line.
-        for v, other, weight, color in ((ri, rc, "normal", MUTED), (rc, ri, "bold", TEXT)):
-            left = v < other
-            ax.annotate(f"{v:.3f}", (v, y), xytext=(0, 8), textcoords="offset points",
-                        ha="right" if left else "left", va="bottom", fontsize=8.5, color=color, fontweight=weight)
-    ax.axvline(1.0, color=MUTED, ls=(0, (4, 3)), lw=0.9, zorder=0)
-    ax.text(1.0, len(others) - 0.45, f"  {base['label']}", color=MUTED, fontsize=8.5, va="bottom")
-    ax.set_yticks(ys, [r["label"] for r in others], color=TEXT)
-    ax.set_xlim(0.78, 1.08)
-    ax.set_ylim(-0.6, len(others) - 0.2)
-    ax.set_xticks([0.8, 0.9, 1.0])
-    ax.grid(axis="x", color=GRID, lw=0.8)
+    ax.grid(axis="y", color=GRID, lw=0.8)
     ax.set_axisbelow(True)
-    ax.set_xlabel(f"relative to {base['label']} (lower is better)", color=MUTED, fontsize=9)
-    ax.legend(loc="lower right", frameon=False, fontsize=8.5, ncol=2, bbox_to_anchor=(1.0, 1.0))
-    fig.tight_layout()
-    fig.savefig(path, metadata={"CreationDate": None, "ModDate": None})
-    plt.close(fig)
 
 
-def fig_startup(engines, startup, path):
+def fig_baseline(path, engines, geo):
     fig, ax = plt.subplots(figsize=(6.5, 2.6))
-    style_axes(ax)
-    ax.spines["bottom"].set_visible(False)
-    ys = list(range(len(engines)))[::-1]
-    for y, r in zip(ys, engines):
-        s = startup[r["engine"]]["insts"] / 1e6
-        total = r["insts"] / 1e6
-        work = total - s
-        ax.barh(y, s, color=GREY, height=0.62, label="Startup" if y == ys[0] else None)
-        ax.barh(y, work, left=s, color=BLUE, alpha=0.45, height=0.62, label="Workload" if y == ys[0] else None)
-        ax.text(4, y, f"{s:.0f}M · {100 * s / total:.0f}%", va="center", fontsize=8.5, color=TEXT)
-        ax.text(s + 4, y, f"{work:.0f}M", va="center", fontsize=8.5, color=TEXT, fontweight="bold")
-        ax.text(total + 4, y, f"{total:.0f}M total", va="center", fontsize=8.5, color=MUTED)
-    ax.set_yticks(ys, [r["label"] for r in engines], color=TEXT)
-    ax.set_xticks([])
-    ax.set_xlim(0, 320)
-    ax.legend(loc="lower left", frameon=False, fontsize=8.5, ncol=2, bbox_to_anchor=(0.0, 1.0))
+    style(ax)
+    xs, labels = [], []
+    x = 0
+    for ver in VERSIONS:
+        engs = [e for v, e in engines if v == ver]
+        for eng in engs:
+            g, lo, hi = geo.get((ver, eng), (None, None, None))
+            if g is not None:
+                ax.errorbar([x], [g], yerr=[[g - lo], [hi - g]], fmt="o", color=ECOLOR[eng], ms=5, capsize=2, lw=1)
+                ax.annotate(f"{g:.3f}", (x, g), xytext=(0, 6), textcoords="offset points", ha="center", fontsize=7, color=MUTED)
+            xs.append(x)
+            labels.append(f"{ver}\n{ELABEL[eng]}")
+            x += 1
+        x += 0.6
+    ax.axhline(1.0, color=MUTED, ls=(0, (4, 3)), lw=0.8)
+    ax.set_xticks(xs, labels, fontsize=6.5)
+    ax.set_ylabel("speedup vs same-version default", color=MUTED)
     fig.tight_layout()
     fig.savefig(path, metadata={"CreationDate": None, "ModDate": None})
     plt.close(fig)
 
 
-def main():
-    p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    p.add_argument("--runs", type=Path, default=REPO / "analysis" / "report_runs.json")
-    p.add_argument("--out", type=Path, default=REPO / "build" / "report" / "generated")
-    opts = p.parse_args()
-    cfg = json.loads(opts.runs.read_text())
-
-    engines = load_set(cfg["engines"], "engines")
-    startup = {r["engine"]: r for r in load_set(cfg["startup"], "startup")}
-    atomic = {r["engine"]: r for r in load_set(cfg["same_stream_atomic"], "same_stream_atomic")}
-    no_probe = load_set(cfg["no_probe"], "no_probe")[0]
-    sweep = load_set(cfg["c_predictor_sweep"], "c_predictor_sweep")
-    repeat = load_set(cfg["c_repeat"], "c_repeat")
-    base = next(r for r in engines if r["engine"] == cfg["engines"]["baseline_engine"])
-
-    # Engine mode must match what the guest reported.
-    expect_mode = {
-        "cpython-default": (False, False), "cpython-tailcall": (True, False),
-        "cpython-jit-off": (False, False), "cpython-jit-on": (False, True),
-    }
-    for r in engines:
-        rep = r["engine_report"]
-        if rep is None:
-            raise ReportError(f"{r['run']}: no ENGINE_REPORT in program.stderr")
-        if (rep["tail_call_interp"], rep["jit_enabled"]) != expect_mode[r["engine"]]:
-            raise ReportError(f"{r['run']}: engine report {rep} does not match {r['engine']}")
-
-    expected = (REPO / "benchmarks" / "python-smoke" / "expected_stdout.txt").read_text()
-    inner = int(re.search(r"total_steps=(\d+)", expected).group(1))
-
-    out = opts.out
-    out.mkdir(parents=True, exist_ok=True)
-    plt.rcParams.update({"font.size": 9, "pdf.fonttype": 42, "axes.edgecolor": GRID})
-
-    # ---- numbers.tex
-    macros = {}
-    for r in engines:
-        k = ENGINE_KEYS[r["engine"]]
-        s = startup[r["engine"]]["insts"]
-        ri, rc = r["insts"] / base["insts"], r["cycles"] / base["cycles"]
-        macros.update({
-            f"InstsM{k}": f"{r['insts'] / 1e6:.1f}",
-            f"CyclesM{k}": f"{r['cycles'] / 1e6:.1f}",
-            f"RelInsts{k}": f"{ri:.3f}",
-            f"RelCycles{k}": f"{rc:.3f}",
-            f"CycleSavingPct{k}": f"{(1 - rc) * 100:.1f}",
-            f"InstSavingPct{k}": f"{(1 - ri) * 100:.1f}",
-            f"InstExtraPct{k}": f"{(ri - 1) * 100:.1f}",
-            f"StartupM{k}": f"{s / 1e6:.0f}",
-            f"WorkM{k}": f"{(r['insts'] - s) / 1e6:.0f}",
-            f"StartupSharePct{k}": f"{s / r['insts'] * 100:.0f}",
-            f"BrMPKI{k}": f"{r['br_mpki']:.2f}",
-            f"IPC{k}": f"{r['ipc']:.2f}",
-            f"JitActive{k}": thousands(r["engine_report"]["jit_active_inner_iterations"]),
-            f"HostMin{k}": f"{r['host_wall_seconds'] / 60:.1f}",
-        })
-    jit_on = next(r for r in engines if r["engine"] == "cpython-jit-on")
-    jit_off = next(r for r in engines if r["engine"] == "cpython-jit-off")
-    shares = [startup[r["engine"]]["insts"] / r["insts"] * 100 for r in engines]
-    walls = [r["host_wall_seconds"] / 60 for r in engines]
-    mips = [r["insts"] / r["host_wall_seconds"] / 1e6 for r in engines]
-    work_on = jit_on["insts"] - startup["cpython-jit-on"]["insts"]
-    work_base = base["insts"] - startup[base["engine"]]["insts"]
-    stream_diffs = {r["label"]: int(r["insts"] - atomic[r["engine"]]["insts"]) for r in engines}
-    mismatched = {k: v for k, v in stream_diffs.items() if v != 0}
-    if mismatched:
-        stream_note = ("O3 and the atomic CPU retired identical instruction counts for "
-                       f"{len(engines) - len(mismatched)} of {len(engines)} engines; "
-                       + "; ".join(f"{tex_escape(k)} differs by {abs(v)} instructions" for k, v in mismatched.items())
-                       + ", for reasons not yet explained")
-    else:
-        stream_note = "O3 and the atomic CPU retired identical instruction counts for every engine"
-
-    sweep_base = next(r for r in sweep if r["run"] == cfg["c_predictor_sweep"]["baseline_run"])
-    sweep_deltas = [abs(r["cycles"] / sweep_base["cycles"] - 1) * 100 for r in sweep]
-    sweep_insts = {int(r["insts"]) for r in sweep}
-    if len(sweep_insts) != 1:
-        raise ReportError(f"C sweep runs executed different instruction counts: {sweep_insts}")
-    ticks = {r["run"]: int(r["manifest"]["key_stats"]["simTicks"]) for r in sweep + repeat}
-    repeat_identical = len({ticks[sweep_base["run"]]} | {ticks[r["run"]] for r in repeat}) == 1
-    if not repeat_identical:
-        raise ReportError(f"C repeat runs differ in simTicks: {ticks}; update the report's repeatability text")
-
-    cpy = json.loads((REPO / "configs" / "cpython" / "build.json").read_text())
-    build_manifest_path = REPO / "build" / "cpython" / "default" / "build-manifest.json"
-    if not build_manifest_path.exists():
-        raise ReportError("build/cpython/default/build-manifest.json missing: run scripts/build_cpython.sh default")
-    bm = json.loads(build_manifest_path.read_text())
-    image = base["manifest"]["container"]["image_manifest"]
-    run_commits = sorted({(r["manifest"]["repository"]["commit"][:7], r["manifest"]["repository"]["dirty"]) for r in engines})
-
-    macros.update({
-        "InnerIterations": thousands(inner),
-        "JitActivePct": f"{jit_on['engine_report']['jit_active_inner_iterations'] / inner * 100:.1f}",
-        "StartupShareMin": f"{min(shares):.0f}",
-        "StartupShareMax": f"{max(shares):.0f}",
-        "StartupMeanM": f"{sum(startup[r['engine']]['insts'] for r in engines) / len(engines) / 1e6:.0f}",
-        "NoProbeInstsM": f"{no_probe['insts'] / 1e6:.0f}",
-        "ProbeInstsM": f"{base['insts'] / 1e6:.0f}",
-        "ProbeOverheadM": f"{(base['insts'] - no_probe['insts']) / 1e6:.0f}",
-        "JitWorkSavingPct": f"{(1 - work_on / work_base) * 100:.0f}",
-        "MprotectJit": str(jit_on["mprotect_warnings"]),
-        "MprotectOther": str(base["mprotect_warnings"]),
-        "HostMinMin": f"{min(walls):.1f}",
-        "HostMinMax": f"{max(walls):.1f}",
-        "SimMIPS": f"{sum(mips) / len(mips):.2f}",
-        "InstStreamNote": stream_note,
-        "BrCutPctTailCall": f"{(1 - next(r for r in engines if r['engine'] == 'cpython-tailcall')['br_mpki'] / base['br_mpki']) * 100:.0f}",
-        "CSweepMaxDeltaPct": f"{max(sweep_deltas):.1f}",
-        "CSweepMPKIMin": f"{min(r['br_mpki'] for r in sweep):.1f}",
-        "CSweepMPKIMax": f"{max(r['br_mpki'] for r in sweep):.1f}",
-        "CSweepInsts": thousands(sweep_insts.pop()),
-        "CBaselineTicks": thousands(ticks[sweep_base["run"]]),
-        "CPythonTag": tex_escape(cpy["cpython"]["tag"]),
-        "CPythonCommit": cpy["cpython"]["commit"][:8],
-        "GemCommit": image["gem5"]["commit"][:8],
-        "ClangVersion": tex_escape(bm["toolchain"]["cc_version"].split(" (")[0]),
-        "BuildOpt": tex_escape(bm["flags"]["OPT"]),
-        "RunsCommit": ", ".join(f"{c}{' (dirty)' if d else ''}" for c, d in run_commits),
-        "CpuType": tex_escape(base["hw"]["cpu"]["type"]),
-        "CpuClock": tex_escape(base["hw"]["cpu"]["clock"]),
-        "HwSpecName": tex_escape(base["hw"]["name"]),
-    })
-    numbers = ["% Generated by analysis/report_assets.py; do not edit."]
-    for k, v in macros.items():
-        if not re.fullmatch(r"[A-Za-z]+", k):
-            raise ReportError(f"bad macro name {k}")
-        numbers.append(r"\newcommand{\%s}{%s}" % (k, v))
-    write(out, "numbers.tex", "\n".join(numbers) + "\n")
-
-    # ---- tables
-    hw = base["hw"]
-    c = hw["caches"]
-    bp = hw["branch_predictor"]["conditional"]
-    write(out, "tab-setup.tex", table("@{}ll@{}", ["Component", "Pinned value"], [
-        ["Simulator", f"gem5 {tt(image['gem5']['commit'][:8])}, {tex_escape(image['gem5']['isa'])} \\texttt{{gem5.{tex_escape(image['gem5']['variant'])}}}, syscall emulation"],
-        ["CPython", f"{tex_escape(cpy['cpython']['tag'])} ({tt(cpy['cpython']['commit'][:8])}), static {tex_escape(cpy['target'])}"],
-        ["Compiler", f"{tex_escape(bm['toolchain']['cc_version'].split(' (')[0])}, all variants"],
-        ["Flags", f"{tt(bm['flags']['OPT'])}, PGO {'on' if bm['flags']['pgo'] else 'off'}, LTO {'on' if bm['flags']['lto'] else 'off'}"],
-        ["CPU", f"1 {tex_escape(hw['cpu']['type'])} core, {tex_escape(hw['cpu']['clock'])}, {tex_escape(bp['class'])}"],
-        ["Caches", f"L1I/L1D {tex_escape(c['l1i']['size'])} {c['l1i']['assoc']}-way, L2 {tex_escape(c['l2']['size'])} {c['l2']['assoc']}-way, prefetchers off"],
-        ["Memory", tex_escape(f"{hw['memory']['class']}, {hw['memory']['size']}")],
-    ], note=f"Hardware spec {tt(hw['name'])} is a proposal (decision D6)."))
-
-    feas = []
-    for r in engines:
-        rep = r["engine_report"]
-        binary = r["manifest"]["workload"]["binary"].split("/")[2]
-        env = ", ".join(e for e in r["manifest"]["workload"]["environment"] if e.startswith("PYTHON_JIT"))
-        active = rep["jit_active_inner_iterations"]
-        feas.append([tex_escape(r["label"]), tt(binary), tt(env), "yes" if rep["tail_call_interp"] else "no",
-                     "yes" if rep["jit_available"] else "no", "yes" if rep["jit_enabled"] else "no",
-                     f"{thousands(active)} ({active / inner * 100:.1f}\\%)"])
-    write(out, "tab-feasibility.tex", table("@{}llllllr@{}",
-        ["Engine", "Build", "Env", "Tail-call", "JIT avail.", "JIT on", "Iters in JIT code"], feas,
-        note=f"All runs accepted. Mode flags are reported by the guest itself. ``Iters in JIT code'' counts the {thousands(inner)} hot-loop iterations that saw \\texttt{{sys.\\_jit.is\\_active()}} true."))
-
-    write(out, "tab-counters.tex", table("@{}lrrrrrr@{}",
-        ["Engine", "IPC", "Br.\\ MPKI", "L1I MPKI", "L1D MPKI", "Sim.\\ time (ms)", "Host (min)"],
-        [[tex_escape(r["label"]), f"{r['ipc']:.2f}", f"{r['br_mpki']:.2f}", f"{r['l1i_mpki']:.2f}",
-          f"{r['l1d_mpki']:.2f}", f"{r['sim_seconds'] * 1e3:.1f}", f"{r['host_wall_seconds'] / 60:.1f}"] for r in engines],
-        note="MPKI = misses (or conditional-branch mispredictions, gem5 \\texttt{condIncorrect}) per 1000 instructions. Whole process, startup included."))
-
-    def gsize(r):
-        return r["hw"]["branch_predictor"]["conditional"]["params"]["globalPredictorSize"]
-
-    sweep_rows = []
-    for r in sorted(sweep, key=gsize):
-        delta = r["cycles"] / sweep_base["cycles"] - 1
-        is_base = r is sweep_base
-        sweep_rows.append([thousands(gsize(r)) + (" (baseline)" if is_base else ""), thousands(r["cycles"]),
-                           "---" if is_base else f"{delta * 100:+.2f}\\%".replace("-", "$-$"),
-                           f"{r['ipc']:.3f}", f"{r['br_mpki']:.2f}"])
-    write(out, "tab-sweep.tex", table("@{}lrrrr@{}",
-        ["Global table entries", "Cycles", "vs baseline", "IPC", "Br.\\ MPKI"], sweep_rows))
-
-    prov = []
-    for name in ("engines", "startup", "same_stream_atomic", "no_probe", "c_predictor_sweep", "c_repeat"):
-        for entry in cfg[name]["runs"]:
-            m = json.loads((RAW / entry["run"] / "manifest.json").read_text())
-            prov.append([tex_escape(name.replace("_", " ")), tt(entry["run"]), tex_escape(m["status"]),
-                         tt(m["repository"]["commit"][:7] + ("*" if m["repository"]["dirty"] else ""))])
-    write(out, "tab-runs.tex", table("@{}lllr@{}", ["Set", "Run directory (results/raw/)", "Status", "Repo"], prov,
-        note="* = working tree had uncommitted changes. Atomic-CPU runs are ``rejected'' only for lacking branch-predictor counters; the report uses their instruction counts."))
-
-    # ---- figures
-    fig_relative(engines, base, out / "fig-relative.pdf")
-    fig_startup(engines, startup, out / "fig-startup.pdf")
-    print(f"wrote {len(macros)} macros, 5 tables, 2 figures to {out.relative_to(REPO)}")
-    return 0
+def fig_sweep(path, sw, sens, sp):
+    fig, axes = plt.subplots(1, 2, figsize=(6.5, 2.7))
+    xs = list(range(len(sw["points"])))
+    for ax, data, ylabel in ((axes[0], sens, "cycles / cycles at baseline"),
+                             (axes[1], sp, "speedup vs default")):
+        style(ax)
+        for (ver, eng), ys in data.items():
+            if ver != "3.15" or eng == "default" and ax is axes[1]:
+                continue
+            pts = [(x, y) for x, y in zip(xs, ys) if y is not None]
+            if pts:
+                ax.plot([p[0] for p in pts], [p[1] for p in pts], marker="o", ms=3.5, lw=1.2,
+                        color=ECOLOR[eng], label=ELABEL[eng])
+        ax.axhline(1.0, color=MUTED, ls=(0, (4, 3)), lw=0.8)
+        ax.set_xticks(xs, [pt["label"].replace(" (baseline)", "\n(baseline)") for pt in sw["points"]], fontsize=6.5)
+        ax.set_ylabel(ylabel, color=MUTED)
+    axes[0].legend(frameon=False, fontsize=6.5)
+    fig.suptitle(f"CPython 3.15.2: {sw['title']}", fontsize=8.5)
+    fig.tight_layout()
+    fig.savefig(path, metadata={"CreationDate": None, "ModDate": None})
+    plt.close(fig)
 
 
 if __name__ == "__main__":
