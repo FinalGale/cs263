@@ -23,7 +23,10 @@ A campaign crosses hardware points x engines x benchmarks x layout repeats:
 Each run is scripts/run_gem5.py writing $CS263_DATA/results/raw/<campaign>/<key>/.
 A run directory with a manifest.json is finished (accepted or rejected) and is
 never rerun unless --retry-rejected; a directory without one was interrupted
-and is moved to <campaign>/.interrupted/ before the run starts again. Rejected
+and is moved to <campaign>/.interrupted/ before the run starts again. Several
+queue processes may run one campaign at once: each run is claimed atomically
+(<campaign>/.claims/<key> holds the owner's PID; a dead owner's claim is
+stale and is taken over). Rejected
 runs stay in place as findings. "plan" writes the run list to
 $CS263_DATA/results/raw/<campaign>/queue.json; "run" plans first.
 """
@@ -121,16 +124,70 @@ def plan(camp_path):
     return camp, runs, out
 
 
+def claim_owner(out, run):
+    """PID of the live queue process that claimed this run, or None."""
+    c = out / ".claims" / run["key"]
+    try:
+        pid = int(c.read_text().split()[0])
+    except (FileNotFoundError, ValueError, IndexError):
+        return None
+    try:
+        os.kill(pid, 0)
+    except ProcessLookupError:
+        return None
+    except PermissionError:
+        pass
+    return pid
+
+
+def claim(out, run):
+    """Atomically claim a run for this process (several queue processes may
+    work on one campaign). Returns False if a live process owns it."""
+    c = out / ".claims" / run["key"]
+    c.parent.mkdir(exist_ok=True)
+    for _ in range(2):
+        try:
+            fd = os.open(c, os.O_CREAT | os.O_EXCL | os.O_WRONLY)
+        except FileExistsError:
+            if claim_owner(out, run) is not None:
+                return False
+            c.unlink(missing_ok=True)  # stale claim of a dead process
+            continue
+        os.write(fd, f"{os.getpid()}\n".encode())
+        os.close(fd)
+        return True
+    return False
+
+
 def state(out, run):
     d = out / run["key"]
     m = d / "manifest.json"
     if m.exists():
         return json.loads(m.read_text())["status"]
+    if claim_owner(out, run) is not None:
+        return "running"
     return "interrupted" if d.exists() else "pending"
 
 
-def execute(out, run, image, timeout, progress_ticks):
+def execute(out, run, image, timeout, progress_ticks, retry_rejected=False):
     d = out / run["key"]
+    if not claim(out, run):
+        return run["key"], "skipped (claimed by another queue process)"
+    try:
+        st = state(out, run)
+        if st == "accepted" or (st == "rejected" and not retry_rejected):
+            return run["key"], f"skipped ({st} meanwhile)"
+        return _execute(out, run, image, timeout, progress_ticks, st)
+    finally:
+        (out / ".claims" / run["key"]).unlink(missing_ok=True)
+
+
+def _execute(out, run, image, timeout, progress_ticks, st):
+    d = out / run["key"]
+    if st == "rejected":  # keep the rejected attempt as a record
+        dest = out / ".attempts" / f"{run['key']}-{dt.datetime.now(dt.timezone.utc):%Y%m%dT%H%M%SZ}"
+        dest.parent.mkdir(exist_ok=True)
+        shutil.move(str(d), str(dest))
     if d.exists():  # interrupted earlier: keep the partial output as a record
         dest = out / ".interrupted" / f"{run['key']}-{dt.datetime.now(dt.timezone.utc):%Y%m%dT%H%M%SZ}"
         dest.parent.mkdir(exist_ok=True)
@@ -190,15 +247,10 @@ def main():
     todo = [r for r in runs if states[r["key"]] in ("pending", "interrupted")
             or (opts.retry_rejected and states[r["key"]] == "rejected")]
     todo = [r for r in todo if all(s in r["key"] for s in opts.only)]
-    for r in todo:
-        if states[r["key"]] == "rejected":  # keep the rejected attempt as a record
-            dest = out / ".attempts" / f"{r['key']}-{dt.datetime.now(dt.timezone.utc):%Y%m%dT%H%M%SZ}"
-            dest.parent.mkdir(exist_ok=True)
-            shutil.move(str(out / r["key"]), str(dest))
     print(f"running {len(todo)} with {opts.jobs} parallel gem5 processes", flush=True)
     done = 0
     with cf.ThreadPoolExecutor(opts.jobs) as pool:
-        for fut in cf.as_completed([pool.submit(execute, out, r, opts.image, opts.timeout, opts.progress_ticks) for r in todo]):
+        for fut in cf.as_completed([pool.submit(execute, out, r, opts.image, opts.timeout, opts.progress_ticks, opts.retry_rejected) for r in todo]):
             key, st = fut.result()
             done += 1
             print(f"[{done}/{len(todo)}] {st:9s} {key}", flush=True)

@@ -143,3 +143,17 @@ Times are local to the lab host (US Pacific, UTC−8) unless marked Z.
 - **Setback 1:** a richards iteration is one upstream `Richards.run(1)` (548M instructions). Making the `10000` argument of `IdleTask(...)` the input did nothing (identical counts and time at 10 and 10000), because that argument is an ignored work-queue parameter. The real bound is `IdleTaskRec.count` (upstream 10000). With it as the input, 10000 reproduces upstream's 9297/23246 and 200 gives 187/468.
 - **Setback 2:** with about 10M instructions per iteration, 3.14/3.15 `jit-on` needed many iterations before traces formed. Native executor counts at warm-ups of 2/4/8/16/40 (3.15): richards 0/1/2/3/8, deltablue 0/0/0/0/6, raytrace 0/0/2/5/6, go 1/1/1/3/25. 3.13 (threshold 16) forms traces almost at once.
 - **Decision:** warm-up 16, detailed warm-up 1, measured 4 (D5). Executor counts are reported, because "JIT on" does not by itself mean that JIT code dominates the measured region.
+
+### ~00:15 — C1: first baseline batch (nqueens, 12 engine configs, r0)
+- **Tried:** `scripts/run_queue.py run configs/experiments/baseline.json --jobs 13 --only __nqueens__r0`.
+- **Result:** 11 of 12 accepted, at about 470–520 s of host time each with 12 running in parallel. **Setback:** `3.14-jit-off` aborted after 20 s, in the atomic fast-forward phase, with `gem5: src/mem/packet.hh:1244: void gem5::Packet::dataStatic(T*) [with T = void]: Assertion 'flags.noneSet(STATIC_DATA|DYNAMIC_DATA)' failed. Program aborted at tick 17182949184`. `3.14-jit-on`, the same binary with `PYTHON_JIT=1`, passed.
+
+### ~00:25 — Debugging the dataStatic assertion
+- **Tried:** reran the identical configuration 5 times in parallel (`$CS263_DATA/results/raw/.diagnostics/assert/`): twice with the same 10 ms heartbeat, twice without a heartbeat, and once with a 1 ms heartbeat.
+- **Result:** all five ran past tick 17.18e9 without aborting. gem5 is deterministic for identical inputs, and the guest inputs were identical (same binary, arguments, environment, and mounts), so the abort does not follow from the run configuration. The heartbeat is ruled out as the cause. The assertion fires on a freshly constructed `Packet` in `AtomicSimpleCPU` (`fetchInstMem`/`amoMem` call `dataStatic` right after construction), which points to a transient host-side fault rather than a modelling bug. The root cause is unknown.
+- **Workaround:** the queue's `--retry-rejected` moves the rejected attempt to `<campaign>/.attempts/` (kept as a record) and reruns it once. Any run that crashes again stays rejected and is reported as a failure. Crashed attempts are counted in the report.
+
+### ~00:30 — Several queue processes per campaign
+- **Tried:** to use idle cores while the baseline queue (11 workers) runs, start P1 in a second process, and add workers later.
+- **Change:** `run_queue.py` now claims each run atomically (`<campaign>/.claims/<key>` created with `O_EXCL`, holding the owner's PID; a dead owner's claim is taken over), so several processes can work on one campaign. The baseline process started before this change, so no second process may join it.
+- **Checks:** C smoke runs with `branch_predictor.indirect.class=none` (config shows `indirectBranchPred=Null`) and with `ITTAGE` were both accepted. Started P1 with 4 workers (320 runs, including the D9 control at 4 points).
