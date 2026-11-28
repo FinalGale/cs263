@@ -1,0 +1,48 @@
+{
+  "name": "p3-btb-fill-v1",
+  "description": "F10 (research report 0.0): the p3-btb-v1 points (1024-entry point not repeated) on nqueens and deltablue, which p3-btb-v1 leaves out. 9 engine configs x 2 benchmarks. One hardware field changed per point; the baseline point is baseline-v1 r0; layout pad r0 only. Queued from the research report's Next sweep queue v1.7 (section 0.0). Existing builds only.",
+  "hardware": "configs/hardware/baseline.json",
+  "suite": "benchmarks/pyperf/suite.json",
+  "baseline_campaign": "baseline-v1",
+  "engines": [
+    "default",
+    "tailcall",
+    "jit-on"
+  ],
+  "benchmarks": [
+    "nqueens",
+    "deltablue"
+  ],
+  "points": [
+    {
+      "id": "btb-512x1",
+      "parameter": "BTB entries (assoc 1)",
+      "value": "512 entries, 1-way",
+      "set": [
+        "branch_predictor.btb.params.numEntries=512"
+      ]
+    },
+    {
+      "id": "btb-16384x1",
+      "parameter": "BTB entries (assoc 1)",
+      "value": "16384 entries, 1-way",
+      "set": [
+        "branch_predictor.btb.params.numEntries=16384"
+      ]
+    },
+    {
+      "id": "btb-4096x4",
+      "parameter": "BTB associativity",
+      "value": "4096 entries, 4-way",
+      "set": [
+        "branch_predictor.btb.params.associativity=4"
+      ]
+    }
+  ],
+  "repeats": [
+    {
+      "id": "r0",
+      "pad": 0
+    }
+  ]
+}
