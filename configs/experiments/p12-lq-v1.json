@@ -1,0 +1,37 @@
+{
+  "name": "p12-lq-v1",
+  "description": "F6 (research report 0.0): load-queue size 64 and 128 (baseline 32; SQEntries stays 32). All 12 engine configs x nbody, spectral_norm, fannkuch, deltablue. One hardware field changed per point; the baseline point is baseline-v1 r0; layout pad r0 only. Queued from the research report's Next sweep queue v1.5 (section 0.0).",
+  "hardware": "configs/hardware/baseline.json",
+  "suite": "benchmarks/pyperf/suite.json",
+  "baseline_campaign": "baseline-v1",
+  "benchmarks": [
+    "nbody",
+    "spectral_norm",
+    "fannkuch",
+    "deltablue"
+  ],
+  "points": [
+    {
+      "id": "lq-64",
+      "parameter": "load-queue entries",
+      "value": "64",
+      "set": [
+        "cpu.o3_params.LQEntries=64"
+      ]
+    },
+    {
+      "id": "lq-128",
+      "parameter": "load-queue entries",
+      "value": "128",
+      "set": [
+        "cpu.o3_params.LQEntries=128"
+      ]
+    }
+  ],
+  "repeats": [
+    {
+      "id": "r0",
+      "pad": 0
+    }
+  ]
+}

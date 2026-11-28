@@ -1,0 +1,37 @@
+{
+  "name": "p11-storeset-v1",
+  "description": "F5 (research report 0.0): store-set predictor, two single-field points (SSIT size 4096; clear period 4,000,000 memory instructions). All 12 engine configs (jit-off included) x nbody, nqueens, richards, deltablue. Hardware spec baseline-storeset.json is baseline.json with the two fields written out at their gem5 defaults. One hardware field changed per point; the baseline point is baseline-v1 r0; layout pad r0 only. Queued from the research report's Next sweep queue v1.5 (section 0.0).",
+  "hardware": "configs/hardware/baseline-storeset.json",
+  "suite": "benchmarks/pyperf/suite.json",
+  "baseline_campaign": "baseline-v1",
+  "benchmarks": [
+    "nbody",
+    "nqueens",
+    "richards",
+    "deltablue"
+  ],
+  "points": [
+    {
+      "id": "ss-ssit4096",
+      "parameter": "store-set SSIT size",
+      "value": "4096 (baseline 1024)",
+      "set": [
+        "cpu.o3_params.SSITSize=\"4096\""
+      ]
+    },
+    {
+      "id": "ss-clear4m",
+      "parameter": "store-set clear period",
+      "value": "4,000,000 (baseline 250,000)",
+      "set": [
+        "cpu.o3_params.store_set_clear_period=4000000"
+      ]
+    }
+  ],
+  "repeats": [
+    {
+      "id": "r0",
+      "pad": 0
+    }
+  ]
+}
