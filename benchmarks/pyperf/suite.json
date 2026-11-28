@@ -1,0 +1,63 @@
+{
+  "name": "pyperf-subset-v1",
+  "status": "v1",
+  "note": "Eight kernels vendored from pyperformance 1.14.0 (benchmarks/pyperf/vendor.py), driven by benchmarks/pyperf/harness.py. size = input per iteration, chosen so one iteration is about 10M guest instructions in 3.15 default (C2 atomic counts, docs/journal.md); warmup = 16 fast-forwarded iterations (atomic CPU), enough for most hot loops to cross the 3.14/3.15 JIT thresholds (~4000 backward jumps); detail = 1 detailed warm-up iteration (O3, predictor and pipeline); measure = 4 measured iterations. See docs/decisions.md D5.",
+  "benchmarks": {
+    "nbody": {
+      "size": 160,
+      "warmup": 16,
+      "detail": 1,
+      "measure": 4,
+      "behavior": "float arithmetic, list unpacking"
+    },
+    "spectral_norm": {
+      "size": 12,
+      "warmup": 16,
+      "detail": 1,
+      "measure": 4,
+      "behavior": "small function calls, float arithmetic, comprehensions"
+    },
+    "fannkuch": {
+      "size": 6,
+      "warmup": 16,
+      "detail": 1,
+      "measure": 4,
+      "behavior": "list slicing and integer branches"
+    },
+    "nqueens": {
+      "size": 6,
+      "warmup": 16,
+      "detail": 1,
+      "measure": 4,
+      "behavior": "generators, sets, tuples"
+    },
+    "richards": {
+      "size": 200,
+      "warmup": 16,
+      "detail": 1,
+      "measure": 4,
+      "behavior": "OO method calls, attribute access, polymorphism"
+    },
+    "deltablue": {
+      "size": 25,
+      "warmup": 16,
+      "detail": 1,
+      "measure": 4,
+      "behavior": "OO constraint solver, polymorphic calls"
+    },
+    "raytrace": {
+      "size": 6,
+      "warmup": 16,
+      "detail": 1,
+      "measure": 4,
+      "behavior": "float objects, method calls, allocation"
+    },
+    "go": {
+      "size": 2,
+      "warmup": 16,
+      "detail": 1,
+      "measure": 4,
+      "behavior": "branchy game-tree search, random, lists"
+    }
+  }
+}

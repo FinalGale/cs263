@@ -1,0 +1,125 @@
+# Lab journal
+
+Dated record of every attempt, including dead ends and workarounds, for the presentation and the long project report. Final choices live in the [decision log](decisions.md); entries here link to it where a step led to a decision. Raw logs stay under the data root (`$CS263_DATA`, on the lab host `/home/dlu/cs263-data`); entries point to them instead of copying them.
+
+Times are local to the lab host (US Pacific, UTC−8) unless marked Z.
+
+## 2026-11-27
+
+### ~22:08 — First launch of the gem5 runner agent
+- **Tried:** started the gem5-runner task on the new host (Linux x86-64 under WSL2, 16 cores, 23 GB RAM, ~950 GB free).
+- **Result:** a WSL restart (~22:14) killed the session before any work was done.
+- **Next:** relaunched.
+
+### ~22:20 — Relaunch
+- **Tried:** relaunched the session in the same worktree.
+- **Result:** it waited on Claude Code's one-time bypass-permissions confirmation until the operator accepted it by hand.
+- **Next:** started the work plan from step 1 (toolchain and gem5 build).
+
+### ~22:25 — Host inventory
+- **Tried:** checked for each tool with `command -v` (gcc, clang, scons, m4, docker, latexmk, ...).
+- **Result:** gcc 15.2, Python 3.14.4, scons, m4, protoc and **Docker 29.1.3** are present (the brief expected no Docker). The user is in the `docker` group, so no sudo is needed. Missing: clang, pkg-config, latexmk/pdflatex, bison/flex. `/dev/kvm` exists but belongs to group `kvm`, which the user is not in, so KVM fast-forwarding is not available.
+- **Next:** keep the repository's pinned Docker images (they pin Ubuntu, packages and gem5) instead of building natively on the host.
+
+### ~22:26 — gem5 image build, attempt 1 (failed)
+- **Tried:** `docker build --progress=plain --build-arg JOBS=14 -t cs263-gem5:v26.0.0.0-x86-opt docker/gem5`
+- **Result:** `unknown flag: --progress`. The Docker CLI has no buildx plugin, and `DOCKER_BUILDKIT=1` fails with `BuildKit is enabled but the buildx component is missing or broken`. The Dockerfile needs BuildKit (`RUN --mount=type=cache`).
+- **Next:** install buildx in user space instead of rewriting the Dockerfile.
+
+### ~22:27 — Install docker-buildx in user space
+- **Tried:** downloaded `buildx-v0.38.2.linux-amd64` and `checksums.txt` from the docker/buildx GitHub release, checked it with `sha256sum -c` (SHA-256 `7992ec09…f6f6d6`, OK), installed it as `~/.docker/cli-plugins/docker-buildx`. v0.38.2 was chosen because it was more than two weeks old (v0.39.x were newer).
+- **Result:** `docker buildx version` → `v0.38.2 3c4cbd35`.
+- **Next:** reran the gem5 image build.
+
+### ~22:28 — gem5 image build, attempt 2 (succeeded)
+- **Tried:** the same `docker build` command. Log: `$CS263_DATA/logs/docker-build-gem5.log`.
+- **Result:** built in about 15 minutes. On amd64 the Dockerfile uses the dated Ubuntu snapshot (`20261101T000000Z`), so apt package versions are pinned here (they were not on the arm64 Mac). Image `sha256:a3e570b0dd82…`, gem5 commit `fed0e07e`, host gcc 13.3.0.
+- **Next:** reran the C smoke check.
+
+### ~22:29 — Source downloads are slow (workaround)
+- **Tried:** `git clone --depth 1 --branch <tag>` of CPython (four tags) and gem5, plus the three LLVM release tarballs (21.1.8, 19.1.7, 18.1.8; 4.7 GB in total) in parallel.
+- **Result:** about 1 MB/s in total, shared with the research agent's clones; git clones ran at about 80 KB/s. A clone of 3.12.16 had not finished after 8 minutes.
+- **Next:**
+  - stopped the clones and switched to GitHub archive tarballs of the exact commits (`codeload.github.com/python/cpython/tar.gz/<commit>`). `git get-tar-commit-id` reads the commit id embedded in each archive, so the pin is still checked (3.12.16 → `2c2462af…`, OK);
+  - dropped the LLVM 19 and 18 tarballs (2.7 GB). The 3.13 and 3.14 JIT stencils need those LLVM majors, but Ubuntu 24.04 packages `clang-18` and `clang-19` from the same pinned snapshot are much smaller. LLVM 21.1.8 (2 GB) is still the official tarball, checked against its GitHub release digest.
+
+### ~22:41 — C smoke check on the new host
+- **Tried:** `benchmarks/smoke/build.sh` in the gem5 image, then `scripts/run_gem5.py --label smoke-collatz --binary build/benchmarks/smoke/collatz --expected-stdout benchmarks/smoke/expected_stdout.txt -- 20000`.
+- **Result:** accepted, `simTicks = 2438711514`. That is identical to the Phase 0 result on Apple silicon (D2), so gem5 behaves the same on the new host. 11.36M instructions on O3 took about 22 s (about 0.5 MIPS).
+- **Next:** test ROI markers and CPU switching.
+
+### ~22:42 — ROI fast-forward prototype
+- **Tried:** added `--roi-switch` to `scripts/gem5/se_run.py`. The guest starts on AtomicSimpleCPU, switches to O3 at m5 `workbegin` and back at `workend`; stats are reset and dumped by the guest's own m5 ops. Tested with a scratch C program linked against `libm5.a`: work → `m5_work_begin` → warmup → `m5_reset_stats` → work → `m5_dump_stats` → `m5_work_end` → work.
+- **Result:** works. The output was correct and there were two stats dumps; the first covers only the measured work on `board.processor.switch.core` (813,931 instructions). Switch ticks are recorded in `sim_exit.json`.
+- **Next:** wire the same markers into CPython through a built-in module (`_cs263_m5`, `scripts/cpython/m5ops/`).
+
+### ~22:44 — Finding: the guest binary path changes the instruction count
+- **Tried:** ran the same C smoke binary from the repository (`build/…`) and from the data root (`/home/dlu/cs263-data/build/…`).
+- **Result:** both runs were accepted, but the longer path retired **37 more instructions** (11,359,617 vs 11,359,580), and simTicks changed (2438860032 vs 2438711514). The path string reaches the process (argv[0], auxv) and shifts work and memory layout.
+- **Next:** run every interpreter from one fixed guest path, so engines whose install directories have different name lengths (`default`, `tailcall`, `jit`) differ only in the binary itself.
+
+### ~22:46 — JIT evidence probe for the benchmark harness
+- **Tried:** counting `ENTER_EXECUTOR` sites in the kernel's code objects with `dis.get_instructions(co, adaptive=True)`, using the host's JIT-capable Python 3.14.4 (`PYTHON_JIT=1`, nbody).
+- **Result:** the count was 0 with the JIT on. `dis` hides `ENTER_EXECUTOR` and shows the instruction it replaced instead.
+- **Next:** read `co._co_code_adaptive` at each real instruction offset (offsets from `dis.get_instructions(co)`, so inline cache entries are skipped). Result: 0 executors with `PYTHON_JIT=0`, 3 with `PYTHON_JIT=1`.
+
+### ~22:47 — Explicit O3 parameters in the baseline
+- **Tried:** added `cpu.o3_params` (gem5 v26 defaults for pipeline widths and ROB/LQ/SQ sizes) to `configs/hardware/baseline.json`, so sweeps can override them with `--set`.
+- **Result:** the C smoke `config.ini` was identical apart from paths, and so was `simTicks` (2438860032).
+
+### ~22:48 — Script name shadowed the stdlib
+- **Tried:** named the run queue `scripts/queue.py`.
+- **Result (caught before running):** running it puts `scripts/` first on `sys.path`, so `concurrent.futures`' `import queue` would load the script instead of the stdlib module.
+- **Next:** renamed it to `scripts/run_queue.py`.
+
+### ~22:49 — CPython builder image, apt layer
+- **Tried:** `docker build --build-context llvm=$CS263_DATA/downloads/llvm docker/cpython-build` before the LLVM download had finished, to cache the apt layer. Log: `$CS263_DATA/logs/docker-build-cpython-prewarm.log`.
+- **Result:** as expected, it stopped at the LLVM step (`sha256sum: … FAILED` on the partial tarball). The apt layer is cached, and the snapshot provides `clang-18 1:18.1.3-1ubuntu1` and `clang-19 1:19.1.1-1ubuntu1~24.04.2`. The 3.13 `Tools/jit/_llvm.py` first tries the unversioned `clang` (21, which fails its version check), then `clang-18`, so no PATH tricks are needed.
+
+## 2026-11-27 (continued, around 23:00)
+
+### ~22:57 — Sources: SIGPIPE in the commit check
+- **Tried:** `scripts/cpython/fetch_source.sh` with `got="$(gzip -dc "$tarball" | git get-tar-commit-id)"` under `set -o pipefail`.
+- **Result:** exit 141 with no message. `git get-tar-commit-id` stops after the archive header, so `gzip` dies of SIGPIPE, and pipefail turns that into a failure.
+- **Next:** turn pipefail off for that one command. All four archives verified; SHA-256s are recorded in `$CS263_DATA/src/tarballs/SHA256SUMS`.
+
+### ~23:00 — First CPython builds: 3.12 install fails
+- **Tried:** `PARALLEL=2 JOBS=8 scripts/build_cpython.sh 3.15:default 3.12:default`. Logs: `$CS263_DATA/build/cpython/logs/`.
+- **Result:** 3.15 OK, and `_cs263_m5` is a built-in. 3.12 failed in `make install`: `/usr/bin/install: cannot stat 'Modules/xxlimited.cpython-312-x86_64-linux-gnu.so'`. 3.12 builds the example modules `xxlimited` and `xxlimited_35` as shared objects even with `--disable-test-modules`. Under `-static` they link wrongly (`undefined symbol: _Py_NoneStruct`) and are removed, but `make install` still expects them.
+- **Next:** added `py_cv_module_xxlimited=n/a` and `py_cv_module_xxlimited_35=n/a` to `common_env` for every version, so one policy applies to all builds (3.13+ already skip these modules), and rebuilt everything.
+
+### ~23:05 — Full build matrix
+- **Tried:** `PARALLEL=4 JOBS=4 scripts/build_cpython.sh all`.
+- **Result:** all 9 builds OK: 3.12 default; 3.13 default, jit; 3.14 default, tailcall, jit; 3.15 default, tailcall, jit. JIT stencil compilers: Ubuntu clang 18.1.3 (3.13), Ubuntu clang 19.1.1 (3.14), LLVM 21.1.8 (3.15). **Setback:** the 3.14 `tailcall` manifest said `tail_call_interp: false`. The build was right, but 3.14 names the macro `Py_TAIL_CALL_INTERP`; 3.15 renamed it `_Py_TAIL_CALL_INTERP`.
+- **Next:** the build script and the harness now accept both names. Rebuilt 3.14 tailcall; its manifest now shows `#define Py_TAIL_CALL_INTERP 1` and runtime `tail_call_interp: true`.
+
+### ~23:07 — Native expected outputs and calibration
+- **Tried:** `benchmarks/pyperf/make_expected.py`, which runs every engine of each version natively (host and guest are both x86-64) and requires identical stdout.
+- **Result:** all 104 runs passed, and the engines agree within each version. Only `jit-on` reports executors. For example, 3.15 richards has 11 executors in `jit-on` and 0 in the others. Native per-iteration times are used only to size inputs.
+
+### ~23:15 — C0: dispatch-site disassembly (requested by the research report §3.1)
+- **Tried:** `objdump -d` (GNU binutils 2.46) of every build, counting `jmp *` in `_PyEval_EvalFrameDefault` and in `_TAIL_CALL_*` functions. Output: `$CS263_DATA/analysis/c0/summary.txt` plus full disassembly.
+- **Result:** clang 21.1.8 keeps computed-goto dispatch **replicated**, not merged. The eval loop has 211 / 234 / 260 / 282 `jmp *` sites (3.12 / 3.13 / 3.14 / 3.15 default) and 238 / 264 / 291 (3.13 / 3.14 / 3.15 jit). The tail-call builds have 231 (3.14) and 242 (3.15) handler functions, with 246 and 255 `jmp *`. In 3.15, `_TAIL_CALL_POP_JUMP_IF_FALSE` still contains one conditional `je` that depends on the tested value (plus `sete` for the branch-history store), so a Python-level branch is not fully branchless at machine level.
+- **Next:** reported this to firstmate, because it informs the pending merged-dispatch-control decision. Did not build a clang-19 control (not authorized).
+
+## 2026-11-27 (continued, about 23:15–23:50)
+
+### ~23:06 — First Python ROI run in gem5: looked stuck
+- **Tried:** `scripts/run_gem5.py --roi-switch` with 3.15 default, `harness.py nbody 2000 1 0 1`, from the fixed guest path.
+- **Result:** after 25+ minutes at 100% CPU there was one `switching cpus` line and `stats.txt` was still empty. Nothing showed simulated progress, because `run_gem5.py` buffered gem5's stdout until exit.
+- **Setback:** the first cleanup, `pkill -f 'run_gem5.py --label calib-…'`, matched its own shell's command line and killed itself (exit 144), which left an orphaned gem5 container. It was stopped by hand. The partial run is kept at `$CS263_DATA/results/raw/.diagnostics/interrupted-calib-3.15-default-nbody`.
+- **Next:** add a progress heartbeat rather than polling blind.
+
+### ~23:35 — Progress heartbeat
+- **Tried:** `se_run.py --progress-ticks N` schedules a tick exit every N ticks and prints `PROGRESS {tick, host_s, insts per core}`. `run_gem5.py` now streams gem5's stdout and stderr into the run directory.
+- **Check:** the C smoke run with a heartbeat every 0.5 ms gave the same `simTicks` (2438860032) as without it, so the heartbeat does not perturb the simulation.
+- **Result (diagnostics in `$CS263_DATA/results/raw/.diagnostics/d3-*`):**
+  - the atomic CPU runs at about 2.2M guest instructions per host second;
+  - O3 runs at about 0.47M per host second (8.56M instructions per simulated ms, IPC ≈ 2.85, nbody);
+  - a tiny ROI run (`nbody 20`) was accepted: 1,366,549 ROI instructions in 508,451 cycles, 84 s of host time;
+  - startup to `workbegin` is about 70M instructions;
+  - one nbody-2000 iteration is about 137M instructions. With O3 at 0.47 MIPS that should take about 5 minutes. The original run's state after 25 minutes is not explained; its wrapper was killed before it finished.
+- **Next:** size every benchmark from atomic ROI counts (C2) before running O3.
+
+### ~23:40 — Merged-dispatch control (captain decision, inbox 003)
+- **Tried:** started downloading official `LLVM-19.1.7-Linux-X64.tar.xz` (1.65 GB, no GitHub asset digest) and its `.sig`. Added `/opt/llvm19` (only the clang drivers and resource headers) to the builder image, a `controls.default-clang19` entry in `configs/cpython/build.json`, control support in `build_variant.sh` (base variant's configure arguments, only CC/CXX differ), and the engine in `run_queue.py` (only for campaigns that list it). Recorded as D9.

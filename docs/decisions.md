@@ -6,13 +6,46 @@ Record a date, the selected option, evidence, alternatives considered, and effec
 | --- | --- | --- | --- |
 | D1 | Resolved for feasibility | CPython revision and target ISA | CPython `v3.15.2` (`5e58eaad`), static x86-64 Linux executables (see D1 entry). |
 | D2 | Partly resolved | gem5 revision and simulation mode | gem5 v26.0.0.0 X86 `gem5.opt` in a pinned container (see D2 entry). SE mode works for a static C workload; CPython and JIT compatibility still unproven. |
-| D3 | Resolved for feasibility | C compiler, LLVM tools, optimization flags, PGO/LTO policy | LLVM/clang 21.1.8 for every variant, CPython default `-O3`, no PGO/LTO, static link (see D3 entry). |
+| D3 | Resolved | C compiler, LLVM tools, optimization flags, PGO/LTO policy | LLVM/clang 21.1.8 for all C code of every version and variant; JIT stencils use the LLVM major each release requires (D8). CPython default `-O3`, no PGO/LTO, static link (see D3 entry). **One exception:** the D9 control uses clang 19.1.7. |
 | D4 | Resolved for feasibility | Exact engine build/runtime matrix | `default`, `tailcall`, and one `jit` build run with `PYTHON_JIT=0` and `=1`; all four pass in gem5 SE (see D4 entry). |
-| D5 | Open | Benchmark subset and measured region | Small, deterministic, CPU-bound set; distinguish startup and steady-state. |
+| D5 | Resolved (sizes calibrating) | Benchmark subset and measured region | Eight pyperformance 1.14.0 kernels; measured region delimited by m5 ops from a built-in `_cs263_m5` module, startup and warm-up fast-forwarded on the atomic CPU (see D5 entry). |
 | D6 | Open | Baseline CPU and predictor/cache sweep values | Proposal: `configs/hardware/baseline.json` (O3, 3 GHz, TournamentBP, 32 KiB 8-way L1I/L1D, 1 MiB 16-way L2, prefetchers off). Sweep values not chosen. |
-| D7 | Open | Repeats, statistical summary, and raw-data storage | Define before collecting comparative results. |
+| D7 | Partly resolved | Repeats, statistical summary, and raw-data storage | Raw data under `$CS263_DATA` (default: the repository root); on the lab host `/home/dlu/cs263-data`. Repeats are layout perturbations (D10). |
+| D8 | Resolved | CPython versions and lab host | 3.12.16, 3.13.18, 3.14.10, 3.15.2, every engine each supports, built natively on an x86-64 Linux host (see D8 entry). |
+| D9 | Resolved (captain) | Merged-dispatch control build | 3.15.2 `default` built with clang 19.1.7, P1 sweep only, gated on C0 (see D9 entry). |
+| D10 | Proposal | Uncertainty for a deterministic simulator | Repeat runs with different guest-environment sizes (stack layout) instead of identical repeats (see D10 entry). |
 
 ## Entries
+
+### D8 — CPython versions, lab host, and data root (2026-11-28)
+
+- **Decision:** build every engine each release supports, from the latest patch release of each series, pinned by commit:
+
+  | Version | Tag | Commit | Engines |
+  | --- | --- | --- | --- |
+  | 3.12 | v3.12.16 | `2c2462af` | default |
+  | 3.13 | v3.13.18 | `0d4bd512` | default, jit-off, jit-on |
+  | 3.14 | v3.14.10 | `b703b2c5` | default, tailcall, jit-off, jit-on |
+  | 3.15 | v3.15.2 | `5e58eaad` | default, tailcall, jit-off, jit-on |
+
+  The lab host changed from Apple silicon to x86-64 Linux (WSL2, 16 cores, 23 GB). Both images are now built natively for amd64. The gem5 image is unchanged except for the host architecture, and the apt snapshot now applies. CPython is built natively, not cross-compiled. Sources come from GitHub archives of the pinned commits; `git get-tar-commit-id` checks each archive's embedded commit, and the SHA-256s are recorded. Bulky outputs go under `$CS263_DATA`. The repository is mounted read-only at `/work`, and the data root at its own absolute path.
+- **Compiler policy (extends D3):** clang 21.1.8 compiles all C code of every version and variant. JIT stencils need the LLVM major each release's `Tools/jit` requires: Ubuntu clang 18.1.3 for 3.13, Ubuntu clang 19.1.1 for 3.14, and LLVM 21.1.8 for 3.15. Those Ubuntu packages come from the same pinned snapshot.
+- **Build deviations, the same for every build:** `py_cv_module_xxlimited{,_35}=n/a`. 3.12 builds these shared-only example modules even with `--disable-test-modules`; they cannot link under `-static` and break `make install`. Every build also links the added `_cs263_m5` module (D5).
+- **Evidence:** all 9 builds pass, and their manifests record the engine defines. 3.14 spells the tail-call macro `Py_TAIL_CALL_INTERP`; 3.15 renamed it `_Py_TAIL_CALL_INTERP`. Natively, all engines of a version print identical benchmark output, and only `jit-on` creates executors. The C smoke run on the new host reproduced the Phase 0 `simTicks` exactly (2438711514). Static dispatch counts (C0) are recorded in [journal](journal.md) (2026-11-27 ~23:15).
+- **Consequences:**
+  - Phase 0 runs (arm64 image) are not mixed with new runs.
+  - Cross-version differences mix engine design with every other change between releases. This includes 3.15's default frame pointers (PEP 831) and different JIT thresholds and stencil compilers, so cross-version results are reported as context, not as design attributions.
+  - The guest binary path changes the instruction count (37 instructions for a longer path in the C smoke). Every interpreter therefore runs from the same guest path, `/opt/cs263-python/bin/python3.X`, via a read-only mount.
+
+### D9 — Merged-dispatch control build (2026-11-28, captain decision)
+
+- **Decision:** add `default-clang19`. This is 3.15.2 `default` built with official clang 19.1.7, identical to `default` except `CC`/`CXX`. It is used **only** in the P1 indirect-predictor sweep, and only if C0 on its binary shows merged dispatch (a handful of `jmp *` sites instead of ~280). **It is the one exception to the single-C-compiler rule of D3.** Engine id: `cpython-3.15-default-clang19`.
+- **Evidence:** LLVM 19's tail-duplication limit (llvm PR 78582) merged computed-goto dispatch: Elhage counted 332 `jmp *` sites with clang 18 against 3 with clang 19. That inflated the reported 3.14 tail-call gain. The fix (PR 114990) is in clang 21.1.8 and was not backported to 19.x (research report R4, R26). C0 shows that the clang 21.1.8 builds keep dispatch replicated.
+- **Consequences:** this control tests whether a weak dispatch layout makes the interpreter sensitive to the indirect predictor. It does not enter any engine comparison outside P1.
+
+### D10 — Layout perturbation as the repeat unit (2026-11-28, proposal)
+
+- **Proposal:** gem5 is deterministic, so identical repeats give identical results. Repeats instead set `CS263_PAD` in the guest environment to strings of different lengths, which shifts the initial stack layout. The spread across pads estimates sensitivity to memory layout (cf. "measurement bias" from environment size). Pad 0 is the primary run.
 
 ### D2 — gem5 revision, build, and container (2026-11-06)
 

@@ -3,12 +3,22 @@
 Run inside the gem5 image (gem5 v26.0.0.0, X86 build):
 
     gem5 -d OUTDIR scripts/gem5/se_run.py --hw HW.json --binary BIN \
-        [--stdout-file F] [--stderr-file F] [--env K=V ...] -- [ARGS ...]
+        [--roi-switch] [--stdout-file F] [--stderr-file F] [--env K=V ...] \
+        -- [ARGS ...]
 
 HW.json is a fully resolved hardware spec (see configs/hardware/baseline.json).
 Every parameter the spec names is set explicitly; anything it does not name
 keeps the gem5 default and appears in OUTDIR/config.ini. After the guest exits,
-OUTDIR/sim_exit.json records the exit cause, guest exit code, and tick.
+OUTDIR/sim_exit.json records the exit cause, guest exit code, tick, and the
+tick of every work-begin/work-end exit.
+
+--roi-switch (fast-forward, used for every benchmark run): the guest starts on
+gem5's AtomicSimpleCPU (functional, no timing; caches are still accessed, so
+they warm up) and runs startup and warmup there. The guest's m5 workbegin op
+switches to the detailed core of the spec (cpu.type, e.g. O3) and its m5
+workend op switches back. Statistics are reset and dumped only by the guest's
+own m5 resetstats / dumpstats ops, so the first dump in stats.txt is exactly
+the measured region; gem5's final dump at exit follows it.
 
 Usually invoked through scripts/run_gem5.py, which also writes the run
 manifest and checks benchmark output.
@@ -32,8 +42,12 @@ from gem5.components.cachehierarchies.classic.private_l1_private_l2_cache_hierar
 from gem5.components import memory as gem5_memory
 from gem5.components.processors.cpu_types import CPUTypes
 from gem5.components.processors.simple_processor import SimpleProcessor
+from gem5.components.processors.simple_switchable_processor import (
+    SimpleSwitchableProcessor,
+)
 from gem5.isas import ISA
 from gem5.resources.resource import BinaryResource
+from gem5.simulate.exit_event import ExitEvent
 from gem5.simulate.simulator import Simulator
 
 CACHE_KEYS = (
@@ -115,6 +129,12 @@ class SpecPrivateL1PrivateL2(PrivateL1PrivateL2CacheHierarchy):
 def make_branch_predictor(spec):
     def build(section, default_class=None):
         cls_name = section.get("class", default_class)
+        if cls_name == "none":
+            # Only BranchPredictor.indirectBranchPred and .ras accept NULL
+            # ("set to NULL to disable"); gem5 rejects it elsewhere.
+            if section.get("params"):
+                raise ValueError(f"class none takes no params: {section}")
+            return NULL
         return getattr(m5.objects, cls_name)(**section.get("params", {}))
 
     return m5.objects.BranchPredictor(
@@ -132,6 +152,19 @@ def main():
     parser.add_argument("--stdout-file", type=Path)
     parser.add_argument("--stderr-file", type=Path)
     parser.add_argument("--env", action="append", default=[])
+    parser.add_argument(
+        "--roi-switch",
+        action="store_true",
+        help="start on AtomicSimpleCPU; switch to cpu.type at m5 workbegin "
+        "and back at m5 workend",
+    )
+    parser.add_argument(
+        "--progress-ticks",
+        type=int,
+        default=0,
+        help="every N simulated ticks, print one PROGRESS json line (tick, "
+        "host seconds, instructions per core) to gem5's stdout; 0 = off",
+    )
     parser.add_argument("args", nargs="*")
     opts = parser.parse_args()
 
@@ -140,19 +173,36 @@ def main():
         raise ValueError("this script supports only X86 syscall emulation")
     cpu = hw["cpu"]
 
-    processor = SimpleProcessor(
-        cpu_type=getattr(CPUTypes, cpu["type"]),
-        isa=ISA.X86,
-        num_cores=cpu["num_cores"],
-        clk_freq=cpu["clock"],
-    )
+    if opts.roi_switch:
+        processor = SimpleSwitchableProcessor(
+            starting_core_type=CPUTypes.ATOMIC,
+            switch_core_type=getattr(CPUTypes, cpu["type"]),
+            isa=ISA.X86,
+            num_cores=cpu["num_cores"],
+            clk_freq=cpu["clock"],
+        )
+        # The detailed cores are the "switch" set; only they get the spec's
+        # predictor (the atomic core has none).
+        detailed_cores = processor._switchable_cores[processor._switch_key]
+    else:
+        processor = SimpleProcessor(
+            cpu_type=getattr(CPUTypes, cpu["type"]),
+            isa=ISA.X86,
+            num_cores=cpu["num_cores"],
+            clk_freq=cpu["clock"],
+        )
+        detailed_cores = processor.get_cores()
     if cpu["type"] == "O3":
-        for core in processor.get_cores():
+        for core in detailed_cores:
             core.get_simobject().branchPred = make_branch_predictor(
                 hw["branch_predictor"]
             )
+            for key, value in cpu.get("o3_params", {}).items():
+                setattr(core.get_simobject(), key, value)
     elif "branch_predictor" in hw:
         raise ValueError("branch_predictor is only applied to O3 cores")
+    elif cpu.get("o3_params"):
+        raise ValueError("cpu.o3_params is only applied to O3 cores")
 
     memory_cls = getattr(gem5_memory, hw["memory"]["class"])
     board = SimpleBoard(
@@ -169,13 +219,54 @@ def main():
         stderr_file=opts.stderr_file,
     )
 
-    simulator = Simulator(board=board)
+    switches = []
+
+    def switch_on(event):
+        while True:
+            processor.switch()
+            switches.append({"event": event, "tick": m5.curTick()})
+            yield False  # keep simulating
+
+    import time
+
+    host_t0 = time.monotonic()
+
+    def progress():
+        # A scheduled-tick exit only pauses the event loop; the simulated
+        # machine state and event order are unchanged.
+        while True:
+            cores = {}
+            for key, core_list in getattr(processor, "_switchable_cores", {"cores": processor.get_cores()}).items():
+                for core in core_list:
+                    sim = core.get_simobject()
+                    cores[key] = int(sim.totalInsts()) if not sim.switchedOut() else None
+            print("PROGRESS " + json.dumps({"tick": m5.curTick(),
+                                            "host_s": round(time.monotonic() - host_t0, 1),
+                                            "insts": cores}), flush=True)
+            m5.scheduleTickExitFromCurrent(opts.progress_ticks)
+            yield False
+
+    on_exit_event = {}
+    if opts.roi_switch:
+        on_exit_event[ExitEvent.WORKBEGIN] = switch_on("workbegin")
+        on_exit_event[ExitEvent.WORKEND] = switch_on("workend")
+    if opts.progress_ticks:
+        on_exit_event[ExitEvent.SCHEDULED_TICK] = progress()
+    on_exit_event = on_exit_event or None
+    simulator = Simulator(board=board, on_exit_event=on_exit_event)
+    if opts.progress_ticks:
+        # The first heartbeat must be scheduled after instantiation;
+        # run() skips instantiation when it has already happened.
+        simulator._instantiate()
+        m5.scheduleTickExitFromCurrent(opts.progress_ticks)
     simulator.run()
 
     result = {
         "exit_cause": simulator.get_last_exit_event_cause(),
         "exit_code": simulator.get_last_exit_event_code(),
         "final_tick": simulator.get_current_tick(),
+        "roi_switch": opts.roi_switch,
+        "switches": switches,
     }
     outdir = Path(m5.options.outdir)
     (outdir / "sim_exit.json").write_text(json.dumps(result, indent=2) + "\n")

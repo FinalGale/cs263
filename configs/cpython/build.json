@@ -1,27 +1,21 @@
 {
-  "name": "cpython-build-v0",
+  "name": "cpython-build-v1",
   "status": "proposal",
-  "note": "Feasibility build matrix (D1, D3, D4 in docs/decisions.md). Every variant shares the source, toolchain, common configure options, and environment; only 'variants.<name>.configure' differs.",
-  "cpython": {
-    "repo": "https://github.com/python/cpython.git",
-    "tag": "v3.15.2",
-    "commit": "5e58eaad7c58df58dfa8ea549c87996e01dd1077",
-    "source_dir": "external/cpython"
-  },
-  "image": "cs263-cpython-build:llvm21.1.8",
+  "note": "Multi-version build matrix (D1, D3, D4, D8 in docs/decisions.md). Every build of every version shares the toolchain, common configure options, environment, and the added _cs263_m5 module; only 'variants.<name>.configure' differs between variants, and only the source tree and the JIT stencil LLVM differ between versions.",
+  "repo": "https://github.com/python/cpython.git",
+  "source_archive": "https://codeload.github.com/python/cpython/tar.gz/{commit}",
+  "image": "cs263-cpython-build:llvm21.1.8-amd64",
   "target": "x86_64-linux-gnu",
-  "build_triple": "aarch64-linux-gnu",
   "toolchain": {
-    "cc": "clang --target=x86_64-linux-gnu",
-    "cxx": "clang++ --target=x86_64-linux-gnu",
+    "cc": "clang",
+    "cxx": "clang++",
     "ar": "llvm-ar",
     "ranlib": "llvm-ranlib",
     "readelf": "llvm-readelf",
-    "linker": "GNU ld (binutils-x86-64-linux-gnu, clang default for this target)"
+    "linker": "GNU ld (Ubuntu binutils, clang default)",
+    "c_compiler_policy": "LLVM/clang 21.1.8 compiles all C code of every version and variant. Tools/jit stencils use the LLVM major the release requires (jit_llvm), found by name (clang-18, clang-19) or as /opt/llvm (21)."
   },
   "common_configure": [
-    "--host=x86_64-linux-gnu",
-    "--build=aarch64-linux-gnu",
     "--disable-shared",
     "--without-ensurepip",
     "--disable-test-modules",
@@ -29,14 +23,61 @@
   ],
   "common_env": {
     "LDFLAGS": "-static",
-    "MODULE_BUILDTYPE": "static"
+    "MODULE_BUILDTYPE": "static",
+    "py_cv_module_xxlimited": "n/a",
+    "py_cv_module_xxlimited_35": "n/a"
   },
-  "config_site": {
-    "ac_cv_file__dev_ptmx": "yes",
-    "ac_cv_file__dev_ptc": "no",
-    "ac_cv_buggy_getaddrinfo": "no"
+  "added_files": {
+    "Modules/cs263_m5module.c": "scripts/cpython/m5ops/cs263_m5module.c"
   },
-  "optimization_policy": "CPython default OPT (-DNDEBUG -g -O3 -Wall); PGO and LTO disabled for every variant (cannot run PGO training when cross-compiling, and LTO is off to keep code layout comparable).",
+  "setup_local": [
+    "*static*",
+    "_cs263_m5 cs263_m5module.c"
+  ],
+  "optimization_policy": "CPython default OPT (-DNDEBUG -g -O3 -Wall); PGO and LTO disabled for every version and variant (no PGO training inside gem5, and LTO is off to keep code layout comparable).",
+  "versions": {
+    "3.12": {
+      "tag": "v3.12.16",
+      "commit": "2c2462afc5d978d31f3d073001fc202d269917ff",
+      "variants": [
+        "default"
+      ],
+      "jit_llvm": null,
+      "engines_note": "Specializing interpreter only: no experimental JIT (added in 3.13) and no tail-call interpreter (added in 3.14)."
+    },
+    "3.13": {
+      "tag": "v3.13.18",
+      "commit": "0d4bd512fc429e3d4eacdd113c975e161f21644d",
+      "variants": [
+        "default",
+        "jit"
+      ],
+      "jit_llvm": 18,
+      "engines_note": "Experimental JIT (Tools/jit/README.md requires LLVM 18); no tail-call interpreter."
+    },
+    "3.14": {
+      "tag": "v3.14.10",
+      "commit": "b703b2c5e704341d61e367b9b940b77ed11dded0",
+      "variants": [
+        "default",
+        "tailcall",
+        "jit"
+      ],
+      "jit_llvm": 19,
+      "engines_note": "Tail-call interpreter (clang >= 19) and experimental JIT (LLVM 19)."
+    },
+    "3.15": {
+      "tag": "v3.15.2",
+      "commit": "5e58eaad7c58df58dfa8ea549c87996e01dd1077",
+      "variants": [
+        "default",
+        "tailcall",
+        "jit"
+      ],
+      "jit_llvm": 21,
+      "engines_note": "Tail-call interpreter and experimental JIT (LLVM 21)."
+    }
+  },
   "variants": {
     "default": {
       "description": "Specializing interpreter, default dispatch (computed gotos with clang).",
@@ -44,11 +85,32 @@
     },
     "tailcall": {
       "description": "Specializing interpreter, tail-call dispatch.",
-      "configure": ["--with-tail-call-interp"]
+      "configure": [
+        "--with-tail-call-interp"
+      ]
     },
     "jit": {
       "description": "JIT-capable build, JIT off by default; enable at runtime with PYTHON_JIT=1.",
-      "configure": ["--enable-experimental-jit=yes-off"]
+      "configure": [
+        "--enable-experimental-jit=yes-off"
+      ]
+    }
+  },
+  "common_env_note": "py_cv_module_xxlimited{,_35}=n/a disables the two shared-only example modules: 3.12 builds them even with --disable-test-modules, they cannot link under -static, and make install then fails. 3.13+ already skip them.",
+  "controls": {
+    "default-clang19": {
+      "versions": [
+        "3.15"
+      ],
+      "base_variant": "default",
+      "toolchain": {
+        "cc": "/opt/llvm19/bin/clang",
+        "cxx": "/opt/llvm19/bin/clang++"
+      },
+      "description": "Merged-dispatch control (captain decision 2026-11-28, docs/decisions.md D3/D9): 3.15.2 default built with official clang 19.1.7, whose tail-duplication limit (llvm PR 78582, unfixed in 19.x) merges computed-goto dispatch sites. Identical to 'default' except CC/CXX. Used ONLY in the P1 indirect-predictor sweep, and only if C0 shows its dispatch is actually merged.",
+      "sweeps": [
+        "P1"
+      ]
     }
   }
 }
