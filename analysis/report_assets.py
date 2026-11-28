@@ -385,10 +385,21 @@ def main():
             rows_sens.append([tex_escape(engine_label(ver, eng))] + sens_cells)
             if eng != "default":
                 rows_sp.append([tex_escape(engine_label(ver, eng))] + sp_cells)
+        # Cross-version ratio of default engines (cycles of 3.12 default / cycles of the version's default),
+        # for sweeps that cover default engines of several releases: separates memory-system effects from engines.
+        if all(look("baseline", "3.12", "default", b) is not None for b in benches) and ("3.12", "default") in sweep_engines:
+            for pt in sw["points"]:
+                for ver in VERSIONS[1:]:
+                    xs = []
+                    for b in benches:
+                        a12, av = look(pt["id"], "3.12", "default", b), look(pt["id"], ver, "default", b)
+                        xs.append(None if a12 is None or av is None else a12["cycles"] / av["cycles"])
+                    put(f"{key}Xver{VKEY[ver]}{pt['key']}", f2(gmean(xs) if all(x is not None for x in xs) else None, ".3f"))
         hdr = ["Engine"] + [tex_escape(pt["label"]) for pt in sw["points"]]
         write(out, f"tab-{sw['id']}-sens.tex", table("@{}l" + "r" * len(sw["points"]) + "@{}", hdr, rows_sens,
               note=f"Sensitivity: geomean over {len(benches)} benchmarks ({tex_escape(', '.join(b.replace(chr(95), ' ') for b in benches))}) of cycles at each {tex_escape(sw['short'])} setting / cycles at the baseline setting (1.000 = no change; below 1 = faster)."))
-        write(out, f"tab-{sw['id']}-speedup.tex", table("@{}l" + "r" * len(sw["points"]) + "@{}", hdr, rows_sp,
+        if rows_sp:
+          write(out, f"tab-{sw['id']}-speedup.tex", table("@{}l" + "r" * len(sw["points"]) + "@{}", hdr, rows_sp,
               note="Geomean speedup over the same version's default engine at each setting (the clang-19 control is compared with 3.15 default)."))
         fig_sweep(out / f"fig-{sw['id']}.pdf", sw, fig_sens, fig_sp)
         put(f"{key}Runs", str(len(camp.planned)))

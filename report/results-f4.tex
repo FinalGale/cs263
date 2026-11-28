@@ -1,0 +1,9 @@
+% Findings prose for this section; numbers only through generated macros.
+\paragraph{Only 3.12 is limited by the L2.}
+Shrinking the L2 from 1~MiB to 256~KiB costs 3.12 default \PLtwoSensDefaultTwelveSmall{} of its cycles, against \PLtwoSensDefaultThirteenSmall{}, \PLtwoSensDefaultFourteenSmall{} and \PLtwoSensDefaultFifteenSmall{} for 3.13, 3.14 and 3.15. Growing it to 4~MiB lowers 3.12 to \PLtwoSensDefaultTwelveBig{} and leaves the other releases unchanged (\PLtwoSensDefaultThirteenBig, \PLtwoSensDefaultFourteenBig, \PLtwoSensDefaultFifteenBig). 3.12's IPC rises from \PLtwoIpcDefaultTwelveBase{} to \PLtwoIpcDefaultTwelveBig{} while 3.13's stays at \PLtwoIpcDefaultThirteenBase.
+
+\paragraph{Part of the 3.12 to 3.13 gain on these kernels is a memory effect, not an engine effect.}
+Define the cross-release ratio as cycles of 3.12 default divided by cycles of the release's default, geomean over \texttt{deltablue} and \texttt{go}. For 3.13 it is \PLtwoXverThirteenSmall{} at a 256~KiB L2, \PLtwoXverThirteenBase{} at the baseline 1~MiB and \PLtwoXverThirteenBig{} at 4~MiB; for 3.14 \PLtwoXverFourteenSmall, \PLtwoXverFourteenBase{} and \PLtwoXverFourteenBig; for 3.15 \PLtwoXverFifteenSmall, \PLtwoXverFifteenBase{} and \PLtwoXverFifteenBig. With an L2 that holds 3.12's working set, the apparent gain on these two kernels shrinks to about half of its baseline value, but a gain remains. This is consistent with roughly half of the baseline 3.12-to-3.13 speedup on \texttt{deltablue} and \texttt{go} coming from a smaller memory footprint (3.12's L2 MPKI is much higher at the baseline, Section~\ref{sec:baseline}), and the rest from the engine and other release changes; we did not measure footprint directly.
+
+\paragraph{Limits.}
+Two kernels, default builds only, pad r0. Other kernels fit in the L2 in every release and were not run.

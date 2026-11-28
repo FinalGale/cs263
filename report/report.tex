@@ -279,6 +279,72 @@ This sweep covers all eight kernels and the default, tail-call and JIT-on engine
 
 \input{results-p7.tex}
 
+\subsection{Large L1 instruction cache (F2)}
+
+L1I of 128 and 512~KiB (associativity 8) against the baseline 32~KiB; 512~KiB is a capacity-unlimited reference, not a realistic design point. Six kernels (richards, nbody, fannkuch, raytrace, nqueens, deltablue) and the default, tail-call and JIT-on engines.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{\GeneratedDir/fig-f2.pdf}
+\caption{F2, CPython 3.15.2. Left: cycles relative to each engine's own 32~KiB baseline. Right: speedup over 3.15 default.}
+\end{figure}
+
+\begin{table}[H]
+\centering\scriptsize
+\input{\GeneratedDir/tab-f2-sens.tex}
+\caption{Large L1 instruction cache (F2): sensitivity, all releases.}
+\end{table}
+
+\begin{table}[H]
+\centering\scriptsize
+\input{\GeneratedDir/tab-f2-speedup.tex}
+\caption{Large L1 instruction cache (F2): speedup over the same release's default.}
+\end{table}
+
+\input{results-f2.tex}
+
+\subsection{L1I size on nqueens and deltablue (F3)}
+
+The P4 sizes (8, 16, 64~KiB) on the two kernels the P4 screening sweep left out, for the default, tail-call and JIT-on engines.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{\GeneratedDir/fig-f3.pdf}
+\caption{F3, CPython 3.15.2. Left: cycles relative to each engine's own 32~KiB baseline. Right: speedup over 3.15 default.}
+\end{figure}
+
+\begin{table}[H]
+\centering\scriptsize
+\input{\GeneratedDir/tab-f3-sens.tex}
+\caption{L1I size on nqueens and deltablue (F3): sensitivity, all releases.}
+\end{table}
+
+\begin{table}[H]
+\centering\scriptsize
+\input{\GeneratedDir/tab-f3-speedup.tex}
+\caption{L1I size on nqueens and deltablue (F3): speedup over the same release's default.}
+\end{table}
+
+\input{results-f3.tex}
+
+\subsection{L2 size across releases (F4)}
+
+L2 of 256~KiB and 4~MiB against the baseline 1~MiB, for the default builds of all four releases on \texttt{deltablue} and \texttt{go}. This tests whether part of the 3.12 to 3.13 gain on these kernels is a memory-footprint effect.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{\GeneratedDir/fig-f4.pdf}
+\caption{F4, default builds of 3.15 shown. Cycles relative to the same build at 1~MiB.}
+\end{figure}
+
+\begin{table}[H]
+\centering\scriptsize
+\input{\GeneratedDir/tab-f4-sens.tex}
+\caption{L2 size across releases (F4): sensitivity, all releases.}
+\end{table}
+
+\input{results-f4.tex}
+
 \section{Across releases (context)}
 
 \begin{table}[H]
@@ -316,6 +382,9 @@ P3: \PThreeRuns{} planned, \PThreeAccepted{} accepted, \PThreeRejected{} rejecte
 P4: \PFourRuns{} planned, \PFourAccepted{} accepted, \PFourRejected{} rejected, \PFourPending{} pending; \PFourRetried{} earlier attempts rerun.
 P5: \PFiveRuns{} planned, \PFiveAccepted{} accepted, \PFiveRejected{} rejected, \PFivePending{} pending; \PFiveRetried{} earlier attempts rerun.
 F1 (L1I prefetcher): \PSevenRuns{} planned, \PSevenAccepted{} accepted, \PSevenRejected{} rejected, \PSevenPending{} pending; \PSevenRetried{} earlier attempt rerun.
+F2 (large L1I): \PTwoLargeRuns{} planned, \PTwoLargeAccepted{} accepted, \PTwoLargeRejected{} rejected, \PTwoLargePending{} pending.
+F3 (L1I fill): \PFillRuns{} planned, \PFillAccepted{} accepted, \PFillRejected{} rejected, \PFillPending{} pending.
+F4 (L2 size): \PLtwoRuns{} planned, \PLtwoAccepted{} accepted, \PLtwoRejected{} rejected, \PLtwoPending{} pending.
 Raw output and manifests are under \texttt{\$CS263\_DATA/results/raw/<campaign>/} (not committed); the median run took \HostMinMedian{} host minutes.
 
 \begin{table}[H]
