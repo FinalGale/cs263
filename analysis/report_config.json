@@ -135,6 +135,30 @@
           "key": "Sixtyfour"
         }
       ]
+    },
+    {
+      "key": "PFive",
+      "id": "p5",
+      "campaign": "p5-indirect-capacity-v1",
+      "title": "Indirect predictor capacity (P5)",
+      "short": "indirect predictor capacity",
+      "points": [
+        {
+          "id": "ind-simple64x2",
+          "label": "Simple 64x2",
+          "key": "Small"
+        },
+        {
+          "id": "baseline",
+          "label": "Simple 256x2 (baseline)",
+          "key": "Base"
+        },
+        {
+          "id": "ind-simple4096x4",
+          "label": "Simple 4096x4",
+          "key": "Large"
+        }
+      ]
     }
   ]
 }

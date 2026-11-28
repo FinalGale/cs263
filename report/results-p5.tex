@@ -1,0 +1,12 @@
+% Findings prose for this section; numbers only through generated macros.
+\paragraph{Capacity matters, with diminishing returns.}
+Cutting the SimpleIndirect table from 256$\times$2 to 64$\times$2 entries costs 3.15 default \PFiveSensDefaultFifteenSmall{} of its baseline cycles, 3.12 default \PFiveSensDefaultTwelveSmall{} and 3.13 default \PFiveSensDefaultThirteenSmall; a 4096$\times$4 table gains \PFiveSensDefaultFifteenLarge{} (3.15 default), \PFiveSensDefaultTwelveLarge{} (3.12) and \PFiveSensDefaultThirteenLarge{} (3.13). Mean mispredicted indirect branches per 1000 instructions for 3.15 default are \PFiveIndMpkiDefaultFifteenSmall{} at 64$\times$2, \PFiveIndMpkiDefaultFifteenBase{} at the baseline and \PFiveIndMpkiDefaultFifteenLarge{} at 4096$\times$4. JIT-on builds are less sensitive in both directions (3.15 JIT on: \PFiveSensJitOnFifteenSmall{} and \PFiveSensJitOnFifteenLarge).
+
+\paragraph{Capacity helps less than a better algorithm.}
+Even 32 times more entries than the baseline (16 times the sets and twice the ways) leave mean indirect MPKI far above the near-zero level that ITTAGE reached in P1 (Section~\ref{sec:sweeps}; ITTAGE gave 3.15 default a mean of \POneIndMpkiDefaultFifteenIttage{} on eight kernels). The cycle gain from the largest SimpleIndirect table is correspondingly smaller than ITTAGE's. The two sweeps use different kernel sets (four here, eight in P1), so we compare directions and not exact values.
+
+\paragraph{The engine contrasts move in the same direction as in P1.}
+The 3.15 JIT-on speedup over default is \PFiveSpJitOnFifteenSmall, \PFiveSpJitOnFifteenBase{} and \PFiveSpJitOnFifteenLarge{} for 64$\times$2, 256$\times$2 and 4096$\times$4, so a better indirect predictor again narrows the JIT's advantage. 3.15 tail-call is \PFiveSpTailCallFifteenSmall, \PFiveSpTailCallFifteenBase{} and \PFiveSpTailCallFifteenLarge; 3.14 tail-call is \PFiveSpTailCallFourteenSmall, \PFiveSpTailCallFourteenBase{} and \PFiveSpTailCallFourteenLarge, so with a small indirect table the 3.14 tail-call build is slower than the default and reaches parity with a large one.
+
+\paragraph{Limits.}
+Four kernels (richards, nbody, fannkuch, raytrace), default, tail-call and JIT-on engines, pad r0 only. P5 has no \texttt{JIT off} control. The 1024$\times$4 point is in P1 (eight kernels).
