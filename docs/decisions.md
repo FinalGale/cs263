@@ -86,6 +86,7 @@ Record a date, the selected option, evidence, alternatives considered, and effec
 
 - **Decision:** queue after F7: F8 `p4-l1i-jitoff-fill-v1` (L1I 8/16/64/128/512 KiB, engine `jit-off` of 3.13, 3.14 and 3.15 × richards, nbody, fannkuch, raytrace, nqueens, deltablue; 90 runs) and F9 `p7-l1i-prefetch-jitoff-v1` (L1I `TaggedPrefetcher`, `jit-off` × all 8 kernels; 24 runs). The screening L1I campaigns have no `jit-off`, and the baseline shows that `jit-off`, not `default`, is the JIT's control. Existing builds only.
 - **Checks:** `run_queue.py plan` (90 and 24 runs, all pending), every override applied to the baseline spec, and all runs carry `PYTHON_JIT=0`. The two knobs (L1I size, L1I `TaggedPrefetcher`) are the ones whose effect was already confirmed from `config.ini` in D12, so no new smoke run was made. Point ids and values match `p4-l1i-v1`/F2 and F1.
+- **Revision (research queue v1.11, 2026-11-28):** the `l1i-512k` point was dropped from F8 before it started, leaving 4 points and 72 runs (the 512 KiB reference adds nothing beyond 128 KiB, F2). `configs/experiments/p4-l1i-jitoff-fill-v1.json` was edited accordingly; no running process was touched.
 - **Consequences:** `chain5.sh` waits for `chain4.sh` (PID 2071045). Analysis must key on campaign and point; the jit-off L1I data are in separate campaigns.
 
 ### D15 — Research queue v1.7: F10 and F11, BTB fills (2026-11-28, standing captain instruction)

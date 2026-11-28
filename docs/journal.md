@@ -304,3 +304,8 @@ The captain decided that the research agent chooses the next sweeps and that the
 - **F3 (L1I 8/16/64 KiB on nqueens and deltablue):** these kernels are I-cache-bound for the interpreters too (L1I MPKI 11.5–14.2 at 32 KiB against 20.3–24.3 for JIT on), and the JIT advantage does not follow cache size on them (3.15 JIT-on 1.069, 1.028, 0.975, 1.060 over default).
 - **F4 (L2 256 KiB and 4 MiB, default builds, deltablue and go):** only 3.12 is L2-limited (256 KiB costs 14.2%, 4 MiB gains 13.5%; 3.13–3.15 gain nothing from 4 MiB). The 3.12-to-3.13 ratio on these kernels falls from 1.368 at 1 MiB to 1.182 at 4 MiB, so roughly half of that apparent gain is consistent with a memory-footprint effect (H12), and a gain of 18% remains.
 - **Queue position (22:50Z):** chain3 is finished. `chainG.sh` is running G1 `b1-ittage-l1i-v1`, then G2, G3, F5–F7, F8–F9, F10–F11, F12–F13, F14–F15.
+
+## 2026-11-28 23:00Z — Research queue v1.11: F8 reduced to 72 runs
+
+- **Instruction (inbox 025):** drop the `l1i-512k` point from F8 `p4-l1i-jitoff-fill-v1` if F8 has not started; nothing added or reordered.
+- **Done:** F8 had not started (no run directory yet; `chainG.sh` reads the campaign file when it reaches the group). Removed the point; `run_queue.py plan` now gives 72 runs (4 points × 3 jit-off builds × 6 kernels), all pending. Recorded in D14. The running G1 queue and `chainG.sh` were not touched.

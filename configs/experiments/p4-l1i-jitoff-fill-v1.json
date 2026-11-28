@@ -1,6 +1,6 @@
 {
   "name": "p4-l1i-jitoff-fill-v1",
-  "description": "F8 (research report 0.0): L1I size sweep for jit-off, which the screening L1I campaigns (p4-l1i-v1, F2) leave out; same point ids and values. jit-off is the JIT's control, so this lets the JIT speedup at each L1I size be taken against jit-off. Engine jit-off only (3.13, 3.14, 3.15 JIT-enabled builds with the JIT switched off). One hardware field changed per point; the baseline point is baseline-v1 r0; layout pad r0 only. Queued from the research report's Next sweep queue v1.6 (section 0.0).",
+  "description": "F8 (research report 0.0): L1I size sweep (8, 16, 64, 128 KiB; the 512 KiB point was dropped in research queue v1.11) for jit-off, which the screening L1I campaigns (p4-l1i-v1, F2) leave out; same point ids and values. jit-off is the JIT's control, so this lets the JIT speedup at each L1I size be taken against jit-off. Engine jit-off only (3.13, 3.14, 3.15 JIT-enabled builds with the JIT switched off). One hardware field changed per point; the baseline point is baseline-v1 r0; layout pad r0 only. Queued from the research report's Next sweep queue v1.6 (section 0.0).",
   "hardware": "configs/hardware/baseline.json",
   "suite": "benchmarks/pyperf/suite.json",
   "baseline_campaign": "baseline-v1",
@@ -46,14 +46,6 @@
       "value": "128 KiB",
       "set": [
         "caches.l1i.size=128KiB"
-      ]
-    },
-    {
-      "id": "l1i-512k",
-      "parameter": "L1I size",
-      "value": "512 KiB",
-      "set": [
-        "caches.l1i.size=512KiB"
       ]
     }
   ],
