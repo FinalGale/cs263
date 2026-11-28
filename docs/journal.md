@@ -200,3 +200,7 @@ Times in this entry are UTC.
 3. When P1 completes, write `results-p1.tex` and post the P1 milestone. Then add P2 to `analysis/report_config.json` and to `report.tex` (a sweep section like P1).
 4. When the baseline, P1 and (if firstmate agrees) P2 are complete and `make report-docker` builds without `--draft`, post `done:` (that starts the no-mistakes pipeline). Do not commit after that run.
 5. Still open: the root cause of the transient atomic-CPU `Packet::dataStatic` assertion (seen once); the first calibration run's unexplained slowness; D10 layout padding stays a proposal until the baseline spread is known.
+
+## 2026-11-28 09:25Z — Worker model change
+
+The gem5 worker was relaunched on Sonnet 5.5 at high effort (for token efficiency) after the handoff above. The chain (`chain.sh`, PID 788960) was not touched; 81 of 288 baseline runs were accepted at 09:20Z. Note: `run_queue.py status` lists in-flight runs as `interrupted`; these are the currently running gem5 processes, not failures.
