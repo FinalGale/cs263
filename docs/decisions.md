@@ -75,6 +75,13 @@ Record a date, the selected option, evidence, alternatives considered, and effec
 - **Effect checks (config only, C smoke `collatz` 20000 under O3; not measurements):** with `caches.l1i.prefetcher=TaggedPrefetcher`, `config.ini` shows a `TaggedPrefetcher` under `l1i-cache-0` (degree 2, on_inst true, on_miss false, prefetch_on_pf_hit true) and `pfIssued` = 1758 > 0. The L1I 512 KiB and L2 256 KiB / 4 MiB runs show the resolved sizes (524288, 262144, 4194304) with associativity unchanged (8 and 16). Outputs are in `$CS263_DATA/results/raw/.diagnostics/f1chk-pf`, `f2chk-512k`, `f4chk-l2-256k`, `f4chk-l2-4m`.
 - **Consequences:** `chain3.sh` waits for `chain2.sh`, then runs F1, F2, F3 and F4 in order with 15 workers each, then one retry pass per campaign.
 
+### D13 — Research queue v1.5: F5–F7 and the store-set spec (2026-11-28, standing captain instruction)
+
+- **Decision:** queue after F1–F4: F5 `p11-storeset-v1` (`SSITSize` 4096; `store_set_clear_period` 4,000,000; all 12 engine configs × nbody, nqueens, richards, deltablue; 96 runs), F6 `p12-lq-v1` (`LQEntries` 64 and 128; 12 configs × nbody, spectral_norm, fannkuch, deltablue; 96 runs), F7 `p6-l1d-v1` (L1D 16 and 64 KiB; 9 configs × richards, deltablue, raytrace, go; 72 runs). V4 (`fetchWidth`) is deferred and not queued. Layout-control rebuilds are awaiting a captain decision and are not built.
+- **Spec change:** `run_gem5.py --set` refuses fields that are not in the spec, so F5 uses `configs/hardware/baseline-storeset.json`: `baseline.json` plus `cpu.o3_params.SSITSize = "1024"` and `store_set_clear_period = 250000`, which are the gem5 v26 values that `config.ini` shows for the baseline runs. `baseline.json` is unchanged. F6 and F7 use `baseline.json`.
+- **Neutrality check (measured, `diag-storeset-neutral`, 3.15 default nbody r0):** with `baseline-storeset.json` and no override, `numCycles` is 14,494,289 and `memOrderViolationEvents` 173,585, identical to `baseline-v1`. So the spec change is neutral. With `SSITSize=4096`, `config.ini` shows `SSITSize=4096` (`LFSTSize=1024`, `SSITAssoc=1`) and the same run has 70 violations and 12,947,146 cycles. This diagnostic is not part of the report; F5 reruns the point.
+- **Consequences:** `chain4.sh` waits for `chain3.sh` (PID 1107709) and then runs F5, F6, F7 with 15 workers each, then a retry pass.
+
 ### D10 — Layout perturbation as the repeat unit (2026-11-28, proposal)
 
 - **Proposal:** gem5 is deterministic, so identical repeats give identical results. Repeats instead set `CS263_PAD` in the guest environment to strings of different lengths, which shifts the initial stack layout. The spread across pads estimates sensitivity to memory layout (cf. "measurement bias" from environment size). Pad 0 is the primary run.
