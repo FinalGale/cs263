@@ -1,0 +1,48 @@
+{
+  "name": "b2-ittage-l1i64-btb-v1",
+  "description": "G2 (research report 0.0): from the second reference baseline, L1I 64 KiB and a 4-way BTB (4096 entries), 3.15, all four engines x richards, nbody, fannkuch, raytrace, nqueens, deltablue. Starts from the second reference baseline `baseline-ittage` (configs/hardware/baseline-ittage.json = baseline.json with the indirect predictor ITTAGE, exactly P1's ind-ittage point); one hardware field changed per point from it; its baseline point is p1-indirect-v1 ind-ittage r0; layout pad r0 only. Captain decision 2026-11-28 (D18). Existing builds only.",
+  "hardware": "configs/hardware/baseline-ittage.json",
+  "suite": "benchmarks/pyperf/suite.json",
+  "baseline_campaign": "p1-indirect-v1",
+  "versions": [
+    "3.15"
+  ],
+  "engines": [
+    "default",
+    "tailcall",
+    "jit-off",
+    "jit-on"
+  ],
+  "benchmarks": [
+    "richards",
+    "nbody",
+    "fannkuch",
+    "raytrace",
+    "nqueens",
+    "deltablue"
+  ],
+  "points": [
+    {
+      "id": "b-l1i-64k",
+      "parameter": "L1I size",
+      "value": "64 KiB",
+      "set": [
+        "caches.l1i.size=64KiB"
+      ]
+    },
+    {
+      "id": "b-btb-4096x4",
+      "parameter": "BTB associativity",
+      "value": "4096 entries, 4-way",
+      "set": [
+        "branch_predictor.btb.params.associativity=4"
+      ]
+    }
+  ],
+  "repeats": [
+    {
+      "id": "r0",
+      "pad": 0
+    }
+  ]
+}

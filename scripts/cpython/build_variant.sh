@@ -53,8 +53,17 @@ while IFS='=' read -r k v; do export "$k=$v"; done \
   < <(jq -r '.common_env | to_entries[] | "\(.key)=\(.value)"' "$cfg")
 export CC="$(jq -r .toolchain.cc "$cfg")"
 export CXX="$(jq -r .toolchain.cxx "$cfg")"
-if [ -n "$control" ]; then
+if [ -n "$control" ] && [ "$(jq -r '.toolchain.cc // empty' <<<"$control")" != "" ]; then
   CC="$(jq -r .toolchain.cc <<<"$control")"; CXX="$(jq -r .toolchain.cxx <<<"$control")"
+fi
+# A control may set environment variables for configure (for example CFLAGS for a layout-only change).
+if [ -n "$control" ]; then
+  while IFS='=' read -r k v; do [ -n "$k" ] && export "$k=$v"; done < <(jq -r '.configure_env // {} | to_entries[] | "\(.key)=\(.value)"' <<<"$control")
+fi
+# A control may also add make variables (for example EXTRA_CFLAGS for a layout-only change).
+extra_make=()
+if [ -n "$control" ]; then
+  mapfile -t extra_make < <(jq -r '.extra_make_vars // [] | .[]' <<<"$control")
 fi
 export AR="$(jq -r .toolchain.ar "$cfg")"
 export RANLIB="$(jq -r .toolchain.ranlib "$cfg")"
@@ -69,10 +78,10 @@ echo "== configure ${ver}/${variant}: ${configure_args[*]}"
 # Modules/Setup.local (makesetup resolves its source to $(srcdir)/Modules/).
 jq -r '.setup_local[]' "$cfg" > Modules/Setup.local
 echo "== make ${ver}/${variant}"
-make -j"$jobs" > make.log 2>&1 \
+make -j"$jobs" "${extra_make[@]}" > make.log 2>&1 \
   || { echo "make failed; see ${out}/obj/make.log" >&2; tail -30 make.log >&2; exit 1; }
 echo "== make install ${ver}/${variant}"
-make install > install.log 2>&1 \
+make install "${extra_make[@]}" > install.log 2>&1 \
   || { echo "install failed; see ${out}/obj/install.log" >&2; tail -30 install.log >&2; exit 1; }
 
 exe="${prefix}/bin/python${ver}"
@@ -126,6 +135,7 @@ jq -n \
   --arg target "$target" \
   --argjson configure_args "$(printf '%s\n' "${configure_args[@]}" | jq -R . | jq -s .)" \
   --argjson common_env "$(jq .common_env "$cfg")" \
+  --argjson control_configure_env "$(if [ -n "$control" ]; then jq '.configure_env // {}' <<<"$control"; else echo '{}'; fi)" \
   --arg cc "$CC" --arg cxx "$CXX" --arg ar "$AR" \
   --arg cc_version "$($CC --version | head -n 1)" \
   --arg ld_version "$(ld --version | head -n 1)" \
@@ -144,13 +154,14 @@ jq -n \
   --argjson image_manifest "$(cat /opt/manifest/image.json)" \
   --arg built_at "$(date -u +%Y-%m-%dT%H:%M:%SZ)" \
   --arg jobs "$jobs" \
+  --argjson extra_make_vars "$(printf '%s\n' "${extra_make[@]}" | jq -R . | jq -s 'map(select(. != ""))')" \
   '{schema: "cs263-cpython-build-manifest/v1", version: $version, variant: $variant,
     variant_spec: $variant_spec, base_variant: $base_variant, control: ($is_control == "yes"),
     build_config: {path: "configs/cpython/build.json", sha256: $config_sha256},
     cpython: {tag: $tag, commit: $commit, source: $source,
               patches: [], added_files: $added, setup_local: $setup_local},
     target: $target,
-    configure: {args: $configure_args, env: $common_env},
+    configure: {args: $configure_args, env: ($common_env + $control_configure_env)},
     toolchain: {cc: $cc, cxx: $cxx, ar: $ar, cc_version: $cc_version, ld: $ld_version,
                 jit_stencil_llvm_major: (if $jit_llvm == "null" then null else ($jit_llvm | tonumber) end),
                 jit_stencil_clang: (if $jit_clang == "" then null else $jit_clang end),
@@ -162,6 +173,7 @@ jq -n \
     modules: {missing_optional: $missing_modules, failed: $failed_modules},
     executable: {path: $exe, sha256: $exe_sha256, file: $file_out},
     runtime_probe: $runtime,
+    extra_make_vars: $extra_make_vars,
     build_command: ("make -j" + $jobs + " && make install"),
     image: {name: $image, id: $image_id, manifest: $image_manifest},
     built_at: $built_at}' > "${out}/build-manifest.json"

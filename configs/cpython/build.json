@@ -111,6 +111,58 @@
       "sweeps": [
         "P1"
       ]
+    },
+    "default-fa32": {
+      "versions": [
+        "3.15"
+      ],
+      "base_variant": "default",
+      "configure_env": {
+        "CFLAGS": "-falign-functions=32"
+      },
+      "description": "Layout control (captain decision 2026-11-28, docs/decisions.md D18; research report 0.0 G3): 3.15.2 default built exactly like 'default' (same commit, clang 21.1.8, GNU ld, OPT, LDFLAGS=-static, frame pointers, _cs263_m5) except configure is run with CFLAGS=-falign-functions=32, so every object file aligns function starts to 32 bytes (clang's x86-64 default is 16). That moves code without changing the instructions inside any function. Used only in l1-layout-baseline-v1; accepted only if the acceptance test in D18 passes.",
+      "sweeps": [
+        "G3"
+      ]
+    },
+    "default-fa64": {
+      "versions": [
+        "3.15"
+      ],
+      "base_variant": "default",
+      "configure_env": {
+        "CFLAGS": "-falign-functions=64"
+      },
+      "description": "Layout control (captain decision 2026-11-28, docs/decisions.md D18; research report 0.0 G3): 3.15.2 default built exactly like 'default' (same commit, clang 21.1.8, GNU ld, OPT, LDFLAGS=-static, frame pointers, _cs263_m5) except configure is run with CFLAGS=-falign-functions=64, so every object file aligns function starts to 64 bytes (clang's x86-64 default is 16). That moves code without changing the instructions inside any function. Used only in l1-layout-baseline-v1; accepted only if the acceptance test in D18 passes.",
+      "sweeps": [
+        "G3"
+      ]
+    },
+    "tailcall-fa32": {
+      "versions": [
+        "3.15"
+      ],
+      "base_variant": "tailcall",
+      "configure_env": {
+        "CFLAGS": "-falign-functions=32"
+      },
+      "description": "Layout control (captain decision 2026-11-28, docs/decisions.md D18; research report 0.0 G3): 3.15.2 tailcall built exactly like 'tailcall' (same commit, clang 21.1.8, GNU ld, OPT, LDFLAGS=-static, frame pointers, _cs263_m5) except configure is run with CFLAGS=-falign-functions=32, so every object file aligns function starts to 32 bytes (clang's x86-64 default is 16). That moves code without changing the instructions inside any function. Used only in l1-layout-baseline-v1; accepted only if the acceptance test in D18 passes.",
+      "sweeps": [
+        "G3"
+      ]
+    },
+    "tailcall-fa64": {
+      "versions": [
+        "3.15"
+      ],
+      "base_variant": "tailcall",
+      "configure_env": {
+        "CFLAGS": "-falign-functions=64"
+      },
+      "description": "Layout control (captain decision 2026-11-28, docs/decisions.md D18; research report 0.0 G3): 3.15.2 tailcall built exactly like 'tailcall' (same commit, clang 21.1.8, GNU ld, OPT, LDFLAGS=-static, frame pointers, _cs263_m5) except configure is run with CFLAGS=-falign-functions=64, so every object file aligns function starts to 64 bytes (clang's x86-64 default is 16). That moves code without changing the instructions inside any function. Used only in l1-layout-baseline-v1; accepted only if the acceptance test in D18 passes.",
+      "sweeps": [
+        "G3"
+      ]
     }
   }
 }

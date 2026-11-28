@@ -53,6 +53,10 @@ ENGINE_RUNTIME = {  # engine config -> (build variant, PYTHON_JIT)
     # Labelled control (configs/cpython/build.json "controls"): only in
     # campaigns that list it under "controls".
     "default-clang19": ("default-clang19", "0"),
+    "default-fa32": ("default-fa32", "0"),
+    "default-fa64": ("default-fa64", "0"),
+    "tailcall-fa32": ("tailcall-fa32", "0"),
+    "tailcall-fa64": ("tailcall-fa64", "0"),
 }
 VARIANT_ENGINES = {"default": ["default"], "tailcall": ["tailcall"], "jit": ["jit-off", "jit-on"]}
 
@@ -75,7 +79,7 @@ def engines(build_cfg, camp):
     for ver, vspec in build_cfg["versions"].items():
         if camp.get("versions") and ver not in camp["versions"]:
             continue
-        for variant in vspec["variants"]:
+        for variant in ([] if camp.get("controls_only") else vspec["variants"]):
             for eng in VARIANT_ENGINES[variant]:
                 if camp.get("engines") and eng not in camp["engines"]:
                     continue
