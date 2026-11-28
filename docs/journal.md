@@ -211,3 +211,7 @@ The gem5 worker was relaunched on Sonnet 5.5 at high effort (for token efficienc
 - **Done:** wrote three campaign files (see D11), ran `run_queue.py plan` (144, 108, 72 runs, all pending) and checked every override against the baseline hardware spec. Started `chain2.sh`, which polls `chain.sh` (PID 788960) and only then starts P3 → P4 → P5 (15 workers each), then retries rejected runs. `chain.sh` and the running queues were not touched, and the new run directories are separate, so nothing collides.
 - **Choice to review:** the screening benchmarks (richards, nbody, fannkuch, raytrace) are my selection; the research report gives only a count.
 - **ETA (estimates from observed throughput, not measurements):** baseline about 12:00–12:30Z, P1 about 15:00–15:30Z, P2 about 18:30Z, P3–P5 (324 runs) about 23:00–00:00Z.
+
+## 2026-11-28 09:55Z — Standing instruction on sweep queueing
+
+The captain decided that the research agent chooses the next sweeps and that they are queued without captain approval. When firstmate forwards an updated "Next sweep queue" from the research report, the gem5 worker creates the campaign files, validates them with `run_queue.py plan` and by applying the overrides to the baseline spec, commits them, and appends them to the chain (`chain2.sh` pattern, no duplicate run sets). An entry that would break a measurement rule or needs a new kind of build is reported as `needs-decision` instead. No updated queue has been forwarded yet.
