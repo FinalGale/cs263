@@ -254,6 +254,31 @@ Like P3 and P4, this is a four-kernel screening sweep over the default, tail-cal
 
 \input{results-p5.tex}
 
+\subsection{L1 instruction prefetcher (F1)}
+
+The L1 instruction cache gets gem5's \texttt{TaggedPrefetcher} at its default parameters; the baseline has no prefetcher.
+This sweep covers all eight kernels and the default, tail-call and JIT-on engines of every release.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{\GeneratedDir/fig-p7.pdf}
+\caption{L1I prefetcher, CPython 3.15.2. Left: each engine's cycles relative to its own baseline. Right: speedup over 3.15 default.}
+\end{figure}
+
+\begin{table}[H]
+\centering\scriptsize
+\input{\GeneratedDir/tab-p7-sens.tex}
+\caption{L1I prefetcher sensitivity, all releases.}
+\end{table}
+
+\begin{table}[H]
+\centering\scriptsize
+\input{\GeneratedDir/tab-p7-speedup.tex}
+\caption{L1I prefetcher: speedup over the same release's default.}
+\end{table}
+
+\input{results-p7.tex}
+
 \section{Across releases (context)}
 
 \begin{table}[H]
@@ -290,6 +315,7 @@ P2: \PTwoRuns{} planned, \PTwoAccepted{} accepted, \PTwoRejected{} rejected, \PT
 P3: \PThreeRuns{} planned, \PThreeAccepted{} accepted, \PThreeRejected{} rejected, \PThreePending{} pending; \PThreeRetried{} earlier attempts rerun.
 P4: \PFourRuns{} planned, \PFourAccepted{} accepted, \PFourRejected{} rejected, \PFourPending{} pending; \PFourRetried{} earlier attempts rerun.
 P5: \PFiveRuns{} planned, \PFiveAccepted{} accepted, \PFiveRejected{} rejected, \PFivePending{} pending; \PFiveRetried{} earlier attempts rerun.
+F1 (L1I prefetcher): \PSevenRuns{} planned, \PSevenAccepted{} accepted, \PSevenRejected{} rejected, \PSevenPending{} pending; \PSevenRetried{} earlier attempt rerun.
 Raw output and manifests are under \texttt{\$CS263\_DATA/results/raw/<campaign>/} (not committed); the median run took \HostMinMedian{} host minutes.
 
 \begin{table}[H]
