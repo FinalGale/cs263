@@ -42,14 +42,14 @@ See [docker/gem5/README.md](docker/gem5/README.md) and [docker/cpython-build/REA
 `make report` builds `build/report/report.pdf` from saved runs. It needs Python 3.10+ and a TeX distribution with `latexmk`.
 
 1. Creates `.venv/` with the pinned libraries in `analysis/requirements.txt` (matplotlib 3.10.9 and its dependencies).
-2. Runs `analysis/report_assets.py`. It reads the campaigns listed in `analysis/report_config.json` and refuses to build if any run is missing, has the wrong engine, or fails its required checks. It then writes figures, LaTeX tables, and number macros to `build/report/generated/`.
+2. Runs `analysis/report_assets.py`. It reads the campaigns listed in `analysis/report_config.json`. Without `--draft` it refuses to build if a run of the baseline, sweep, JIT-off, layout-control or JIT-layout campaigns is missing; the other side campaigns tolerate pending runs and count them in the run accounting. In every campaign it refuses to build if an accepted run has the wrong engine or fails its required checks; runs the simulator rejected are counted and listed. It then writes figures, LaTeX tables, and number macros to `build/report/generated/`.
 3. Compiles `report/report.tex` with `latexmk`. The report types no measured values. Its tables, figures and most numbers come from the generated macros. The cycle ratios quoted in the main text come from `report/numbers-research.tex`, which copies figures from the research report of the analysis phase (v1.40, kept outside this repository and pinned there by its SHA-256).
 
 `report/report.tex` holds the main text, organised around the research question and four findings. `report/appendix-campaigns.tex` holds the campaign-by-campaign record, with its prose in `report/results-*.tex`.
 
 `make report-check RESEARCH_REPORT=/path/to/report.md` checks every value in `report/numbers-research.tex` against the line of the research report it was copied from.
 
-`results/raw/` is not committed, so the report builds only where those runs exist. Rebuilding from the same runs gives a byte-identical PDF. Runs land in `results/raw/<run_id>/` (not committed) with a `manifest.json`.
+`$CS263_DATA/results/raw/` is not committed, so the report builds only where those runs exist. Rebuilding from the same runs gives a byte-identical PDF. Runs land in `$CS263_DATA/results/raw/<campaign>/<key>/` (not committed) with a `manifest.json`.
 
 ## References
 

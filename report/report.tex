@@ -70,7 +70,7 @@ Ratios below are cycles of one configuration over cycles of another, so a value 
   A build made with profile-guided optimisation gives \RRJitPgoWS, \RRJitPgoWL, \RRJitPgoIS{} and \RRJitPgoIL, and eight kernels that played no part in forming the result give \RRJitValWS, \RRJitValWL, \RRJitValIS{} and \RRJitValIL{} (Section~\ref{sec:f-jit}).
   \item \textbf{One shared dispatch jump costs \RRSharedCostNone\% with no indirect predictor and \RRSharedCostIttage\% with ITTAGE.}
   A build whose bytecode dispatch goes through one indirect jump runs the same dispatches as the standard build and is that much slower. A build made by a different compiler and a build made by the project's own compiler agree (Section~\ref{sec:f-dispatch}).
-  \item \textbf{The tail-call interpreter is worth between nothing and about \RRTailWorthMax\% in cycles on this core, on the order of its instruction saving, with no large gain} (Section~\ref{sec:f-tailcall}).
+  \item \textbf{The tail-call interpreter is worth between nothing and about \RRTailWorthMax\% in cycles on this core with the store-set artifact removed, on the order of its instruction saving, with no large gain} (Section~\ref{sec:f-tailcall}).
   \item \textbf{Code placement alone moves a kernel's cycles by \RRPlaceMedian\%}, so a claim about two different builds needs a layout control (Section~\ref{sec:f-layout}).
 \end{enumerate}
 
@@ -492,8 +492,8 @@ This is the third setting in which the tail-call build retires clearly fewer ins
 
 \paragraph{What this does and does not say.}
 On this simulated core, with clang 21.1.8 and no PGO in the standard builds, the tail-call design is worth between nothing and about \RRTailWorthMax\% in cycles once the store-set artifact is removed, on the order of its instruction saving and with no large gain: in 3.15 \RRTailFifteenCyclePct\% fewer cycles for \RRTailFifteenInstPct\% fewer instructions, in 3.14 level for \RRTailFourteenInstPct\% fewer instructions.
+That worth is far below the \RRTailReportedFirst\% first reported for 3.14.
 The lowest of the twelve matched geomeans, \RRTailTwelveMin, is the matched pair \RRTailFifteenB{} at the baseline 1024-entry store-set table, before that artifact is removed; with the 4096-entry table the same pair is \RRTailFifteenSsitB.
-That is far below the \RRTailReportedFirst\% first reported for 3.14.
 % The corrected figure is quoted as 3-5% in What's New in Python 3.14 and by
 % Ken Jin (2025); Elhage's own post says "1-5% or so" (research report, log
 % rows R4 and R5, and section 2.16). The research report's summary uses 3-5%.
