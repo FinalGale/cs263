@@ -675,6 +675,32 @@
           "point": "ind-ittage"
         }
       ]
+    },
+    {
+      "prefix": "LaySsit",
+      "id": "g7a",
+      "campaign": "l5-layout-ssit4096-v1",
+      "point": "ss-ssit4096",
+      "refs": [
+        {
+          "campaign": "p11-storeset-v1",
+          "point": "ss-ssit4096"
+        },
+        {
+          "campaign": "p11-storeset-rest-v1",
+          "point": "ss-ssit4096"
+        }
+      ],
+      "compare": {
+        "layout_campaign": "l1-layout-baseline-v1",
+        "layout_point": "baseline",
+        "ref": [
+          {
+            "campaign": "baseline-v1",
+            "point": "baseline"
+          }
+        ]
+      }
     }
   ]
 }

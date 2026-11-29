@@ -607,6 +607,23 @@ def main():
                 put(f"{pre}{ek}SpreadMin", f"{spans[0]:.1f}")
                 put(f"{pre}{ek}SpreadMedian", f"{(spans[(len(spans) - 1) // 2] + spans[len(spans) // 2]) / 2:.1f}")
                 put(f"{pre}{ek}SpreadUpperMid", f"{spans[len(spans) // 2]:.1f}")
+            cmp_ = lx.get("compare")
+            if cmp_:  # the same builds at another hardware point: ratio of cycles (this point / the compared point)
+                ccamp = campaign_named(cmp_["layout_campaign"])
+
+                def cmp_row(nm, b, cmp_=cmp_, ccamp=ccamp, ver=ver):
+                    if nm in ("default", "tailcall"):
+                        for rf in cmp_["ref"]:
+                            r = campaign_named(rf["campaign"]).get(rf["point"], ver, nm, b, "r0")
+                            if r is not None:
+                                return r
+                        return None
+                    return ccamp.get(cmp_["layout_point"], ver, nm, b, "r0")
+
+                for ek, (eng, names) in eng_builds.items():
+                    for i, nm in enumerate(names):
+                        rs = [cyc[(nm, b)]["cycles"] / cmp_row(nm, b)["cycles"] for b in BENCHES]
+                        put(f"{pre}{ek}{keys3[i]}Vs", f2(gmean(rs), ".3f"))
             put(f"{pre}InstMaxPct", f"{inst_max:.3f}")
             put(f"{pre}DispMax", str(disp_max))
             dn, tn = eng_builds["Default"][1], eng_builds["TailCall"][1]

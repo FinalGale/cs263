@@ -436,6 +436,14 @@ The columns are those of Table~\ref{tab:layout}.
 
 \input{results-g45.tex}
 
+\begin{table}[H]
+\centering\scriptsize
+\input{\GeneratedDir/tab-g7a.tex}
+\caption{G7a: layout spread and matched-pair tail-call speedup with a 4096-entry store-set table.}
+\end{table}
+
+\input{results-g7.tex}
+
 
 \subsection{Store-set predictor (F5)}
 
@@ -664,6 +672,7 @@ G2 (ITTAGE baseline, L1I and BTB): \PGtwoRuns{} planned, \PGtwoAccepted{} accept
 G3 (layout control): \LayCtlRuns{} planned, \LayCtlAccepted{} accepted, \LayCtlRejected{} rejected, \LayCtlPending{} pending.
 G4 (layout, 128~KiB L1I): \LayLargeRuns{} planned, \LayLargeAccepted{} accepted, \LayLargeRejected{} rejected.
 G5 (layout, ITTAGE baseline): \LayIttRuns{} planned, \LayIttAccepted{} accepted, \LayIttRejected{} rejected.
+G7a (layout, store-set table 4096): \LaySsitRuns{} planned, \LaySsitAccepted{} accepted, \LaySsitRejected{} rejected.
 F5 (store-set predictor): \PStoreRuns{} planned, \PStoreAccepted{} accepted, \PStoreRejected{} rejected, \PStorePending{} pending.
 F6 (load queue): \PLqRuns{} planned, \PLqAccepted{} accepted, \PLqRejected{} rejected, \PLqPending{} pending.
 F7 (L1D size): \PDcacheRuns{} planned, \PDcacheAccepted{} accepted, \PDcacheRejected{} rejected, \PDcachePending{} pending.
