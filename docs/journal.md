@@ -362,3 +362,9 @@ The captain decided that the research agent chooses the next sweeps and that the
 ## 2026-11-29 03:40Z — Research queue v1.17: G8 queued last
 
 - **Instruction (inbox 034):** one campaign, last and lowest priority: G8 `b3-ittage-l1i-xver-v1` (84 runs; D22). Created, validated (`plan`, binaries, hardware), and chained behind `chainJ.sh` as `chainK.sh`. Running chains untouched. This time the PID of `chainJ.sh` was resolved with an anchored `pgrep -f '^bash …'` pattern (see the 01:35Z entry).
+
+## 2026-11-29 04:35Z — F10 and F11 complete: the BTB dependence of the JIT is kernel-dependent
+
+- **Result:** `p3-btb-fill-v1` 54/54 and `p3-btb-jitoff-fill-v1` 54/54 accepted. On nqueens and deltablue a 512-entry BTB costs every engine 16–29% (3.15 default 1.195, JIT on 1.159), and 3.15 JIT on is less sensitive than default, unlike the four-kernel P3 (where the JIT builds were the most BTB-sensitive). The 3.15 JIT-on speedup over default does not rise with the BTB on these kernels (1.005 to 0.987), whereas P3's four kernels gave 1.048 to 1.136. So the P3 reading was partly kernel-specific.
+- **F11 (six kernels, against the JIT-off control):** JIT on over JIT off from 512x1 to 4096x4: 3.15 1.042 to 1.059, 3.14 0.847 to 0.957, 3.13 0.785 to 0.844. The JIT benefits more from a good BTB than its own interpreter, most in 3.14, but stays below its control in 3.14 and 3.13 even with the 4-way BTB.
+- Report: F10 subsection with F11 table (`results-f10.tex`, `results-f11.tex`); summary `/home/dlu/firstmate/data/cs263-gem5-sweeps/f10f11-summary/SUMMARY.md`. F11 finished earlier than my estimate (04:23Z).

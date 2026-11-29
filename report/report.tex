@@ -517,6 +517,39 @@ F8 runs the JIT-off builds of 3.13, 3.14 and 3.15 at L1I sizes of 8, 16, 64 and 
 
 \input{results-f9.tex}
 
+\subsection{BTB on nqueens and deltablue (F10)}
+
+The P3 BTB points (512 and 16384 entries direct-mapped, 4096 entries 4-way; the 1024-entry point is not repeated) on the two kernels the P3 screening sweep left out, for the default, tail-call and JIT-on engines.
+BTB-miss MPKI is as defined for P3.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{\GeneratedDir/fig-f10.pdf}
+\caption{F10, CPython 3.15.2. Left: each engine's cycles relative to its own baseline. Right: speedup over 3.15 default.}
+\end{figure}
+
+\begin{table}[H]
+\centering\scriptsize
+\input{\GeneratedDir/tab-f10-sens.tex}
+\caption{BTB sensitivity on nqueens and deltablue, all releases.}
+\end{table}
+
+\begin{table}[H]
+\centering\scriptsize
+\input{\GeneratedDir/tab-f10-speedup.tex}
+\caption{BTB on nqueens and deltablue: speedup over the same release's default.}
+\end{table}
+
+\input{results-f10.tex}
+
+\begin{table}[H]
+\centering\scriptsize
+\input{\GeneratedDir/tab-f11.tex}
+\caption{F11: JIT on, default and JIT off across BTB configurations (six kernels).}
+\end{table}
+
+\input{results-f11.tex}
+
 \section{Across releases (context)}
 
 \begin{table}[H]
@@ -566,6 +599,8 @@ F6 (load queue): \PLqRuns{} planned, \PLqAccepted{} accepted, \PLqRejected{} rej
 F7 (L1D size): \PDcacheRuns{} planned, \PDcacheAccepted{} accepted, \PDcacheRejected{} rejected, \PDcachePending{} pending.
 F8 (JIT-off L1I sizes): \JitFillRuns{} planned, \JitFillAccepted{} accepted, \JitFillRejected{} rejected, \JitFillPending{} pending.
 F9 (JIT-off prefetcher): \JitPfRuns{} planned, \JitPfAccepted{} accepted, \JitPfRejected{} rejected, \JitPfPending{} pending.
+F10 (BTB, nqueens and deltablue): \PBtbfillRuns{} planned, \PBtbfillAccepted{} accepted, \PBtbfillRejected{} rejected, \PBtbfillPending{} pending.
+F11 (JIT-off BTB): \JitBtbRuns{} planned, \JitBtbAccepted{} accepted, \JitBtbRejected{} rejected, \JitBtbPending{} pending.
 Raw output and manifests are under \texttt{\$CS263\_DATA/results/raw/<campaign>/} (not committed); the median run took \HostMinMedian{} host minutes.
 
 \begin{table}[H]

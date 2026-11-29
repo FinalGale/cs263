@@ -388,6 +388,35 @@
           "key": "Sixtyfour"
         }
       ]
+    },
+    {
+      "key": "PBtbfill",
+      "id": "f10",
+      "campaign": "p3-btb-fill-v1",
+      "title": "BTB on nqueens and deltablue (F10)",
+      "short": "BTB",
+      "points": [
+        {
+          "id": "btb-512x1",
+          "label": "512x1",
+          "key": "Fivetwelve"
+        },
+        {
+          "id": "baseline",
+          "label": "4096x1 (baseline)",
+          "key": "Base"
+        },
+        {
+          "id": "btb-16384x1",
+          "label": "16384x1",
+          "key": "Huge"
+        },
+        {
+          "id": "btb-4096x4",
+          "label": "4096x4",
+          "key": "FourWay"
+        }
+      ]
     }
   ],
   "layout_control": {
@@ -495,6 +524,70 @@
             {
               "campaign": "p7-l1i-prefetch-v1",
               "point": "l1i-pf-tagged"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "key": "JitBtb",
+      "id": "f11",
+      "campaign": "p3-btb-jitoff-fill-v1",
+      "title": "JIT against its control across BTB sizes (F11)",
+      "points": [
+        {
+          "id": "btb-512x1",
+          "label": "512x1",
+          "key": "Fivetwelve",
+          "sources": [
+            {
+              "campaign": "p3-btb-v1",
+              "point": "btb-512x1"
+            },
+            {
+              "campaign": "p3-btb-fill-v1",
+              "point": "btb-512x1"
+            }
+          ]
+        },
+        {
+          "id": "baseline",
+          "label": "4096x1 (baseline)",
+          "key": "Base",
+          "sources": [
+            {
+              "campaign": "baseline-v1",
+              "point": "baseline"
+            }
+          ]
+        },
+        {
+          "id": "btb-16384x1",
+          "label": "16384x1",
+          "key": "Huge",
+          "sources": [
+            {
+              "campaign": "p3-btb-v1",
+              "point": "btb-16384x1"
+            },
+            {
+              "campaign": "p3-btb-fill-v1",
+              "point": "btb-16384x1"
+            }
+          ]
+        },
+        {
+          "id": "btb-4096x4",
+          "label": "4096x4",
+          "key": "FourWay",
+          "sources": [
+            {
+              "campaign": "p3-btb-v1",
+              "point": "btb-4096x4"
+            },
+            {
+              "campaign": "p3-btb-fill-v1",
+              "point": "btb-4096x4"
             }
           ]
         }
