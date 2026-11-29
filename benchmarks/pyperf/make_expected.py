@@ -33,9 +33,12 @@ def main():
     ap.add_argument("--check", action="store_true")
     ap.add_argument("--versions", nargs="*")
     ap.add_argument("--benchmarks", nargs="*")
+    ap.add_argument("--suite", default="benchmarks/pyperf/suite.json", help="suite file (a labelled variant has its own expected_dir)")
     opts = ap.parse_args()
     build = json.loads((REPO / "configs/cpython/build.json").read_text())
-    suite = json.loads((REPO / "benchmarks/pyperf/suite.json").read_text())["benchmarks"]
+    suite_doc = json.loads((REPO / opts.suite).read_text())
+    suite = suite_doc["benchmarks"]
+    expected_dir = suite_doc.get("expected_dir", "benchmarks/pyperf/expected")
     data = data_root()
     bad = 0
     for ver, vspec in build["versions"].items():
@@ -47,8 +50,9 @@ def main():
             outs = {}
             # Matrix engines plus any labelled control built for this version.
             engs = [e for v in vspec["variants"] for e in VARIANT_ENGINES[v]]
-            engs += [c for c, cs in build.get("controls", {}).items()
-                     if ver in cs["versions"] and (data / "build/cpython" / ver / c).exists()]
+            engs += [e for c, cs in build.get("controls", {}).items()
+                     if ver in cs["versions"] and (data / "build/cpython" / ver / c / "install/bin" / f"python{ver}").exists()
+                     for e in cs.get("engine_names", [c])]
             for eng in engs:
                 variant, jit = ENGINE_RUNTIME[eng]
                 exe = data / "build/cpython" / ver / variant / "install/bin" / f"python{ver}"
@@ -70,7 +74,7 @@ def main():
                 bad += 1
                 continue
             text = next(iter(outs.values()))
-            path = REPO / "benchmarks/pyperf/expected" / ver / f"{bench}.txt"
+            path = REPO / expected_dir / ver / f"{bench}.txt"
             if opts.check:
                 if not path.exists() or path.read_text() != text:
                     print(f"DIFFERS {path.relative_to(REPO)}")

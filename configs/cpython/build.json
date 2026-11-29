@@ -304,6 +304,23 @@
         "jit-pgo-off",
         "jit-pgo-on"
       ]
+    },
+    "jit-fa128": {
+      "versions": [
+        "3.15"
+      ],
+      "base_variant": "jit",
+      "configure_env": {
+        "CFLAGS": "-falign-functions=128"
+      },
+      "engine_names": [
+        "jit-fa128-off",
+        "jit-fa128-on"
+      ],
+      "description": "Layout control for the JIT (research report 0.0 G16; D27): 3.15.2 jit built exactly like 'jit' except configure is run with CFLAGS=-falign-functions=128, because jit-fa64 moved the eval loop by whole pages and so left its offset modulo 4096 unchanged. Accepted only if its eval-loop start differs from the base build's modulo 4096 and the stencil header is byte-identical; otherwise -falign-functions=256 is tried. Used only in l8-layout-jit-points-v1.",
+      "sweeps": [
+        "G16"
+      ]
     }
   }
 }

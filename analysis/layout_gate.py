@@ -29,7 +29,7 @@ import cs263stats  # noqa: E402
 REPO = Path(__file__).resolve().parent.parent
 CONTROLS = {"default-fa32": ("default", 32), "default-fa64": ("default", 64),
             "tailcall-fa32": ("tailcall", 32), "tailcall-fa64": ("tailcall", 64)}
-JIT_CONTROLS = {"jit-fa32": ("jit", 32), "jit-fa64": ("jit", 64)}  # G6: engines <control>-off / <control>-on
+JIT_CONTROLS = {"jit-fa32": ("jit", 32), "jit-fa64": ("jit", 64), "jit-fa128": ("jit", 128)}  # G6: engines <control>-off / <control>-on
 BENCHES = ["nbody", "spectral_norm", "fannkuch", "nqueens", "richards", "deltablue", "raytrace", "go"]
 VER = "3.15"
 DYN_CAMPAIGN = "l1-layout-baseline-v1"  # the layout campaign the dynamic gate reads (set by --campaign)
