@@ -965,7 +965,9 @@ def main():
             write(out, "tab-pgo-sens.tex", table("@{}llll@{}", ["PGO build", "indirect predictor: ITTAGE / SimpleIndirect (PGO / standard)", "store-set table 4096 / 1024", "L1I 128 KiB / 32 KiB"], sens_rows,
                   note="Eight-kernel geomean of cycles at the changed hardware point over cycles at the baseline point, for the PGO build and the standard build of the same engine (``---'': the standard-build runs do not cover all eight kernels or the PGO runs are not finished)."))
         for pt in pg["points"]:
-            put(f"Pgo{pt['key']}Accepted", str(len(campaign_named(pt["campaign"]).rows)) if pt["campaign"] in {c.name for _, c in sweeps} or True else "0")
+            pc = campaign_named(pt["campaign"])
+            put(f"Pgo{pt['key']}Runs", str(sum(1 for r in pc.planned if r["point"] == pt["point"])))
+            put(f"Pgo{pt['key']}Accepted", str(sum(1 for k in pc.rows if k[0] == pt["point"])))
 
     # ---------------- JIT layout band at the points the report leads with (G16): jit-fa32, jit-fa64, jit-fa128 at several points
     ljp = cfg.get("layout_jit_points")
