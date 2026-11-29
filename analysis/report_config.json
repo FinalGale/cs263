@@ -846,7 +846,8 @@
             "point": "baseline"
           }
         ],
-        "label": "original baseline"
+        "label": "original baseline",
+        "rerun_point": "baseline"
       },
       {
         "key": "B",
@@ -858,7 +859,8 @@
             "point": "ind-ittage"
           }
         ],
-        "label": "ITTAGE baseline"
+        "label": "ITTAGE baseline",
+        "rerun_point": "ittage"
       },
       {
         "key": "C",
@@ -878,7 +880,8 @@
             "point": "ss-ssit4096"
           }
         ],
-        "label": "store-set table 4096"
+        "label": "store-set table 4096",
+        "rerun_point": "ss-ssit4096"
       },
       {
         "key": "D",
@@ -898,7 +901,8 @@
             "point": "l1i-128k"
           }
         ],
-        "label": "L1I 128 KiB"
+        "label": "L1I 128 KiB",
+        "rerun_point": "l1i-128k"
       },
       {
         "key": "E",
@@ -918,7 +922,8 @@
             "point": "b-l1i-128k"
           }
         ],
-        "label": "ITTAGE baseline, L1I 128 KiB"
+        "label": "ITTAGE baseline, L1I 128 KiB",
+        "rerun_point": "b-l1i-128k"
       }
     ],
     "sensitivity": [

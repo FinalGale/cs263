@@ -793,6 +793,14 @@ def main():
                     return r
             return None
 
+        canon_path = data / "analysis/g10-g12/r1-pgo-drift.json"
+        canon = json.loads(canon_path.read_text()) if canon_path.exists() else None
+        try:
+            rerun = campaign_named("x3-pgo-rerun-v2") if canon is not None else None
+        except Exception:
+            rerun = None
+        sub_counts = {"sub": 0, "kept": 0, "nodata": 0, "nodata_max": 0.0}
+
         def collect(points):
             """{(pt, ver_key, eng_key, kernel): (pgo_row, ref_row)} for the points whose campaign runs exist."""
             out_ = {}
@@ -805,11 +813,31 @@ def main():
                     for ek, peng, seng in engs:
                         for b in BENCHES:
                             x = pc.get(pt["point"], ver, peng, b, "r0")
+                            if x is not None and rerun is not None and canon is not None:
+                                can = canon[f"{ver}|{peng}|{b}"]["atomic_restored"]
+                                dev = abs(x["insts"] / can - 1)
+                                if dev > 0.005:  # D30 / research v1.34: a cell more than 0.5% off its canonical instruction count comes from the R6 rerun
+                                    rr = rerun.get(pt["rerun_point"], ver, peng, b, "r0")
+                                    if rr is not None:
+                                        x = rr
+                                        sub_counts["sub"] += 1
+                                    else:
+                                        sub_counts["nodata"] += 1
+                                        sub_counts["nodata_max"] = max(sub_counts["nodata_max"], dev * 100)
+                                else:
+                                    sub_counts["kept"] += 1
                             if x is not None:
                                 out_[(pt["key"], vk, ek, b)] = (x, src_row(pt["ref"], ver, seng, b))
             return out_
 
         data_ = collect(pg["points"])
+        if rerun is not None:
+            put("PgoSubCells", str(sub_counts["sub"]))
+            put("PgoKeptCells", str(sub_counts["kept"]))
+            put("PgoNoDataCells", str(sub_counts["nodata"]))
+            put("PgoNoDataMax", f"{sub_counts['nodata_max']:.2f}")
+            put("PgoRerunRuns", str(len(rerun.planned)))
+            put("PgoRerunAccepted", str(len(rerun.rows)))
 
         def full(ptk, vk, ek, ref=True):
             rows = [data_.get((ptk, vk, ek, b)) for b in BENCHES]
