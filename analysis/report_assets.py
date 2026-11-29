@@ -1000,6 +1000,60 @@ def main():
         put("LayJpAccepted", str(len(jc16.rows)))
         put("LayJpRejected", str(len(jc16.rejected)))
 
+    # ---------------- validation kernels and the JIT-inactive check (G18; D28)
+    for jv in cfg.get("jit_validation", []):
+        vc = campaign_named(jv["campaign"])
+        kerns = jv["kernels"]
+        pts = jv["points"]
+        key = jv["key"]
+        kk = lambda k: "".join(w.capitalize() for w in k.split("_"))
+        rows_g, rows_k, fail, cells = [], [], 0, 0
+        for ver in ("3.13", "3.14", "3.15"):
+            cells_ = []
+            for pt in pts:
+                rat = []
+                for k in kerns:
+                    off, on = vc.get(pt["id"], ver, "jit-off", k, "r0"), vc.get(pt["id"], ver, "jit-on", k, "r0")
+                    if off is None or on is None:
+                        rat = None
+                        break
+                    rat.append((off["cycles"] / on["cycles"], k, on))
+                if rat is None:
+                    cells_.append("---")
+                    continue
+                put(f"{key}{VKEY[ver]}{pt['key']}Geo", f2(gmean([r[0] for r in rat]), ".3f"))
+                cells_.append(f2(gmean([r[0] for r in rat]), ".3f"))
+                for r, k, on in rat:
+                    put(f"{key}{kk(k)}{VKEY[ver]}{pt['key']}", f2(r, ".3f"))
+            rows_g.append([ver] + cells_)
+        # gate: simInsts identical for the same binary and kernel at every hardware point
+        for ver in ("3.13", "3.14", "3.15"):
+            for eng in ("jit-off", "jit-on"):
+                for k in kerns:
+                    vals = [vc.get(pt["id"], ver, eng, k, "r0") for pt in pts]
+                    if any(v is None for v in vals):
+                        continue
+                    cells += 1
+                    fail += len({int(v["insts"]) for v in vals}) != 1
+        put(f"{key}GateCells", str(cells))
+        put(f"{key}GateFail", str(fail))
+        for k in kerns:
+            ex = []
+            for ver in ("3.13", "3.14", "3.15"):
+                on = vc.get(pts[0]["id"], ver, "jit-on", k, "r0")
+                e = None if on is None else (on["engine_report"] or {}).get("executors")
+                put(f"{key}{kk(k)}{VKEY[ver]}Exec", "---" if e is None else str(e))
+                ex.append("---" if e is None else str(e))
+            r15 = [macros.get(f"{key}{kk(k)}Fifteen{pt['key']}", "---") for pt in pts]
+            rows_k.append([tex_escape(k.replace("_", " "))] + ex + r15)
+        write(out, f"tab-{jv['id']}.tex", table("@{}lrrrrrrr@{}", ["Kernel", "executors 3.13", "3.14", "3.15"] + [tex_escape(pt["label"]) for pt in pts], rows_k,
+              note="Executor count of the JIT-on run (after the standard warm-up) and the 3.15 speedup of JIT on over JIT off at each hardware point."))
+        write(out, f"tab-{jv['id']}-geo.tex", table("@{}lrrrr@{}", ["Release"] + [tex_escape(pt["label"]) for pt in pts], rows_g,
+              note="Geomean over the kernels of cycles(JIT off) / cycles(JIT on) at each hardware point."))
+        put(f"{key}Runs", str(len(vc.planned)))
+        put(f"{key}Accepted", str(len(vc.rows)))
+        put(f"{key}Rejected", str(len(vc.rejected)))
+
     # ---------------- run accounting and failures
     put("BaseRuns", str(len(base.planned)))
     put("BaseAccepted", str(len(base.rows)))

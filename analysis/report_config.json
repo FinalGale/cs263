@@ -1014,5 +1014,59 @@
         ]
       }
     ]
-  }
+  },
+  "jit_validation": [
+    {
+      "key": "Val",
+      "id": "val",
+      "campaign": "v1-validation-kernels-v2",
+      "kernels": [
+        "chaos",
+        "float",
+        "hexiom",
+        "scimark",
+        "comprehensions",
+        "pidigits"
+      ],
+      "points": [
+        {
+          "id": "baseline",
+          "key": "A",
+          "label": "original baseline"
+        },
+        {
+          "id": "l1i-128k",
+          "key": "B",
+          "label": "L1I 128 KiB"
+        },
+        {
+          "id": "ittage",
+          "key": "C",
+          "label": "ITTAGE baseline"
+        },
+        {
+          "id": "b-l1i-128k",
+          "key": "D",
+          "label": "ITTAGE, L1I 128 KiB"
+        }
+      ]
+    },
+    {
+      "key": "Ina",
+      "id": "ina",
+      "campaign": "v1-inactive-check-v1",
+      "kernels": [
+        "generators",
+        "deepcopy",
+        "coroutines"
+      ],
+      "points": [
+        {
+          "id": "baseline",
+          "key": "A",
+          "label": "original baseline"
+        }
+      ]
+    }
+  ]
 }
