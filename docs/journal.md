@@ -432,3 +432,8 @@ The captain decided that the research agent chooses the next sweeps and that the
 ## 2026-11-29 09:55Z — Captain: importance order; researcher v1.26 additions G14–G20 (inbox 046, 047)
 
 - **Done:** replaced the two idle sequencers by the queue-driven `chainP.sh` and `queue.order` (D27), without touching the running G10 queue. Created and checked (`plan`, binaries, overrides) G15 `b4-ittage-l1i128-rest-v1` (22 runs), G19 `p9-fetchwidth-v1` (32) and G14 `x4-pgo-l1i-v1` (96). To do next: the `jit-fa128` build (G16), the `warm48` suite variant (G17), six validation kernels and their sizing (G18), and the lld builds (G20), in that order, while simulations run.
+
+## 2026-11-29 09:45Z — Researcher's importance order applied (report v1.28, inbox 048)
+
+- `queue.order` now follows the researcher's marks: important G13a, G13b, G13c, G14, G15, G16, G18, G17; side G11, G19, G12, G20. G10 (important, running) is not touched. G12 and G11 moved behind the PGO and other important work as asked. Prepared meanwhile: G16 ready (new `jit-fa128` build accepted: eval-loop start mod 4096 moves 2240 to 3072, stencil headers byte-identical, `l8-layout-jit-points-v1` with 160 runs), G17 ready (`suite-warm48.json`, separate expected outputs, 48 runs). Not yet: G18 (kernels) and G20 (lld builds).
+- **Setback found while preparing:** `make_expected.py --check` had silently failed in my chain scripts since the layout controls were added, because it looked up control directory names in the engine table instead of their engine names (`KeyError: 'jit-fa32'`); fixed (it now expands a control's `engine_names` and skips builds that are not installed) and re-run: all engines of 3.14 and 3.15 print the expected output.

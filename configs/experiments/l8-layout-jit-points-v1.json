@@ -1,0 +1,58 @@
+{
+  "name": "l8-layout-jit-points-v1",
+  "description": "G16 (research report 0.0): the placement band of the JIT at the points the report leads with: the three 3.15 jit layout rebuilds (jit-fa32, jit-fa64 and the new jit-fa128, configured with CFLAGS=-falign-functions=32/64/128), each with the JIT off and on, x 8 kernels at (a) baseline.json with L1I 128 KiB, (b) baseline-ittage and (c) baseline-ittage with L1I 128 KiB, plus the original baseline for jit-fa128 only: 160 runs. jit-fa128 was added because jit-fa64 moved the eval loop by whole pages; it is accepted only if its eval-loop start differs from the base build's modulo 4096 (it does: 2240 -> 3072) and the stencil header is byte-identical (it is). References: the standard jit-off and jit-on runs of baseline-v1, p1-indirect-v1 ind-ittage, p4-l1i-large-v1/p4-l1i-rest-v1/p4-l1i-jitoff-fill-v1 (128 KiB) and b1/b4 (ITTAGE with 128 KiB). Report each build's eval-loop start mod 64 and mod 4096 beside its results. Queued from research report v1.25/v1.26; D27.",
+  "hardware": "configs/hardware/baseline.json",
+  "suite": "benchmarks/pyperf/suite.json",
+  "baseline_campaign": "baseline-v1",
+  "versions": [
+    "3.15"
+  ],
+  "controls_only": true,
+  "controls": [
+    "jit-fa32",
+    "jit-fa64",
+    "jit-fa128"
+  ],
+  "points": [
+    {
+      "id": "l1i-128k",
+      "parameter": "L1I size",
+      "value": "128 KiB (baseline.json)",
+      "set": [
+        "caches.l1i.size=128KiB"
+      ]
+    },
+    {
+      "id": "ittage",
+      "parameter": "indirect predictor",
+      "value": "baseline-ittage",
+      "set": [],
+      "hardware": "configs/hardware/baseline-ittage.json"
+    },
+    {
+      "id": "b-l1i-128k",
+      "parameter": "L1I size",
+      "value": "128 KiB (baseline-ittage.json)",
+      "set": [
+        "caches.l1i.size=128KiB"
+      ],
+      "hardware": "configs/hardware/baseline-ittage.json"
+    },
+    {
+      "id": "baseline",
+      "parameter": "none",
+      "value": "baseline hardware (jit-fa128 only)",
+      "set": [],
+      "engines": [
+        "jit-fa128-off",
+        "jit-fa128-on"
+      ]
+    }
+  ],
+  "repeats": [
+    {
+      "id": "r0",
+      "pad": 0
+    }
+  ]
+}
