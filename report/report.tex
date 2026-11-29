@@ -1,8 +1,27 @@
 % CS 263: CPython execution engines on simulated hardware.
+% DRAFT of the final report, organised around the research question and the
+% four lead findings. The campaign-by-campaign record it was restructured from
+% is kept, unchanged in content, in appendix-campaigns.tex.
+%
 % Build with `make report-docker` (or `make report`) from the repository root.
-% Every number comes from build/report/generated/, written by
-% analysis/report_assets.py from the campaigns in analysis/report_config.json;
-% this file types no measured values.
+%
+% Where the numbers come from. This file types no measured values.
+%   1. Generated macros and tables in build/report/generated/, written by
+%      analysis/report_assets.py from the campaigns in
+%      analysis/report_config.json. These use the SPEEDUP convention
+%      (reference cycles / engine cycles, above 1 is faster), except the
+%      sensitivity macros (*Sens*), which are cycle ratios of one engine at
+%      two hardware points.
+%   2. Macros in numbers-research.tex (prefix \RR), each copied from one line
+%      of the research report v1.40 and checked by
+%      analysis/check_report_numbers.py. These use the CYCLE-RATIO convention
+%      (below 1 is faster), which is the convention of the main text.
+% Clock times and dates in the narrative sections are from docs/journal.md,
+% docs/decisions.md and the research report's journal; they are not
+% measurements.
+%
+% Notes for the author (search for "AUTHOR:") mark choices made in drafting
+% that are yours to change.
 \documentclass[11pt]{article}
 
 % Reproducible PDF: no build timestamp or random trailer ID.
@@ -26,6 +45,7 @@
 
 \providecommand{\GeneratedDir}{../build/report/generated}
 \input{\GeneratedDir/numbers.tex}
+\input{numbers-research.tex}
 
 \title{Why Are CPython's New Engines Faster?\\\large A gem5 Cross-Layer Characterization of the Specializing, Tail-Call, and JIT Engines in CPython 3.12--3.15}
 \author{CS 263 project}
@@ -35,25 +55,55 @@
 \maketitle
 \DraftNote
 
-\input{results-summary.tex}
+% AUTHOR: this summary restates the four lead findings of the research report
+% (v1.40). Edit freely; every number is a macro, so the wording can change
+% without retyping values.
+\section*{Summary}
+
+We ask how branch prediction and cache configuration change the relative performance of CPython's three execution engines when the compiler, the source revision, the workload and the rest of the simulated machine are held fixed.
+Every engine is built from one pinned source revision per release with one C compiler, run on the same eight Python kernels on one simulated out-of-order x86-64 core in gem5, and compared while one hardware structure at a time is changed.
+Ratios below are cycles of one configuration over cycles of another, so a value below 1 means the first is faster.
+
+\begin{enumerate}
+  \item \textbf{Whether the JIT pays off is decided by two hardware structures that pull in opposite directions and multiply: the instruction cache and the indirect branch predictor.}
+  Cycles of the 3.15 JIT over the same executable with the JIT off are \RRJitFifteenWS{} on the baseline core (a small indirect predictor, a 32~KiB L1 instruction cache), \RRJitFifteenWL{} with a 128~KiB instruction cache, \RRJitFifteenIS{} with the ITTAGE indirect predictor, and \RRJitFifteenIL{} with both.
+  A build made with profile-guided optimisation gives \RRJitPgoWS, \RRJitPgoWL, \RRJitPgoIS{} and \RRJitPgoIL, and eight kernels that played no part in forming the result give \RRJitValWS, \RRJitValWL, \RRJitValIS{} and \RRJitValIL{} (Section~\ref{sec:f-jit}).
+  \item \textbf{One shared dispatch jump costs \RRSharedCostNone\% with no indirect predictor and \RRSharedCostIttage\% with ITTAGE.}
+  A build whose bytecode dispatch goes through one indirect jump runs the same dispatches as the standard build and is that much slower. A build made by a different compiler and a build made by the project's own compiler agree (Section~\ref{sec:f-dispatch}).
+  \item \textbf{The tail-call interpreter is worth between nothing and about \RRTailWorthMax\% on this core, never more than its instruction saving} (Section~\ref{sec:f-tailcall}).
+  \item \textbf{Code placement alone moves a kernel's cycles by \RRPlaceMedian\%}, so a claim about two different builds needs a layout control (Section~\ref{sec:f-layout}).
+\end{enumerate}
+
+On the last day of simulation an edit to the benchmark harness changed the workload of several campaigns. It was found, the canonical workload was restored and put behind a hash check, and the affected campaigns were rerun as labelled second versions; nothing was deleted (Section~\ref{sec:drift}).
+Three planned side experiments were never run (Section~\ref{sec:notdone}).
 
 \section{Question and approach}
+\label{sec:approach}
 
 CPython now has three execution engines: the specializing adaptive interpreter (PEP 659, since 3.11), a tail-call interpreter (3.14+, clang only), and an experimental copy-and-patch JIT (3.13+).
 Published speedups for them come from real machines, where the engine, the compiler, and the hardware all change at once.
 We separate these factors in a simulator.
 Every engine is built from one pinned source revision per release with one C compiler (clang 21.1.8), the same Python workloads run on one simulated x86-64 core in gem5, and one microarchitectural feature at a time is changed while the software is held fixed.
 
+\paragraph{Research question.}
+How do branch prediction and cache configuration affect the relative performance of CPython's specializing interpreter, tail-call interpreter and experimental JIT, when compiler, source revision, workload and other simulated hardware settings are controlled?
+
 Three kinds of contrast are reported:
 \begin{itemize}
   \item \textbf{Within a release} (the main result): \emph{default} (computed-goto dispatch), \emph{tail-call}, and one JIT-capable binary run with the JIT \emph{off} and \emph{on}.
-  \item \textbf{Hardware sensitivity}: how each engine's cycles change when one predictor or cache parameter changes (Section~\ref{sec:sweeps}).
+  \item \textbf{Hardware sensitivity}: how each engine's cycles change when one predictor or cache parameter changes.
   \item \textbf{Across releases} (context only): 3.12.16, 3.13.18, 3.14.10, and 3.15.2 differ in far more than their engines, so cross-version differences are not attributed to engine design.
 \end{itemize}
-A labelled \emph{control} build tests the compiler interaction directly. It is 3.15.2 default built with clang 19.1.7, whose tail-duplication limit merges computed-goto dispatch into a single indirect jump. That compiler effect inflated the first reported tail-call gains.
 
-\section{Setup}
+The study did not go in a straight line.
+It began as a set of one-parameter sweeps from one baseline core, and three things changed its shape along the way: the two largest hardware effects on the JIT turned out to oppose each other, which one-change-at-a-time sweeps cannot show; small differences between two builds turned out to be mostly code placement; and one stable-looking advantage turned out to be an artifact of a simulator table.
+Sections~\ref{sec:f-jit} to~\ref{sec:f-layout} give the four findings that survived, Section~\ref{sec:other} what did not separate the engines, Section~\ref{sec:drift} the workload-drift episode, and Section~\ref{sec:story} the steps and setbacks in order.
+The campaign-by-campaign record is Appendices~\ref{sec:baseline} to~\ref{sec:validation}.
+
+\section{Setup and methodology}
 \label{sec:setup}
+
+\subsection{Simulated machine}
 
 \begin{table}[H]
 \centering\small
@@ -61,11 +111,38 @@ A labelled \emph{control} build tests the compiler interaction directly. It is 3
 \caption{Simulated machine (baseline). All parameters are written out in \texttt{configs/hardware/baseline.json}.}
 \end{table}
 
+The baseline core is gem5's default out-of-order configuration, not a model of a real processor.
+Three of its defaults turned out to matter for the engine comparison: a small indirect branch predictor, a direct-mapped branch target buffer, and a 1024-entry store-set table. It also has no instruction prefetcher.
+Each is varied below.
+
+\subsection{Builds}
+
 \begin{table}[H]
 \centering\footnotesize
 \input{\GeneratedDir/tab-builds.tex}
-\caption{Builds: static x86-64, \texttt{-O3}, no PGO or LTO, frame pointers as each release defaults (on in 3.15 only).}
+\caption{Standard builds and the clang-19 control: static x86-64, \texttt{-O3}, no PGO or LTO, frame pointers as each release defaults (on in 3.15 only). The 3.11 build exists but was never measured (Section~\ref{sec:notdone}).}
 \label{tab:builds}
+\end{table}
+
+One JIT-capable binary per release is run with the JIT off (\texttt{PYTHON\_JIT=0}) and on; \emph{JIT off} is therefore the JIT's own control, the same executable with only the run-time switch changed.
+JIT stencils are compiled by the LLVM major each release requires.
+
+Beyond the standard builds, labelled \emph{control builds} each change one thing. They are never substituted for a standard build.
+\begin{table}[H]
+\centering\small
+\begin{tabular}{@{}lll@{}}
+\toprule
+Control build & Single change from the standard build & Used in \\
+\midrule
+\texttt{default-clang19} (3.15) & C compiler clang 19.1.7 (merges dispatch) & Section~\ref{sec:f-dispatch} \\
+\texttt{default-switch} (3.15) & \texttt{--without-computed-gotos} & Section~\ref{sec:f-dispatch} \\
+\texttt{*-fa32}, \texttt{*-fa64}, \texttt{jit-fa128} (3.15, 3.14) & \texttt{CFLAGS=-falign-functions=}$N$ & Sections~\ref{sec:f-tailcall}, \ref{sec:f-layout}, \ref{sec:f-jit} \\
+\texttt{*-pgo} (3.15, 3.14) & \texttt{--enable-optimizations} (PGO, no LTO) & Sections~\ref{sec:f-jit}, \ref{sec:f-tailcall} \\
+\texttt{*-nofp} (3.15) & \texttt{--without-frame-pointers} & Section~\ref{sec:f-tailcall} \\
+\bottomrule
+\end{tabular}
+\caption{Control builds. Each is recorded in \texttt{configs/cpython/build.json} and in \texttt{docs/decisions.md} (decisions D9, D18, D20, D23, D24, D25).}
+\label{tab:controls}
 \end{table}
 
 \paragraph{Dispatch structure (check C0).} Before simulating anything, we counted indirect-jump dispatch sites in each binary (Table~\ref{tab:builds}).
@@ -73,11 +150,16 @@ clang 21.1.8 replicates computed-goto dispatch: there are \CzDefaultFifteen{} si
 The clang-19 control has \CzDefaultClangNineteenFifteen{} site, so it is genuinely merged.
 So with the project's compiler, \emph{default} and \emph{tail-call} differ in how handlers are compiled, not in how many places dispatch from.
 
-\paragraph{Workloads and measured region.} Eight kernels from pyperformance 1.14.0 (nbody, spectral\_norm, fannkuch, nqueens, richards, deltablue, raytrace, go) run in a harness:
+\subsection{Workloads and measured region}
+
+Eight kernels from pyperformance 1.14.0 (nbody, spectral\_norm, fannkuch, nqueens, richards, deltablue, raytrace, go) run in a harness:
 \Warmup{} warm-up iterations, then \Detail{} detailed warm-up iteration, then \Measure{} measured iterations, each about 10M guest instructions in 3.15 default.
 A built-in module, linked identically into every build, issues gem5 m5 ops.
 Startup and warm-up run on gem5's atomic CPU, which keeps the caches warm. The \texttt{workbegin} op switches to the O3 core, and the measured region lies between \texttt{resetstats} and \texttt{dumpstats}.
 Measured regions are \RoiMinstMin--\RoiMinstMax{}M instructions in 3.15 default.
+Every interpreter runs from one fixed guest path, because the path string alone changes the retired-instruction count.
+
+\subsection{Acceptance checks}
 
 Every run must pass all of the following before it enters analysis:
 \begin{itemize}
@@ -88,739 +170,569 @@ Every run must pass all of the following before it enters analysis:
   \item the guest reports the requested engine mode.
 \end{itemize}
 JIT evidence is the number of tier-2 executors installed in the benchmark's code after the run. It is zero for every non-JIT run.
+A JIT-enabled executable does not prove that JIT code ran in the measured region, and the executor count taken at the end of a run does not either: Section~\ref{sec:f-jit} reports a kernel with no executors on which the JIT still removes a large share of dispatches. The share of bytecode dispatches removed is the better activity measure.
 
-\paragraph{Uncertainty.} gem5 is deterministic, so identical repeats are identical.
-Each baseline run is instead repeated with three guest-environment sizes (padding \LayoutPads{} bytes), which shifts the initial stack layout.
+Two further checks were added after the episode of Section~\ref{sec:drift}:
+\begin{itemize}
+  \item the queue refuses to start unless the harness and the eight kernel files have their recorded SHA-256 (\texttt{configs/canonical-workload.json});
+  \item for one binary and kernel, the retired-instruction count of the measured region must be identical at every hardware point and equal to its canonical value. The count depends on the binary and the workload and not on the simulated hardware, so it is an exact fingerprint of the workload.
+\end{itemize}
+Rejected runs are kept and counted (Appendix~\ref{sec:accounting}); none is treated as a zero or dropped silently.
+
+\subsection{Comparisons and conventions}
+\label{sec:conventions}
+
+% AUTHOR: the main text uses cycle ratios (the research report's convention,
+% and the convention of the lead findings); the generated tables and figures
+% use speedups (the report generator's convention). Each is the reciprocal of
+% the other per kernel. No reciprocal was computed for this draft: each value
+% is taken from the source that prints it in that convention. If you prefer one
+% convention throughout, the generator would need a cycle-ratio output.
+\begin{itemize}
+  \item A \textbf{contrast} between two engines is the geometric mean, over kernels, of the per-kernel ratio of their cycles at the same hardware point. In the text it is a \emph{cycle ratio}: cycles of the first over cycles of the second, below 1 when the first is faster.
+  \item The generated tables and figures print the reciprocal, a \textbf{speedup} (above 1 is faster), and say so in their captions. The two conventions were cross-checked campaign by campaign.
+  \item A \textbf{sensitivity} is one engine's cycles at a changed hardware setting over its cycles at the baseline setting (a cycle ratio in both the text and the tables).
+  \item A \textbf{point} is one hundredth of such a ratio. A point of a cycle ratio near 0.78 is not a point of its reciprocal near 1.28, so every band is quoted with its convention.
+  \item A \textbf{within-executable} comparison (JIT on against JIT off, or one build at two hardware points) holds the code layout of the interpreter fixed. A \textbf{cross-build} comparison (tail-call against default, default against JIT off) does not, and is read against the placement band of Section~\ref{sec:f-layout}.
+\end{itemize}
+
+\subsection{Hardware points}
+
+Single-parameter campaigns change one field of the baseline and rerun the engine matrix: the indirect predictor and its capacity, the conditional predictor, the BTB, L1I size, associativity and prefetcher, L1D size, L2 size, the load queue and the store-set predictor.
+Early campaigns were screening sweeps on four kernels and three engines per release; later \emph{fill} campaigns added the missing kernels and the JIT-off control.
+
+Because the JIT's two largest effects oppose each other, the project owner approved exactly one second named baseline, \texttt{baseline-ittage}: the baseline with gem5's ITTAGE as its indirect predictor (decision D18). A run from the new specification reproduced the cycle and instruction counts of the existing ITTAGE sweep point exactly.
+The findings are stated at the resulting four \emph{corners}: the small or the ITTAGE indirect predictor, each with a 32~KiB or a 128~KiB L1I.
+
+\subsection{Uncertainty}
+
+gem5 is deterministic, so identical repeats are identical.
+Each baseline run is repeated with three guest-environment sizes (padding \LayoutPads{} bytes), which shifts the initial stack layout.
 Across \LayoutRuns{} configurations, the cycle spread over the three layouts has median \LayoutSpreadMedianPct\% and maximum \LayoutSpreadMaxPct\% (\LayoutSpreadMaxWhat).
 Ranges in Table~\ref{tab:speedup} are over these layouts.
 
-\section{Baseline: where the speed comes from}
-\label{sec:baseline}
+Stack padding moves the stack and not the code, and it understates how far two builds of one design can differ.
+The uncertainty of a cross-build comparison is therefore measured with \emph{layout-control builds}: rebuilds with \texttt{-falign-functions=32}, 64 or 128, which move function starts and change nothing inside a function.
+A rebuild is accepted as a layout control only if its build manifest differs by that flag alone, its static dispatch structure and eval-loop size are identical, every output matches, and its dispatch count in the measured region equals the unperturbed build's to within 10.
+Comparisons between two engines use \emph{matched pairs}, both built with the same alignment.
+Section~\ref{sec:f-layout} gives the result.
+
+\subsection{How the work was run}
+
+% AUTHOR: the roles below are stated neutrally. The simulations and the
+% analysis were carried out by two automated agents that you supervised
+% through an orchestrator; "the project owner" is you. Cut or reword this
+% subsection as the course expects.
+The simulations and the analysis were carried out by two automated agents working in parallel and supervised by the project owner: one built the engines, ran the campaigns and maintained the report generator; the other read the raw output independently, decided which campaign to run next, and kept a research report.
+Three practices from that arrangement shaped the results.
+\begin{itemize}
+  \item \textbf{Two readings of every campaign.} The analysis recomputed each campaign's figures from the raw gem5 statistics and compared them with the report generator's; the two agree to the printed digits where they overlap.
+  \item \textbf{Registered predictions.} From the first complete baseline on, each new campaign was queued with a prediction, a falsifying threshold and, later, an aggregation rule. Of the predictions tested against a stated expectation, \RRHypConfirmed{} were confirmed outright, \RRHypHalfWrong{} were half wrong, \RRHypRefuted{} were refuted or narrowed, and \RRHypUntested{} were never tested.
+  \item \textbf{A decision log and a journal.} Every choice that changes the experiment is in \texttt{docs/decisions.md} (cited as D$n$), and every attempt, including dead ends, in \texttt{docs/journal.md}. Exceptions to the measurement rules (a second compiler, PGO, a different linker) were run only as labelled controls.
+\end{itemize}
+In total \RRTotalRuns{} runs were accepted in \RRTotalCampaigns{} campaigns, counting drifted and superseded runs.
+
+\section{Baseline: the starting point}
+\label{sec:base-main}
 
 \begin{figure}[H]
 \centering
 \includegraphics[width=\textwidth]{\GeneratedDir/fig-baseline.pdf}
-\caption{Geomean speedup over the same release's default engine (eight benchmarks, O3 baseline). Bars: range over the three stack layouts.}
+\caption{Geomean speedup over the same release's default engine (eight benchmarks, O3 baseline; above 1 is faster). Bars: range over the three stack layouts.}
 \label{fig:baseline}
 \end{figure}
 
 \begin{table}[H]
 \centering\scriptsize
 \input{\GeneratedDir/tab-baseline-speedup.tex}
-\caption{Per-benchmark speedup over the same release's default engine.}
+\caption{Per-benchmark speedup over the same release's default engine (above 1 is faster).}
 \label{tab:speedup}
 \end{table}
 
+On the baseline core the 3.15 JIT is the only engine clearly faster than its release's default (speedup \BaseGeoJitOnFifteen), and very unevenly so: \BaseSpJitOnFifteenNbody{} on \texttt{nbody} but \BaseSpJitOnFifteenRaytrace{} on \texttt{raytrace}.
+The 3.13 and 3.14 JITs are slower than their defaults (speedups \BaseGeoJitOnThirteen{} and \BaseGeoJitOnFourteen), and the tail-call builds are within a few percent of theirs (\BaseGeoTailCallFourteen{} in 3.14, \BaseGeoTailCallFifteen{} in 3.15).
+
+The counters already show the tension that the rest of the report resolves.
+In every release the JIT retires fewer instructions than the default and mispredicts fewer indirect branches, yet it has a lower IPC and a much higher instruction-cache miss rate (3.15: IPC \MeanIpcJitOnFifteen{} against \MeanIpcDefaultFifteen; L1I misses per 1000 instructions \MeanIcacheMpkiJitOnFifteen{} against \MeanIcacheMpkiDefaultFifteen).
+Instruction count does not predict speed.
+
+Two cautions from the baseline carry through the report.
+The 3.14 JIT installed no executor in the measured region of \texttt{richards}, so that cell is not a JIT measurement, and it installed few elsewhere.
+And the two non-JIT builds of one interpreter design, default and JIT off, differ by several percent on single kernels, as much as the tail-call build differs from default; this was the first sign that placement mattered (Section~\ref{sec:f-layout}).
+Appendix~\ref{sec:baseline} has the counter table and the baseline analysis as first written.
+
+\section{Finding 1: the JIT's payoff is set by the instruction cache and the indirect predictor}
+\label{sec:f-jit}
+
 \begin{table}[H]
-\centering\scriptsize
-\input{\GeneratedDir/tab-baseline-counters.tex}
-\caption{Counters on the O3 baseline (measured region).}
-\label{tab:counters}
+\centering\small
+\begin{tabular}{@{}lrrrr@{}}
+\toprule
+Cycles of JIT on / JIT off (below 1: JIT faster) & \multicolumn{2}{c}{Small indirect predictor} & \multicolumn{2}{c}{ITTAGE} \\
+\cmidrule(lr){2-3}\cmidrule(lr){4-5}
+ & L1I 32 KiB & 128 KiB & 32 KiB & 128 KiB \\
+\midrule
+3.13 & \RRJitThirteenWS & \RRJitThirteenWL & \RRJitThirteenIS & \RRJitThirteenIL \\
+3.14 & \RRJitFourteenWS & \RRJitFourteenWL & \RRJitFourteenIS & \RRJitFourteenIL \\
+3.15 & \RRJitFifteenWS & \RRJitFifteenWL & \RRJitFifteenIS & \RRJitFifteenIL \\
+3.15 built with PGO (control) & \RRJitPgoWS & \RRJitPgoWL & \RRJitPgoIS & \RRJitPgoIL \\
+\midrule
+3.15 on eight other kernels (validation set) & \RRJitValWS & \RRJitValWL & \RRJitValIS & \RRJitValIL \\
+\bottomrule
+\end{tabular}
+\caption{The JIT against its own control at the four hardware corners: eight-kernel geomean of cycles(JIT on) / cycles(JIT off) on the same executable. The first column is the original baseline. The first four rows are the eight kernels the findings were formed on; the last row is an out-of-sample check on eight kernels chosen in advance.}
+\label{tab:corners}
 \end{table}
 
-\input{results-baseline.tex}
+Table~\ref{tab:corners} is the main result.
+Read along a row, it shows two effects of opposite sign.
 
-\section{Hardware sensitivity}
-\label{sec:sweeps}
-
-Each sweep changes one parameter of the baseline and reruns the engine matrix.
-Sensitivity is the geomean, over benchmarks, of an engine's cycles at a setting divided by its cycles at the baseline setting.
-
-\subsection{Indirect branch predictor (P1)}
-
-The predictor is set to none (BTB targets only), the baseline SimpleIndirect 256$\times$2, a 4$\times$ larger SimpleIndirect (1024$\times$4), or the 64 KB ITTAGE.
-This tests the folklore that interpreters live or die by indirect-branch prediction (Ertl and Gregg, 2003) against Rohou et al.'s finding (CGO 2015) that modern predictors make it ``no longer critical''.
-The merged-dispatch control takes part only in this sweep.
+\paragraph{A better indirect predictor helps the interpreter more than the JIT.}
+Bytecode dispatch is an indirect jump, and the baseline's small predictor mispredicts it often: 3.15 default takes \POneIndMpkiDefaultFifteenBase{} indirect mispredictions per 1000 instructions on the baseline and \POneIndMpkiDefaultFifteenIttage{} with ITTAGE.
+Removing the predictor altogether multiplies the interpreters' cycles by \POneSensDefaultFifteenNone{} (3.15 default) and \POneSensJitOffFifteenNone{} (3.15 JIT off) but the JIT's by only \POneSensJitOnFifteenNone; ITTAGE takes the interpreters to \POneSensDefaultFifteenIttage{} and \POneSensJitOffFifteenIttage{} of their baseline cycles and the JIT to \POneSensJitOnFifteenIttage{} (Figure~\ref{fig:p1}).
+The JIT has already removed \RRDispatchRemoved\% of the dispatches, so it has less to gain.
+Going from the small predictor to ITTAGE therefore costs each JIT generation \RRIndCostPoints{} points against its own interpreter.
 
 \begin{figure}[H]
 \centering
 \includegraphics[width=\textwidth]{\GeneratedDir/fig-p1.pdf}
-\caption{P1, CPython 3.15.2. Left: each engine's cycles relative to its own baseline. Right: speedup over 3.15 default at each setting.}
+\caption{Indirect-predictor sweep (P1), CPython 3.15.2. Left: each engine's cycles relative to its own baseline. Right: speedup over 3.15 default at each setting (above 1 is faster).}
+\label{fig:p1}
 \end{figure}
 
-\begin{table}[H]
-\centering\scriptsize
-\input{\GeneratedDir/tab-p1-sens.tex}
-\caption{P1 sensitivity, all releases.}
-\end{table}
-
-\begin{table}[H]
-\centering\scriptsize
-\input{\GeneratedDir/tab-p1-speedup.tex}
-\caption{P1: speedup over the same release's default at each setting.}
-\end{table}
-
-\input{results-p1.tex}
-
-\subsection{Conditional branch predictor (P2)}
-
-The conditional predictor is changed from the baseline TournamentBP to BiModeBP, LTAGE or TAGE-SC-L (64 KB), with gem5's default sizes for each; the indirect predictor, BTB and RAS are unchanged.
-This tests whether engine differences, especially the JIT's, depend on conditional-branch prediction quality.
-Conditional MPKI is the mean, over the eight kernels, of mispredicted conditional direct branches per 1000 retired instructions.
-
-\begin{figure}[H]
-\centering
-\includegraphics[width=\textwidth]{\GeneratedDir/fig-p2.pdf}
-\caption{P2, CPython 3.15.2. Left: each engine's cycles relative to its own baseline. Right: speedup over 3.15 default at each predictor.}
-\end{figure}
-
-\begin{table}[H]
-\centering\scriptsize
-\input{\GeneratedDir/tab-p2-sens.tex}
-\caption{P2 sensitivity, all releases.}
-\end{table}
-
-\begin{table}[H]
-\centering\scriptsize
-\input{\GeneratedDir/tab-p2-speedup.tex}
-\caption{P2: speedup over the same release's default at each predictor.}
-\end{table}
-
-\input{results-p2.tex}
-
-\subsection{Branch target buffer (P3)}
-
-The BTB (SimpleBTB, baseline 4096 entries, direct-mapped) is varied in entries at one way, and in associativity at the baseline size.
-This is a screening sweep over four kernels (richards, nbody, fannkuch, raytrace) and the default, tail-call and JIT-on engines.
-BTB-miss MPKI is the mean, over those kernels, of mispredicted direct conditional, direct unconditional and direct-call branches whose BTB lookup missed, per 1000 retired instructions. (gem5's \texttt{mispredictDueToBTBMiss} total also counts every indirect misprediction, because indirect jumps are not installed in the BTB when an indirect predictor exists, so we use only the direct components.)
-
-\begin{figure}[H]
-\centering
-\includegraphics[width=\textwidth]{\GeneratedDir/fig-p3.pdf}
-\caption{P3, CPython 3.15.2. Left: each engine's cycles relative to its own baseline. Right: speedup over 3.15 default at each BTB setting.}
-\end{figure}
-
-\begin{table}[H]
-\centering\scriptsize
-\input{\GeneratedDir/tab-p3-sens.tex}
-\caption{P3 sensitivity, all releases (BTB entries $\times$ ways).}
-\end{table}
-
-\begin{table}[H]
-\centering\scriptsize
-\input{\GeneratedDir/tab-p3-speedup.tex}
-\caption{P3: speedup over the same release's default at each BTB setting.}
-\end{table}
-
-\input{results-p3.tex}
-
-\subsection{L1 instruction-cache size (P4)}
-
-The L1 instruction cache (baseline 32~KiB, 8-way) is varied in size at fixed associativity.
-Like P3, this is a screening sweep over four kernels and three engines per release.
-L1I MPKI is the mean, over those kernels, of L1I misses per 1000 retired instructions.
-
-\begin{figure}[H]
-\centering
-\includegraphics[width=\textwidth]{\GeneratedDir/fig-p4.pdf}
-\caption{P4, CPython 3.15.2. Left: each engine's cycles relative to its own baseline. Right: speedup over 3.15 default at each L1I size.}
-\end{figure}
-
-\begin{table}[H]
-\centering\scriptsize
-\input{\GeneratedDir/tab-p4-sens.tex}
-\caption{P4 sensitivity, all releases (L1I size).}
-\end{table}
-
-\begin{table}[H]
-\centering\scriptsize
-\input{\GeneratedDir/tab-p4-speedup.tex}
-\caption{P4: speedup over the same release's default at each L1I size.}
-\end{table}
-
-\input{results-p4.tex}
-
-\subsection{Indirect predictor capacity (P5)}
-
-The SimpleIndirect predictor is varied in capacity (sets $\times$ ways) with the algorithm fixed: 64$\times$2, the baseline 256$\times$2, and 4096$\times$4.
-Like P3 and P4, this is a four-kernel screening sweep over the default, tail-call and JIT-on engines.
-
-\begin{figure}[H]
-\centering
-\includegraphics[width=\textwidth]{\GeneratedDir/fig-p5.pdf}
-\caption{P5, CPython 3.15.2. Left: each engine's cycles relative to its own baseline. Right: speedup over 3.15 default at each capacity.}
-\end{figure}
-
-\begin{table}[H]
-\centering\scriptsize
-\input{\GeneratedDir/tab-p5-sens.tex}
-\caption{P5 sensitivity, all releases (SimpleIndirect sets $\times$ ways).}
-\end{table}
-
-\begin{table}[H]
-\centering\scriptsize
-\input{\GeneratedDir/tab-p5-speedup.tex}
-\caption{P5: speedup over the same release's default at each capacity.}
-\end{table}
-
-\input{results-p5.tex}
-
-\subsection{L1 instruction prefetcher (F1)}
-
-The L1 instruction cache gets gem5's \texttt{TaggedPrefetcher} at its default parameters; the baseline has no prefetcher.
-This sweep covers all eight kernels and the default, tail-call and JIT-on engines of every release.
-
-\begin{figure}[H]
-\centering
-\includegraphics[width=\textwidth]{\GeneratedDir/fig-p7.pdf}
-\caption{L1I prefetcher, CPython 3.15.2. Left: each engine's cycles relative to its own baseline. Right: speedup over 3.15 default.}
-\end{figure}
-
-\begin{table}[H]
-\centering\scriptsize
-\input{\GeneratedDir/tab-p7-sens.tex}
-\caption{L1I prefetcher sensitivity, all releases.}
-\end{table}
-
-\begin{table}[H]
-\centering\scriptsize
-\input{\GeneratedDir/tab-p7-speedup.tex}
-\caption{L1I prefetcher: speedup over the same release's default.}
-\end{table}
-
-\input{results-p7.tex}
-
-\subsection{Large L1 instruction cache (F2)}
-
-L1I of 128 and 512~KiB (associativity 8) against the baseline 32~KiB; 512~KiB is a capacity-unlimited reference, not a realistic design point. Six kernels (richards, nbody, fannkuch, raytrace, nqueens, deltablue) and the default, tail-call and JIT-on engines.
+\paragraph{A larger instruction cache helps the JIT more than the interpreter.}
+JIT code does not fit in 32~KiB.
+On the six kernels of the large-cache sweep, 3.15 JIT on misses the 32~KiB L1I \PTwoLargeIcacheMpkiJitOnFifteenBase{} times per 1000 instructions against \PTwoLargeIcacheMpkiDefaultFifteenBase{} for default; at 128~KiB both are near zero (\PTwoLargeIcacheMpkiJitOnFifteenBig{} and \PTwoLargeIcacheMpkiDefaultFifteenBig).
+Quadrupling the cache takes the JIT to \PTwoLargeSensJitOnFifteenBig{} of its baseline cycles and default to \PTwoLargeSensDefaultFifteenBig{} (Figure~\ref{fig:f2}), which gives each JIT generation back \RRIcacheGainPoints{} points.
+The shortfall is capacity, not conflicts: 64 ways at 32~KiB take the 3.15 JIT only to \PAssocSensJitOnFifteenSixtyfour{} of its cycles (four kernels).
+A next-line instruction prefetcher recovers part of it, lowering the 3.15 JIT's cycles to \PSevenSensJitOnFifteenTagged{} and default's to \PSevenSensDefaultFifteenTagged.
+Table~\ref{tab:f8} shows the JIT against its own control at five cache sizes: with a cache that is small for the JIT's code the JIT is slower than the same interpreter in every release.
 
 \begin{figure}[H]
 \centering
 \includegraphics[width=\textwidth]{\GeneratedDir/fig-f2.pdf}
-\caption{F2, CPython 3.15.2. Left: cycles relative to each engine's own 32~KiB baseline. Right: speedup over 3.15 default.}
+\caption{Large L1 instruction cache (F2), CPython 3.15.2, six kernels. Left: cycles relative to each engine's own 32~KiB baseline. Right: speedup over 3.15 default (above 1 is faster).}
+\label{fig:f2}
 \end{figure}
 
 \begin{table}[H]
 \centering\scriptsize
-\input{\GeneratedDir/tab-f2-sens.tex}
-\caption{Large L1 instruction cache (F2): sensitivity, all releases.}
+\input{\GeneratedDir/tab-f8.tex}
+\caption{The JIT, the default and the JIT-off control across L1I sizes on the original baseline (F8; six kernels). The ``on over off'' and ``default over JIT off'' rows are speedups (above 1 is faster).}
+\label{tab:f8}
 \end{table}
 
-\begin{table}[H]
-\centering\scriptsize
-\input{\GeneratedDir/tab-f2-speedup.tex}
-\caption{Large L1 instruction cache (F2): speedup over the same release's default.}
-\end{table}
+\paragraph{The two effects multiply.}
+The corner with both changes is predicted by the product of the two single-factor effects to within about \RRProductWithin{} points in all three releases and for the PGO build; for 3.15 the product gives \RRProductFifteen{} and the measurement is \RRJitFifteenIL.
+This is what licenses combining the one-parameter sweeps, and it is why they could not show the result on their own: from a baseline with a weak predictor \emph{and} a small cache, each sweep tells a true but partial story.
+Only the 3.15 JIT, which saves \RRInstSavingFifteen\% of instructions against about \RRInstSavingOlder\% for 3.13 and 3.14, ends ahead on a core that has both a strong predictor and enough instruction cache.
+With a strong predictor and the baseline cache it is level with its control.
 
-\input{results-f2.tex}
+Ranked by how far each structure moves the 3.15 JIT against its own control over the range swept, the instruction-cache size moves it \RRRankIcache{} points and the indirect predictor \RRRankIndirect; the BTB moves it \RRRankBtb{} and the conditional predictor \RRRankCond, and the data cache, load queue and store sets under a point each.
 
-\subsection{L1I size on nqueens and deltablue (F3)}
+\subsection{Is it placement?}
 
-The P4 sizes (8, 16, 64~KiB) on the two kernels the P4 screening sweep left out, for the default, tail-call and JIT-on engines.
-
-\begin{figure}[H]
-\centering
-\includegraphics[width=\textwidth]{\GeneratedDir/fig-f3.pdf}
-\caption{F3, CPython 3.15.2. Left: cycles relative to each engine's own 32~KiB baseline. Right: speedup over 3.15 default.}
-\end{figure}
-
-\begin{table}[H]
-\centering\scriptsize
-\input{\GeneratedDir/tab-f3-sens.tex}
-\caption{L1I size on nqueens and deltablue (F3): sensitivity, all releases.}
-\end{table}
-
-\begin{table}[H]
-\centering\scriptsize
-\input{\GeneratedDir/tab-f3-speedup.tex}
-\caption{L1I size on nqueens and deltablue (F3): speedup over the same release's default.}
-\end{table}
-
-\input{results-f3.tex}
-
-\subsection{L2 size across releases (F4)}
-
-L2 of 256~KiB and 4~MiB against the baseline 1~MiB, for the default builds of all four releases on \texttt{deltablue} and \texttt{go}. This tests whether part of the 3.12 to 3.13 gain on these kernels is a memory-footprint effect.
-
-\begin{figure}[H]
-\centering
-\includegraphics[width=\textwidth]{\GeneratedDir/fig-f4.pdf}
-\caption{F4, default builds of 3.15 shown. Cycles relative to the same build at 1~MiB.}
-\end{figure}
-
-\begin{table}[H]
-\centering\scriptsize
-\input{\GeneratedDir/tab-f4-sens.tex}
-\caption{L2 size across releases (F4): sensitivity, all releases.}
-\end{table}
-
-\input{results-f4.tex}
-
-\subsection{A second reference baseline with ITTAGE (G1, G2)}
-
-The single-change sweeps above all start from a core whose indirect predictor leaves 12--14\% of interpreter cycles as dispatch mispredictions (P1).
-To ask whether the JIT wins on a core that has \emph{both} a strong indirect predictor and an adequate instruction cache, the captain approved exactly one second named baseline, \texttt{baseline-ittage}: the baseline with gem5's ITTAGE as its indirect predictor, identical to P1's ITTAGE point (D18).
-Its reference runs are those of \texttt{p1-indirect-v1}; one run from the new hardware specification reproduced their cycle and instruction counts exactly.
-The campaigns below change one field from that baseline, for 3.15 and all four engines on six kernels.
-
-\subsection{L1I size and prefetcher from the ITTAGE baseline (G1)}
-
-L1I 128~KiB, 512~KiB (capacity-unlimited reference) and the Tagged prefetcher.
-
-\begin{figure}[H]
-\centering
-\includegraphics[width=\textwidth]{\GeneratedDir/fig-g1.pdf}
-\caption{G1, CPython 3.15.2. Left: cycles relative to each engine's ITTAGE baseline. Right: speedup over 3.15 default.}
-\end{figure}
-
-\begin{table}[H]
-\centering\scriptsize
-\input{\GeneratedDir/tab-g1-sens.tex}
-\caption{L1I size and prefetcher from the ITTAGE baseline (G1): sensitivity (3.15, all four engines).}
-\end{table}
-
-\begin{table}[H]
-\centering\scriptsize
-\input{\GeneratedDir/tab-g1-speedup.tex}
-\caption{L1I size and prefetcher from the ITTAGE baseline (G1): speedup over 3.15 default.}
-\end{table}
-
-\input{results-g1.tex}
-
-\subsection{64~KiB L1I and 4-way BTB from the ITTAGE baseline (G2)}
-
-L1I 64~KiB and BTB associativity 4 at 4096 entries.
-
-\begin{figure}[H]
-\centering
-\includegraphics[width=\textwidth]{\GeneratedDir/fig-g2.pdf}
-\caption{G2, CPython 3.15.2. Left: cycles relative to each engine's ITTAGE baseline. Right: speedup over 3.15 default.}
-\end{figure}
-
-\begin{table}[H]
-\centering\scriptsize
-\input{\GeneratedDir/tab-g2-sens.tex}
-\caption{64~KiB L1I and 4-way BTB from the ITTAGE baseline (G2): sensitivity (3.15, all four engines).}
-\end{table}
-
-\begin{table}[H]
-\centering\scriptsize
-\input{\GeneratedDir/tab-g2-speedup.tex}
-\caption{64~KiB L1I and 4-way BTB from the ITTAGE baseline (G2): speedup over 3.15 default.}
-\end{table}
-
-\input{results-g2.tex}
-
-\section{Uncertainty from code layout}
-\label{sec:layout}
-
-The stack-padding repeats of the baseline change the layout of the initial stack and not the code, so they understate how far two builds of the same design can differ.
-To measure that, the captain approved a layout control (D18): four extra 3.15 builds, default and tail-call each configured with \texttt{CFLAGS=-falign-functions=32} and \texttt{=64}, which aligns every function start to that many bytes (the clang default is 16) and changes nothing inside a function.
-Each is run at the baseline hardware on all eight kernels.
-
-\begin{table}[H]
-\centering\scriptsize
-\input{\GeneratedDir/tab-layout-control.tex}
-\caption{Layout spread of cycles for default and tail-call (three layouts each) and the tail-call speedup over default for the three matched same-alignment pairs.}
-\label{tab:layout}
-\end{table}
-
-\input{results-g3.tex}
-
-\subsection{The layout band at other hardware points (G4, G5)}
-
-The four layout rebuilds were run at the baseline with a 128~KiB L1I (G4) and at the ITTAGE reference baseline (G5), on all eight kernels.
-The columns are those of Table~\ref{tab:layout}.
-
-\begin{table}[H]
-\centering\scriptsize
-\input{\GeneratedDir/tab-g4.tex}
-\caption{G4: layout spread and matched-pair tail-call speedup with a 128~KiB L1I.}
-\end{table}
-
-\begin{table}[H]
-\centering\scriptsize
-\input{\GeneratedDir/tab-g5.tex}
-\caption{G5: layout spread and matched-pair tail-call speedup at the ITTAGE baseline.}
-\end{table}
-
-\input{results-g45.tex}
-
-\begin{table}[H]
-\centering\scriptsize
-\input{\GeneratedDir/tab-g7a.tex}
-\caption{G7a: layout spread and matched-pair tail-call speedup with a 4096-entry store-set table.}
-\end{table}
-
-\input{results-g7.tex}
-
-\subsection{Layout rebuilds of the JIT build (G6)}
-
-The two layout rebuilds of the 3.15 JIT-capable build, each run with the JIT off and on at the baseline hardware on all eight kernels.
-
-\begin{table}[H]
-\centering\scriptsize
-\input{\GeneratedDir/tab-layout-jit.tex}
-\caption{G6: layout spread of the JIT-off and JIT-on runs and the JIT-on speedup over JIT off in each layout.}
-\label{tab:layoutjit}
-\end{table}
-
-\input{results-g6.tex}
-
-\subsection{The placement band of the JIT at the headline points (G16)}
+The JIT contrast is a within-executable comparison, but the interpreter the JIT sits in is still one placement of that code.
+Three layout rebuilds of the 3.15 JIT build were therefore run with the JIT off and on at all four corners.
+Across the four placements the cycle ratio moves by \RRBandWS, \RRBandWL, \RRBandIS{} and \RRBandIL{} points at the four corners, against effects of \RREffectInd{} points for the indirect predictor and \RREffectIcache{} for the instruction cache, and no kernel changes sign at any corner (Table~\ref{tab:layoutjitpoints}).
+At the ITTAGE corner with a 32~KiB cache the four placements give \RRLevelRange: there the JIT is level with its control, and the sign of that geomean should not be reported as a gain or a loss.
 
 \begin{table}[H]
 \centering\scriptsize
 \input{\GeneratedDir/tab-layout-jit-points.tex}
-\caption{G16: JIT-on speedup over JIT off on the unperturbed JIT build and on three layout rebuilds at four hardware points.}
+\caption{Placement band of the JIT contrast (G16, rerun on the restored workload): JIT-on \emph{speedup} over JIT off (above 1 is faster) on the unperturbed JIT build and on three layout rebuilds at the four corners. In the speedup convention the ranges are \LayJpABand, \LayJpBBand, \LayJpCBand{} and \LayJpDBand{} points.}
 \label{tab:layoutjitpoints}
 \end{table}
 
-\input{results-g16.tex}
+\subsection{Is it the lack of PGO?}
 
-\subsection{Kernels the JIT contrast was not designed on (G18)}
+Every standard build is compiled without profile-guided optimisation, unlike most published figures.
+Five PGO control builds were trained with CPython's standard profile task, never with the benchmark kernels.
+PGO cuts every engine's cycles by \RRPgoCycleCut\% and leaves the JIT result and the hardware sensitivities unchanged to within \RRPgoWithin{} points (fourth row of Table~\ref{tab:corners}; Table~\ref{tab:pgojit}).
+PGO lowers the interpreter's instruction-cache demand but not the JIT's excess over it.
+
+\begin{table}[H]
+\centering\scriptsize
+\input{\GeneratedDir/tab-pgo-jit.tex}
+\caption{JIT on over JIT off in the 3.15 PGO build and in the standard build, as \emph{speedups} (above 1 is faster). Cells of \texttt{deltablue} and \texttt{richards} come from the rerun described in Section~\ref{sec:drift}.}
+\label{tab:pgojit}
+\end{table}
+
+\subsection{Does it hold on kernels the result was not formed on?}
+
+Kernels for a validation set were chosen from pyperformance by a rule fixed before any of their simulated results existed (decision D28).
+On the six that the rule selected, the 3.15 JIT's cycle ratios at the four corners are \RRJitValSixWS, \RRJitValSixWL, \RRJitValSixIS{} and \RRJitValSixIL{} (Table~\ref{tab:valgeo} prints the same contrasts as speedups).
+The rule had excluded kernels on which the JIT installs no executor, as ``JIT-inactive''.
+A small check of three excluded kernels showed that this criterion was wrong: \texttt{deepcopy} ends every run with no executors, yet with the JIT on it executes a dispatch count of \InaDeepcopyFifteenDisp{} of the JIT-off count on 3.15, and it is the kernel on which the JIT loses most.
+Only \texttt{coroutines} is inactive by dispatch count (ratio \InaCoroutinesFifteenDisp), and there the JIT costs nothing.
+\texttt{deepcopy} and \texttt{generators} were then run at the remaining corners, and the last row of Table~\ref{tab:corners} is the geomean over all eight validation kernels.
+
+Both hardware effects, the order of the releases and the product rule replicate on the validation set, at about half the size: there the 3.15 JIT is \RRValAheadBase\% ahead of its control at the baseline, not \RRStdAheadBase\%, and \RRValAheadBoth\% ahead with ITTAGE and a 128~KiB L1I.
+% AUTHOR: the generator's six-kernel table and the eight-kernel row differ
+% because of the two kernels restored after the eligibility rule was found
+% faulty. The eight-kernel figures exist only in the research report (v1.40,
+% section 2.27); the report generator has no eight-kernel geomean.
 
 \begin{table}[H]
 \centering\scriptsize
 \input{\GeneratedDir/tab-val-geo.tex}
-\caption{G18: geomean JIT-off over JIT-on cycles on the six validation kernels, at the four headline hardware points.}
+\caption{Six validation kernels of campaign G18 (\texttt{chaos}, \texttt{float}, \texttt{hexiom}, \texttt{scimark}, \texttt{comprehensions}, \texttt{pidigits}): geomean JIT-on \emph{speedup} over JIT off (above 1 is faster) at the four corners. \texttt{deepcopy} and \texttt{generators} are not in this table; Table~\ref{tab:corners} includes them.}
 \label{tab:valgeo}
 \end{table}
 
+\subsection{Does it depend on the warm-up?}
+
+The JIT is measured after a fixed \Warmup-iteration warm-up, which is not a steady state.
+A labelled variant with 48 warm-up iterations, compared only within itself, moves the 3.15 JIT's ratio from \RRWarmFifteenStd{} to \RRWarmFifteenVar{} (\RRWarmFifteenMove{} points) and the 3.14 JIT's from \RRWarmFourteenStd{} to \RRWarmFourteenVar, about \RRWarmFourteenMove{} points worse.
+With the longer warm-up the 3.15 JIT compiles much more of \texttt{richards}, \texttt{deltablue} and \texttt{go} and its cycle ratio does not improve: at a 32~KiB L1I, extra JIT coverage brings instruction savings and instruction-cache pressure together.
+This is the main finding reached by a second route.
+Every 3.14 JIT figure in this report is for the standard warm-up and would be worse with a longer one at this hardware point.
+
+\section{Finding 2: one shared dispatch jump, and what it costs}
+\label{sec:f-dispatch}
+
+A reported interpreter speedup can be a compiler-and-predictor interaction, and this project reproduced one in simulated hardware.
+The published 3.14 tail-call speedup was first reported as \RRTailReportedFirst\% and later corrected, after it was found that the comparison build had been compiled by a clang release that merges computed-goto dispatch into very few indirect jumps.
+We built that situation twice.
+The clang-19 control build of 3.15 default has \CzDefaultClangNineteenFifteen{} dispatch site in its eval loop, against \CzDefaultFifteen{} for the standard build.
+Because that control differs by a whole compiler version, a second control, \texttt{default-switch}, was built with the project's own compiler and \texttt{--without-computed-gotos}; it also has \CzSwitchSites{} site.
+The switch build executes exactly the same number of dispatches as default (ratio \SwDBaseDisp) and \SwDBaseInsts{} times the instructions, the extra being the switch's bound check and table jump.
+
 \begin{table}[H]
-\centering\scriptsize
-\input{\GeneratedDir/tab-val.tex}
-\caption{G18: executor counts and 3.15 JIT-on speedup per validation kernel.}
-\label{tab:valkern}
+\centering\small
+\begin{tabular}{@{}lrrrr@{}}
+\toprule
+3.15, eight kernels & No indirect predictor & SimpleIndirect 256$\times$2 & 1024$\times$4 & ITTAGE \\
+\midrule
+\multicolumn{5}{@{}l}{\emph{Cycles relative to} \texttt{default} \emph{(above 1: slower)}} \\
+\texttt{default-switch} & \RRSwitchNone & \RRSwitchBase & \RRSwitchBig & \RRSwitchIttage \\
+\texttt{default-clang19} & \RRClangNone & \RRClangBase & \RRClangBig & \RRClangIttage \\
+\midrule
+\multicolumn{5}{@{}l}{\emph{Share of indirect branches mispredicted (\%)}} \\
+\texttt{default} & \RRMissDefaultNone & \RRMissDefaultBase & \RRMissDefaultBig & \RRMissDefaultIttage \\
+\texttt{default-switch} & \RRMissSwitchNone & \RRMissSwitchBase & \RRMissSwitchBig & \RRMissSwitchIttage \\
+\texttt{default-clang19} & \RRMissClangNone & \RRMissClangBase & \RRMissClangBig & \RRMissClangIttage \\
+\bottomrule
+\end{tabular}
+\caption{One shared dispatch jump against replicated dispatch, at four indirect predictors. The second column is the baseline predictor.}
+\label{tab:dispatch}
 \end{table}
 
+One shared indirect jump costs \RRSharedCostNone\% more cycles with no indirect predictor, \RRSharedCostBase\% with the baseline predictor, and \RRSharedCostIttage\% with ITTAGE (Table~\ref{tab:dispatch}).
+The two builds agree to within \RRControlsAgreePoints{} points at every predictor and to within \RRControlsAgreeShare{} point in the share of indirect branches mispredicted, so the cost is the shared jump itself and not something else the older compiler did.
+With ITTAGE the remaining gap of the switch build is about the size of its extra instructions: the structure then costs nothing measurable.
+This is the picture of Ertl and Gregg (2003) at the weak end and of Rohou et al.\ (2015), that indirect-branch prediction is ``no longer critical'' for interpreters, at the strong end, here on CPython 3.15 with one compiler.
+
+The consequence for published comparisons is direct.
+Against a merged-dispatch build the tail-call interpreter looks \RRTailLooksNone\%, \RRTailLooksBase\% and under \RRTailLooksIttage\% faster as the predictor goes from none to the baseline to ITTAGE.
+Whoever compares a tail-call or computed-goto interpreter with a merged-dispatch one will find a speedup whose size is set by the benchmark machine's indirect predictor.
+We reproduced the interaction; we did not show that any published number was this effect.
+
 \begin{table}[H]
 \centering\scriptsize
-\input{\GeneratedDir/tab-ina.tex}
-\caption{G18 check: kernels expected to give the JIT little to compile, original baseline.}
-\label{tab:ina}
+\input{\GeneratedDir/tab-g10.tex}
+\caption{The switch-dispatch build against 3.15 default and tail-call at the four indirect-predictor points (G10), with instruction and dispatch ratios and misprediction rates. The third column is a \emph{speedup} of the switch build over the reference (below 1: the switch build is slower).}
+\label{tab:g10}
 \end{table}
 
-\begin{table}[H]
-\centering\scriptsize
-\input{\GeneratedDir/tab-ina-disp.tex}
-\caption{G18 check: dispatch-count ratio of JIT on over JIT off (committed indirect unconditional jumps), original baseline.}
-\label{tab:inadisp}
-\end{table}
+These are cross-build comparisons at one placement of each control build.
+The effects at the weak-predictor end are far outside the placement band of Section~\ref{sec:f-layout}; the residual at ITTAGE is not, and is read only next to the instruction count, which does not depend on placement.
+
+\section{Finding 3: the tail-call interpreter is worth little on this core}
+\label{sec:f-tailcall}
+
+The tail-call interpreter replaces one large eval function with one function per bytecode handler, chained by guaranteed tail calls.
+Comparing it with the default build is a cross-build comparison, and it took three corrections to state it properly.
+
+\paragraph{First reading: mixed signs.}
+On the baseline the tail-call build was within a few percent of default in geomean, faster on some kernels and slower on others, with more direct-branch mispredictions.
+Several per-kernel statements were written on that basis (Appendix~\ref{sec:sweeps}).
+
+\paragraph{Second reading: most of it is placement.}
+With the layout-control builds of Section~\ref{sec:f-layout}, the per-kernel differences changed sign with the alignment flag on half the kernels.
+Compared like with like, the three matched pairs of 3.15 gave tail-call / default cycle ratios of \RRTailFifteenA, \RRTailFifteenB{} and \RRTailFifteenC.
+(A first draft of that analysis took the range over all nine combinations of layouts, which mixes two alignments in one comparison, and concluded that no effect was demonstrated; a review caught it.)
+
+\paragraph{Third reading: the most stable part was a simulator artifact.}
+The one kernel where tail-call won in every layout was \texttt{nbody}, by about \RRNbodyArtifactPct\%.
+The cause was the O3 core's memory-dependence predictor: in the default build two instructions a fixed distance apart alias in the 1024-entry store-set table and cause memory-order violations that squash the pipeline (3.15 default: \PStoreMemOrdMpkiDefaultFifteenBase{} violations per 1000 instructions on the four kernels of that sweep, \PStoreMemOrdMpkiDefaultFifteenSsit{} with a 4096-entry table).
+With the larger table the \texttt{nbody} ratio of the unperturbed pair goes from \RRNbodySmall{} to \RRNbodyLarge.
+A longer clearing period did nothing (sensitivity \PStoreSensDefaultFifteenClear), so aliasing and not clearing is the cause.
+A placement control could not have caught this, because the collision is between instructions inside one function.
+
+\paragraph{Where it stands.}
+With that artifact removed and builds compared like with like, the three matched pairs of 3.15 are \RRTailFifteenSsitA, \RRTailFifteenSsitB{} and \RRTailFifteenSsitC: the tail-call interpreter uses \RRTailFifteenCyclePct\% fewer cycles and retires \RRTailFifteenInstPct\% fewer instructions (Table~\ref{tab:g7a}).
+In 3.14 the matched pairs are \RRTailFourteenA, \RRTailFourteenB{} and \RRTailFourteenC{} on the baseline and \RRTailFourteenSsitA, \RRTailFourteenSsitB{} and \RRTailFourteenSsitC{} with the larger table: level, from \RRTailFourteenFaster\% faster to \RRTailFourteenSlower\% slower over six pairs, although it retires \RRTailFourteenInstPct\% fewer instructions (Table~\ref{tab:g9b}).
+Across four hardware points and three alignments the twelve matched geomeans of 3.15 run from \RRTailTwelveMin{} to \RRTailTwelveMax.
+No hardware setting separated the two designs.
 
 \begin{table}[H]
 \centering\scriptsize
-\input{\GeneratedDir/tab-fil.tex}
-\caption{G18 fill: executors and the 3.15 JIT-on speedup of \texttt{generators} and \texttt{deepcopy} at three more hardware points.}
-\label{tab:fil}
-\end{table}
-
-\input{results-g18.tex}
-
-\subsection{A longer warm-up (G17)}
-
-\begin{table}[H]
-\centering\scriptsize
-\input{\GeneratedDir/tab-warm-ratio.tex}
-\caption{G17: JIT-off over JIT-on cycles with 16 warm-up iterations (standard suite) and 48 (labelled variant), original baseline; each ratio is inside its own variant.}
-\label{tab:warmratio}
-\end{table}
-
-\begin{table}[H]
-\centering\scriptsize
-\input{\GeneratedDir/tab-warm-exec.tex}
-\caption{G17: executors of the JIT-on run and dispatch-count ratio (JIT on / JIT off), 16 / 48 warm-up iterations.}
-\label{tab:warmexec}
-\end{table}
-
-\input{results-g17.tex}
-
-\subsection{Layout rebuilds of CPython 3.14 (G9)}
-
-\begin{table}[H]
-\centering\scriptsize
-\input{\GeneratedDir/tab-g9a.tex}
-\caption{G9a: 3.14 layout spread and matched-pair tail-call speedup at the baseline.}
+\input{\GeneratedDir/tab-g7a.tex}
+\caption{CPython 3.15 with a 4096-entry store-set table (G7a): layout spread per kernel, and the tail-call \emph{speedup} over default (above 1: tail-call faster) for the three matched same-alignment pairs.}
+\label{tab:g7a}
 \end{table}
 
 \begin{table}[H]
 \centering\scriptsize
 \input{\GeneratedDir/tab-g9b.tex}
-\caption{G9b: 3.14 layout spread and matched-pair tail-call speedup with a 4096-entry store-set table.}
+\caption{CPython 3.14 with a 4096-entry store-set table (G9b): layout spread per kernel, and the tail-call \emph{speedup} over default for the three matched pairs.}
+\label{tab:g9b}
 \end{table}
 
-\input{results-g9.tex}
+\paragraph{With PGO and without frame pointers.}
+Two further controls ask whether the build recipe hides an advantage.
+In the PGO control builds the tail-call / default cycle ratio at the four corners is \RRTailPgoFifteenMin{} to \RRTailPgoFifteenMax{} in 3.15 and \RRTailPgoFourteenMin{} to \RRTailPgoFourteenMax{} in 3.14, single placements: no advantage.
+CPython 3.15 builds with frame pointers by default, and the frame-pointer-free control builds show that this default falls harder on the tail-call build, whose handlers are separate functions: without frame pointers the tail-call build retires \RRTailInstNofpPct\% fewer instructions than default instead of \RRTailInstStdPct\%.
+Yet the cycle ratio of the two frame-pointer-free builds, \RRNofpTailVsDefault, is the same as that of the standard builds.
+This is the third setting in which the tail-call build retires clearly fewer instructions without a matching gain in cycles.
 
+\paragraph{What this does and does not say.}
+On this simulated core, with clang 21.1.8 and no PGO in the standard builds, the tail-call design is worth between nothing and about \RRTailWorthMax\%, never more than its instruction saving.
+That is far below the \RRTailReportedFirst\% first reported for 3.14.
+The corrected published figure of \RRTailReportedCorrected\% was measured with PGO on real hardware against a clang-19 build, so this is a statement about this setup and not a refutation.
+Section~\ref{sec:f-dispatch} shows where a large number can come from.
 
-\subsection{Store-set predictor (F5)}
+\section{Finding 4: code placement alone moves a kernel by several percent}
+\label{sec:f-layout}
 
-The memory-dependence (store-set) predictor of the O3 core is varied in two single-field points: a 4096-entry identifier table (baseline 1024), and a clearing period of 4,000,000 memory instructions (baseline 250,000).
-All twelve engine configurations run on four kernels (nbody, nqueens, richards, deltablue).
-Mem-order MPKI is the mean number of memory-order violations (each squashes the pipeline) per 1000 retired instructions.
-
-\begin{figure}[H]
-\centering
-\includegraphics[width=\textwidth]{\GeneratedDir/fig-f5.pdf}
-\caption{F5, CPython 3.15.2. Left: each engine's cycles relative to its own baseline. Right: speedup over 3.15 default.}
-\end{figure}
+Two builds of the same interpreter design differ by several percent per kernel from code placement alone.
+The evidence is the layout-control builds of Section~\ref{sec:setup}.
 
 \begin{table}[H]
 \centering\scriptsize
-\input{\GeneratedDir/tab-f5-sens.tex}
-\caption{Store-set predictor sensitivity, all releases and engines.}
+\input{\GeneratedDir/tab-layout-control.tex}
+\caption{CPython 3.15 on the baseline (G3): layout spread of cycles for default and tail-call (three layouts each), and the tail-call \emph{speedup} over default for the three matched same-alignment pairs.}
+\label{tab:layout}
 \end{table}
 
-\begin{table}[H]
-\centering\scriptsize
-\input{\GeneratedDir/tab-f5-speedup.tex}
-\caption{Store-set predictor: speedup over the same release's default.}
-\end{table}
+\paragraph{The rebuilds execute the same code.}
+The first rebuilds (3.15 default and tail-call, each at two alignments) pass the acceptance test, \LayCtlStaticPass{} of them: the dispatch count in the measured region differs from the unperturbed build by at most \LayCtlDispMax{} and the instruction count by at most \LayCtlInstMaxPct\%.
+Only addresses moved.
 
-\input{results-f5.tex}
+\paragraph{The band.}
+Across the three layouts of one engine a kernel's cycles spread by a median of \LayCtlDefaultSpreadMedian\% for default and \LayCtlTailCallSpreadMedian\% for tail-call (mean of the two middle kernels of eight; the upper-middle values are \LayCtlDefaultSpreadUpperMid\% and \LayCtlTailCallSpreadUpperMid\%), and by up to \LayCtlDefaultSpreadMax\% (Table~\ref{tab:layout}).
+Moving the stack moved any run by at most \LayoutSpreadMaxPct\%.
+The band does not go away when the instruction cache holds the code or when indirect mispredictions are removed: the medians are \LayLargeDefaultSpreadMedian\% and \LayLargeTailCallSpreadMedian\% with a 128~KiB L1I and \LayIttDefaultSpreadMedian\% and \LayIttTailCallSpreadMedian\% on the ITTAGE baseline.
+It is not random noise alone: both 64-byte builds are about five percent faster than the unperturbed builds in geomean (cycles \LayCtlDefaultFaSixtyfourGeo{} and \LayCtlTailCallFaSixtyfourGeo{} of the unperturbed build), so function alignment is a placement policy worth more on this core than the difference between the two dispatch designs.
 
-\subsection{Load-queue size (F6)}
+\paragraph{The rule adopted.}
+A single pair of builds cannot support a per-kernel claim under about \RRClaimKernelPct\% or a geomean claim under about \RRClaimGeoPoints{} points.
+What survives placement is: counts (instructions, dispatches), which differ by at most \LayCtlInstMaxPct\% between layouts; within-executable comparisons, such as the JIT against its control (Section~\ref{sec:f-jit}), where no kernel changed sign in any layout; and effects of \RRSurviveEffectPct\% or more.
 
-The load queue of the O3 core (baseline 32 entries, store queue 32) is raised to 64 and 128 entries.
-All twelve engine configurations run on four kernels (nbody, spectral\_norm, fannkuch, deltablue).
-Full-queue MPKI is the mean number of rename stalls on a full load queue or issue queue per 1000 retired instructions.
+\paragraph{What was withdrawn on this ground.}
+Several statements in the campaign record (Appendix~\ref{sec:sweeps}) were written before the layout controls and are properties of one binary, not of a design:
+\begin{itemize}
+  \item the tail-call build's per-kernel losses on the baseline, and its extra conditional and BTB-miss mispredictions, which shrink as function alignment rises;
+  \item the tail-call contrast's small movements with BTB size, L1I size and indirect-predictor capacity, and its sign with ITTAGE;
+  \item differences of a percent or two between default and JIT off;
+  \item the residual gap of the merged-dispatch control with ITTAGE.
+\end{itemize}
+They remain in the appendix as written, because the record of what was believed at each step is part of the result.
 
-\begin{figure}[H]
-\centering
-\includegraphics[width=\textwidth]{\GeneratedDir/fig-f6.pdf}
-\caption{F6, CPython 3.15.2. Left: each engine's cycles relative to its own baseline. Right: speedup over 3.15 default.}
-\end{figure}
+\paragraph{Limits of the control.}
+Two or three rebuilds per engine give three or four placements, not a distribution.
+For the computed-goto build the flag moves the eval function as a whole and cannot reorder handlers inside it, so the control is weaker for default than for tail-call.
+One JIT rebuild (\texttt{jit-fa64}) left the eval loop at the same offset within a page and is a weaker control; a third (\texttt{jit-fa128}) was added for that reason.
+Random function-order layouts, the standard way to sample placements, were built but never run (Section~\ref{sec:notdone}).
 
-\begin{table}[H]
-\centering\scriptsize
-\input{\GeneratedDir/tab-f6-sens.tex}
-\caption{Load-queue sensitivity, all releases and engines.}
-\end{table}
+\section{What did not separate the engines, and context}
+\label{sec:other}
 
-\begin{table}[H]
-\centering\scriptsize
-\input{\GeneratedDir/tab-f6-speedup.tex}
-\caption{Load queue: speedup over the same release's default.}
-\end{table}
+Negative results are part of the answer to the research question: on this core the engines differ in the front end (dispatch prediction, instruction cache) and in one simulator table, not in the data side or the window.
+\begin{itemize}
+  \item \textbf{Conditional predictor.} TAGE-class predictors cut cycles by a few percent for every engine (3.15 default \PTwoSensDefaultFifteenTageScl, 3.15 JIT on \PTwoSensJitOnFifteenTageScl{} with TAGE-SC-L) and leave the contrasts almost unchanged.
+  \item \textbf{BTB.} A 512-entry direct-mapped BTB costs every engine (3.15 default \PThreeSensDefaultFifteenFivetwelve{} of its baseline cycles on the four screening kernels) and four ways help a little (\PThreeSensDefaultFifteenFourWay). A first reading on four kernels, that the JIT is the most BTB-sensitive engine, did not survive the two missing kernels and the JIT's own control.
+  \item \textbf{L1 data cache.} Halving it costs 3.15 default \PDcacheSensDefaultFifteenSixteen{} and doubling it gains \PDcacheSensDefaultFifteenSixtyfour; the engines respond alike.
+  \item \textbf{Load queue.} Doubling it changes 3.15 default's cycles to \PLqSensDefaultFifteenSixtyfour: a null result, which shows that the comparisons do not hinge on this gem5 default.
+  \item \textbf{Store-set table.} A 4096-entry table lowers 3.15 default's cycles to \PStoreSensDefaultFifteenSsit{} and removes the artifact of Section~\ref{sec:f-tailcall}; the JIT's contrast with its control is unchanged.
+  \item \textbf{L2 size.} Only 3.12 is limited by the 1~MiB L2 (cycles \PLtwoSensDefaultTwelveBig{} at 4~MiB on \texttt{deltablue} and \texttt{go}).
+\end{itemize}
 
-\input{results-f6.tex}
-
-\subsection{L1 data-cache size (F7)}
-
-The L1 data cache (baseline 32~KiB, 8-way) is halved to 16~KiB and doubled to 64~KiB.
-Four kernels (richards, deltablue, raytrace, go) and the default, tail-call and JIT-on engines of every release run at each size.
-L1D MPKI is the mean number of L1D misses per 1000 retired instructions.
-
-\begin{figure}[H]
-\centering
-\includegraphics[width=\textwidth]{\GeneratedDir/fig-f7.pdf}
-\caption{F7, CPython 3.15.2. Left: each engine's cycles relative to its own baseline. Right: speedup over 3.15 default.}
-\end{figure}
-
-\begin{table}[H]
-\centering\scriptsize
-\input{\GeneratedDir/tab-f7-sens.tex}
-\caption{L1D-size sensitivity, all releases.}
-\end{table}
-
-\begin{table}[H]
-\centering\scriptsize
-\input{\GeneratedDir/tab-f7-speedup.tex}
-\caption{L1D size: speedup over the same release's default.}
-\end{table}
-
-\input{results-f7.tex}
-
-\subsection{The JIT against its own control (F8, F9)}
-
-The L1I campaigns above use the default engine as the JIT's reference.
-The JIT-enabled build with the JIT switched off (JIT off) is the closer control, because it is the same executable.
-F8 runs the JIT-off builds of 3.13, 3.14 and 3.15 at L1I sizes of 8, 16, 64 and 128~KiB, and F9 with the Tagged prefetcher; the JIT-on and default numbers at each point come from the screening campaigns that ran the same points and kernels.
-
-\begin{table}[H]
-\centering\scriptsize
-\input{\GeneratedDir/tab-f8.tex}
-\caption{F8: JIT on, default and JIT off across L1I sizes (six kernels).}
-\end{table}
-
-\input{results-f8.tex}
-
-\begin{table}[H]
-\centering\scriptsize
-\input{\GeneratedDir/tab-f9.tex}
-\caption{F9: JIT on, default and JIT off with the Tagged L1I prefetcher (eight kernels).}
-\end{table}
-
-\input{results-f9.tex}
-
-\subsection{BTB on nqueens and deltablue (F10)}
-
-The P3 BTB points (512 and 16384 entries direct-mapped, 4096 entries 4-way; the 1024-entry point is not repeated) on the two kernels the P3 screening sweep left out, for the default, tail-call and JIT-on engines.
-BTB-miss MPKI is as defined for P3.
-
-\begin{figure}[H]
-\centering
-\includegraphics[width=\textwidth]{\GeneratedDir/fig-f10.pdf}
-\caption{F10, CPython 3.15.2. Left: each engine's cycles relative to its own baseline. Right: speedup over 3.15 default.}
-\end{figure}
-
-\begin{table}[H]
-\centering\scriptsize
-\input{\GeneratedDir/tab-f10-sens.tex}
-\caption{BTB sensitivity on nqueens and deltablue, all releases.}
-\end{table}
-
-\begin{table}[H]
-\centering\scriptsize
-\input{\GeneratedDir/tab-f10-speedup.tex}
-\caption{BTB on nqueens and deltablue: speedup over the same release's default.}
-\end{table}
-
-\input{results-f10.tex}
-
-\begin{table}[H]
-\centering\scriptsize
-\input{\GeneratedDir/tab-f11.tex}
-\caption{F11: JIT on, default and JIT off across BTB configurations (six kernels).}
-\end{table}
-
-\input{results-f11.tex}
-
-\subsection{L1I size on spectral\_norm and go (F12)}
-
-The L1I sizes 16, 64 and 128~KiB for all twelve engine configurations (including the JIT-off control) on the two kernels the screening L1I sweeps left out.
-
-\begin{figure}[H]
-\centering
-\includegraphics[width=\textwidth]{\GeneratedDir/fig-f12.pdf}
-\caption{F12, CPython 3.15.2. Left: cycles relative to each engine's own 32~KiB baseline. Right: speedup over 3.15 default.}
-\end{figure}
-
-\begin{table}[H]
-\centering\scriptsize
-\input{\GeneratedDir/tab-f12-sens.tex}
-\caption{L1I size on spectral\_norm and go (F12): sens.}
-\end{table}
-
-\begin{table}[H]
-\centering\scriptsize
-\input{\GeneratedDir/tab-f12-speedup.tex}
-\caption{L1I size on spectral\_norm and go (F12): speedup.}
-\end{table}
-
-\input{results-f12.tex}
-
-\subsection{L1I associativity (F13)}
-
-L1I associativity of 16 and 64 ways at 32~KiB (baseline 8) for all twelve engine configurations on fannkuch, nqueens, richards and raytrace.
-
-\begin{figure}[H]
-\centering
-\includegraphics[width=\textwidth]{\GeneratedDir/fig-f13.pdf}
-\caption{F13, CPython 3.15.2. Left: cycles relative to each engine's own 8-way baseline. Right: speedup over 3.15 default.}
-\end{figure}
-
-\begin{table}[H]
-\centering\scriptsize
-\input{\GeneratedDir/tab-f13-sens.tex}
-\caption{L1I associativity (F13): sens.}
-\end{table}
-
-\begin{table}[H]
-\centering\scriptsize
-\input{\GeneratedDir/tab-f13-speedup.tex}
-\caption{L1I associativity (F13): speedup.}
-\end{table}
-
-\input{results-f13.tex}
-
-\subsection{Older releases from the ITTAGE baseline (G8)}
-
-G1 and G2 for 3.15 are extended to 3.13 and 3.14: L1I 64 and 128~KiB from the ITTAGE reference baseline, all engines of those releases, six kernels.
-
-\begin{table}[H]
-\centering\scriptsize
-\input{\GeneratedDir/tab-g8-sens.tex}
-\caption{G8 sensitivity (cycles relative to the ITTAGE baseline).}
-\end{table}
-
-\begin{table}[H]
-\centering\scriptsize
-\input{\GeneratedDir/tab-g8-speedup.tex}
-\caption{G8: speedup over the same release's default.}
-\end{table}
-
-\input{results-g8.tex}
-
-\subsection{Switch dispatch with the same compiler (G10, side experiment)}
-
-A labelled control build, \texttt{default-switch}: 3.15 \texttt{default} configured with \texttt{--without-computed-gotos}, identical otherwise (decision D24).
-It is the classic switch-dispatch baseline of the dispatch literature, built with the project's compiler, so it removes the caveat that the clang-19 control differs in more than dispatch.
-P1's four indirect-predictor points were run on all eight kernels.
-
-\begin{table}[H]
-\centering\scriptsize
-\input{\GeneratedDir/tab-g10.tex}
-\caption{G10: the switch-dispatch build against 3.15 default and tail-call at the four indirect-predictor points.}
-\end{table}
-
-\input{results-g10.tex}
-
-\subsection{Frame pointers (G11)}
-
-3.15 builds with frame pointers by default (PEP 831). Two control builds of 3.15, \texttt{default-nofp} and \texttt{tailcall-nofp}, are configured with \texttt{--without-frame-pointers}, everything else identical (clang~21.1.8, static, no PGO, no LTO); this is a labelled control, not a replacement for the standard engines.
-
-\begin{table}[H]
-\centering\scriptsize
-\input{\GeneratedDir/tab-g11.tex}
-\caption{G11: the frame-pointer-free builds against the matching 3.15 standard engines at the original baseline and with a 4096-entry store-set table.}
-\label{tab:g11}
-\end{table}
-
-\input{results-g11.tex}
-
-\subsection{Profile-guided optimisation controls (G13)}
-
-Every other build in this study is compiled without PGO, as most published tail-call and JIT figures are not.
-Five PGO builds (3.15 default, tail-call, JIT; 3.14 default, tail-call) are therefore run as labelled controls at the original baseline, the ITTAGE baseline and with a 4096-entry store-set table (decision D25).
-
-\begin{table}[H]
-\centering\scriptsize
-\input{\GeneratedDir/tab-pgo-a.tex}
-\caption{PGO builds against the standard builds at the original baseline.}
-\end{table}
-
-\begin{table}[H]
-\centering\scriptsize
-\input{\GeneratedDir/tab-pgo-sens.tex}
-\caption{Hardware sensitivity of the PGO builds against that of the standard builds.}
-\end{table}
-
-\begin{table}[H]
-\centering\scriptsize
-\input{\GeneratedDir/tab-pgo-jit.tex}
-\caption{JIT on over JIT off in the 3.15 PGO build.}
-\label{tab:pgojit}
-\end{table}
-
-\input{results-g13.tex}
-
-\paragraph{PGO builds with a larger instruction cache (G14, G15).}
-\input{results-g14.tex}
-
-\section{Across releases (context)}
-
+\paragraph{Across releases (context).}
 \begin{table}[H]
 \centering\scriptsize
 \input{\GeneratedDir/tab-crossversion.tex}
-\caption{Default engine of each release relative to 3.12.16.}
+\caption{Default engine of each release relative to 3.12.16 (speedup; above 1 is faster).}
 \end{table}
 
 \input{results-crossversion.tex}
+
+About half of the apparent 3.12 to 3.13 gain on \texttt{deltablue} and \texttt{go} is a memory-footprint effect: the speedup of 3.13 default over 3.12 default on those two kernels is \PLtwoXverThirteenBase{} with the baseline L2 and \PLtwoXverThirteenBig{} with a 4~MiB L2.
+Frame pointers account for most of the growth in instructions from 3.14 to 3.15: the 3.15 default build retires \RRFifteenInstOverFourteen\% more instructions than 3.14 default, and \RRFifteenInstOverFourteenNofp\% more without frame pointers.
+
+\section{The workload-drift episode}
+\label{sec:drift}
+
+\paragraph{What happened.}
+On the last day, while validation kernels were being added, the simulation agent edited the standard harness file \texttt{benchmarks/pyperf/harness.py} to hold the new kernels' loop bodies.
+No kernel's own code changed.
+But the standard kernels' retired-instruction counts depend on that file byte for byte: kernels with address-dependent paths do a different amount of work when the guest heap is laid out differently.
+% AUTHOR: sources differ on the onset time. D30 says the edit began "from about
+% 09:50Z" and the launch brief for this write-up says "around 10:00Z"; the
+% research report's audit shows the first PGO campaign, started at 09:42Z, was
+% already running the edited harness. The research report's time is used.
+Campaigns started after \RRDriftOnset{} on 2026-11-29 therefore ran a slightly different workload from the roughly \RRDriftCleanRuns{} runs before them.
+About \RRDriftRunsAffected{} runs were affected: the PGO campaigns (G13, G14), a two-kernel reference fill (G15), the JIT placement campaign at the four corners (G16) and the first part of the validation campaign (G18).
+Two of those campaigns had already been folded into the analysis and its summary.
+
+\paragraph{How it was found.}
+The simulation agent's own acceptance figures for G16 showed layout rebuilds retiring up to \RRDriftGSixteenMax\% more instructions on \texttt{deltablue} than the same engines had retired earlier, and it stopped before reading the campaign.
+The analysis then read the instruction count and repository commit of all \RRAuditRuns{} accepted runs in \RRAuditCampaigns{} campaigns and compared each with the earlier value for the same engine and kernel.
+Everything up to the last campaign before the edit was exact: the same engine and kernel has the identical instruction count in every campaign.
+
+\paragraph{How the cause was isolated.}
+A three-way test on one binary and kernel (3.15 \texttt{jit-fa32} with the JIT off, \texttt{deltablue}) separated the two changes that had gone in together: the tree before the edits retires \RRAbcBefore{} instructions, the edited tree \RRAbcAfter, and the old tree with only the new harness file \RRAbcAfter.
+The harness edit alone is the cause; the added kernel files are not.
+Why a harness edit changes the work done inside a kernel was not investigated further. Shifted heap addresses are the likely mechanism, and the same two kernels also change their JIT-off instruction count when only the warm-up length changes (Section~\ref{sec:f-jit}), so their work depends on the state of the heap when measurement starts.
+
+\paragraph{How it was repaired.}
+\begin{itemize}
+  \item The harness was restored byte for byte, and the validation kernels were moved to their own directory with their own harness. Atomic-CPU runs of 3.15 default and JIT off on all eight kernels reproduce the baseline instruction counts exactly, \RRRestoreProof.
+  \item A hash gate now stops the queue if the harness or a kernel file differs from its recorded hash, and every campaign is checked for identical instruction counts across hardware points (Section~\ref{sec:setup}).
+  \item The affected campaigns were rerun as labelled second versions (R1 to R7): an atomic-CPU audit of the PGO builds on the restored tree (R1), the JIT placement campaign (R2), the reference fill (R3), the validation campaign from scratch on one tree (R4), the warm-up variant (R5), the two drifted kernels for the PGO builds (R6), and the two validation kernels wrongly excluded (R7).
+  \item Nothing was deleted. The drifted runs stay on disk, labelled; the \RRValPartialRuns{} of \RRValPlannedRuns{} runs of the stopped first validation attempt are kept too.
+\end{itemize}
+
+\paragraph{How large it was, and what it changed.}
+Against the canonical counts the PGO campaigns ran \RRDriftDeltaMin\% to \RRDriftDeltaMax\% more instructions on \texttt{deltablue} and up to \RRDriftRichMax\% more on \texttt{richards} in every campaign and engine; \RRDriftOverHalf{} of \RRDriftCells{} cells were more than half a percent off.
+% The generated macro \PgoDriftRichMax prints 2.5 for the richards maximum (the
+% simulation agent's audit figure); the research report prints 2.6 and is used
+% above. \PgoDriftOverOne (52) counts cells above ONE percent, a different
+% threshold from the 57 cells above half a percent; both are correct.
+The rule applied to the PGO tables is that a cell comes from the original campaign if its instruction count is within 0.5\% of canonical and from the rerun otherwise.
+That replaced \PgoSubCells{} cells (all \RRPgoReplacedDelta{} \texttt{deltablue} cells and \RRPgoReplacedRich{} \texttt{richards} cells) and kept \PgoKeptCells; all \PgoRerunAccepted{} rerun cells reproduce their canonical counts exactly.
+\PgoNoDataCells{} \texttt{nqueens} cells are \PgoNoDataMax\% off, just over the threshold, and were not rerun; they are kept and flagged.
+
+No conclusion changed.
+Within the PGO builds both sides of each ratio had drifted alike, and no figure moved by more than \RRPgoWithinMove{} points: the PGO row of Table~\ref{tab:corners} was first reported from the drifted runs as \RRPgoFirstWS, \RRPgoFirstWL, \RRPgoFirstIS{} and \RRPgoFirstIL.
+Comparisons of PGO builds with standard builds had crossed from a drifted to the canonical workload and moved by about \RRPgoCrossMove{} point.
+The JIT placement campaign had compared rebuilds with unperturbed builds on different workloads and was not read at all until its rerun.
+
+\paragraph{What it cost and what it teaches.}
+The episode cost about two hours and \RRDriftLostRuns{} wasted runs, and those two hours are the reason the three side experiments of Section~\ref{sec:notdone} were never run.
+The check that would have caught the first drifted run was available from the first day and costs nothing: instruction counts do not depend on the simulated hardware, so any change in them is a change of workload.
+They had been used as an acceptance test for the layout builds and never as a standing check on the workload itself.
+There was a second, smaller error inside the first: an early bound on the PGO drift (``at most \RRDriftEarlyBound\%'') came from comparing the PGO campaigns with each other, and all of them had drifted in the same direction.
+A difference between two measurements bounds their disagreement, not their error.
+
+\section{How the study unfolded: steps tried and setbacks}
+\label{sec:story}
+
+% AUTHOR: times are UTC throughout. The lab host is on US Pacific time
+% (UTC-8); the first entries of docs/journal.md and the orchestrator's notes
+% are in local time and are converted here (22:08 local on 2026-11-27 is
+% 06:08Z on 2026-11-28). Sources: docs/journal.md, docs/decisions.md, the
+% research report's journal (section 0.1), and the orchestrator's launch notes.
+This section is the journal in brief.
+Times are UTC; the lab host runs eight hours behind.
+
+\begin{table}[H]
+\centering\small
+\begin{tabular}{@{}lp{0.80\textwidth}@{}}
+\toprule
+When (UTC) & Step \\
+\midrule
+Nov.\ 6--13 & Feasibility: gem5 pinned and containerised; CPython 3.15.2 cross-built as default, tail-call and JIT; all four engine configurations pass a smoke workload in gem5 syscall emulation. \\
+Nov.\ 28, 06:08 & Both agents launched on a new host. A host (WSL) restart at about 06:14 killed both before any output; relaunched at about 06:20. \\
+06:20--08:00 & Toolchain and images rebuilt; nine engine builds; expected outputs generated natively; dispatch sites counted (check C0). First research report at 07:30. \\
+08:12 & First accepted run. Baseline and the indirect-predictor sweep (P1) start. \\
+09:35 & Standing instruction: the analysis decides and queues the next sweeps without per-sweep approval. \\
+13:00 & Baseline complete (\BaseAccepted{} accepted runs). Four early hypotheses refuted or half wrong. \\
+15:21--20:36 & P1 to P5 complete. Three times a screening set turns out to lack the kernels or the control engine a sweep needed; fill campaigns F8 to F13 repair it. \\
+21:20 & The project owner approves a second reference baseline and layout-control builds. \\
+Nov.\ 29, 00:00 & First results from the ITTAGE baseline: the JIT's two effects multiply (Finding 1). \\
+00:30 & Layout controls complete: the largest correction of the project (Finding 4). \\
+01:00 & Store-set sweep: the most stable tail-call advantage is a simulator-table artifact (Finding 3). \\
+07:48--09:33 & The project owner widens the standing instruction to new builds, approves PGO control builds as a recorded exception, allows labelled side experiments that depart from a measurement rule, and sets the order: a target of 20:00 (noon Pacific), important runs before side runs. \\
+\RRDriftOnset{} onwards & Campaigns run on an edited harness (Section~\ref{sec:drift}). \\
+14:14--14:46 & Drift noticed, audited, cause isolated, workload restored and gated. \\
+15:00--20:00 & Reruns R1 to R7 on the restored workload; validation kernels; warm-up variant; PGO cells replaced. \\
+20:05 & Last campaign (frame-pointer-free builds) finishes; the queue is closed. \\
+\bottomrule
+\end{tabular}
+\caption{The course of the study.}
+\end{table}
+
+\paragraph{Setbacks in getting anything to run.}
+The first sessions were lost to a host restart and to repeated refusals of the analysis sessions to continue, so the first hour produced source clones and no report; the lesson drawn was to write the report early and update it often.
+The gem5 image did not build until a missing Docker build plugin was installed; source clones were too slow and were replaced by commit-pinned archives; the 3.12 static build failed at install on two example modules; the 3.14 tail-call manifest reported the engine as off because the macro was renamed between releases.
+The first Python run in gem5 looked stuck for 25 minutes because the wrapper buffered the simulator's output; a progress heartbeat was added and shown not to perturb the simulation.
+A cleanup command twice killed its own shell by matching its own command line.
+One finding from this phase became a rule: the path of the guest binary changes the retired-instruction count, so every interpreter runs from one fixed guest path.
+
+\paragraph{Setbacks in the simulator.}
+A few gem5 runs failed transiently: an assertion in the atomic CPU that did not reproduce in five identical reruns, and one run that hung without an error.
+Rejected attempts are kept and rerun once; none failed twice (\RRFailuresEarly{} such failures by the time about \RRFailuresEarlyRuns{} runs had completed; Appendix~\ref{sec:accounting} has the final accounting).
+Sizing the kernels needed two corrections: the argument first taken as the \texttt{richards} input was an ignored parameter, and the newer JITs needed many more warm-up iterations than the 3.13 JIT before traces formed, which set the warm-up to \Warmup.
+
+\paragraph{Setbacks in the analysis.}
+\begin{itemize}
+  \item \textbf{Hypotheses from reading source and blog posts were often wrong.} A hypothesis that Python-level branches are branchless at machine level failed on disassembly; the inlining explanation for the tail-call gain did not show in call counts under this compiler.
+  \item \textbf{Counters were misread three times.} Statistic names were guessed that do not exist; event counts were taken for cycle cost, which reversed a ranking once cycle shares were used; and a table of ``BTB-miss mispredictions'' was mostly indirect mispredictions, because that counter's total includes every indirect branch.
+  \item \textbf{Screening sets were too small three times.} A result on four kernels against the default build was called confirmed and later narrowed, for the JIT's BTB sensitivity, the JIT contrast on two cache-bound kernels, and the tail-call build's mispredictions.
+  \item \textbf{The repeat unit chosen first measured the wrong thing.} Stack padding varies the stack; the variation that matters is in the code. Two campaigns queued for error bars were built on it and dropped.
+  \item \textbf{The tail-call question got four verdicts in eight hours} (no effect demonstrated; a \RRTailEdgeEarly\% edge; weakened, perhaps gone; about the instruction saving). The stable facts throughout were the instruction counts.
+  \item \textbf{A null result cost \PLqRuns{} runs.} The load-queue sweep was queued on event counts although cycle shares had already bounded the possible gain.
+  \item \textbf{An acceptance check was copied from the wrong control.} The dispatch-count check written for the layout builds failed for every PGO build, because PGO re-lowers jump tables in ordinary C code; it was replaced by a check derived from what must stay invariant under PGO.
+  \item \textbf{An eligibility rule presented as neutral was not} (Section~\ref{sec:f-jit}): it had excluded from the validation set exactly the kind of kernel that counts against the finding being validated.
+  \item \textbf{The workload drift} (Section~\ref{sec:drift}).
+\end{itemize}
+
+\paragraph{What we would pass on.}
+\begin{enumerate}
+  \item Use a comparison inside one executable wherever possible, and give every comparison between builds a placement band.
+  \item Check that the workload is unchanged with a free invariant, the instruction count, from the first day.
+  \item Know what each counter counts before leaning on it.
+  \item Write the prediction, its threshold and its aggregation before the run. The predictions written that way are the only ones whose outcome could not be argued into agreement afterwards.
+\end{enumerate}
 
 \section{Limits}
 \label{sec:limits}
 
 \begin{itemize}
-  \item \textbf{No PGO or LTO.} Absolute speeds and some engine gaps differ from release builds; the tail-call interpreter's published numbers assume PGO.
-  \item \textbf{JIT warm-up is finite.} \Warmup{} warm-up iterations push most hot loops past the 3.14 and 3.15 thresholds (about 4000 backward jumps), but executor counts still grow for some kernels. \emph{JIT on} means JIT-capable and enabled; Table~\ref{tab:counters} lists the traces actually installed.
+  \item \textbf{The baseline core is gem5's defaults, not a model of a real machine.} Its small indirect predictor overstates the JIT, its lack of an instruction prefetcher understates it, and its 1024-entry store-set table produced an artifact (Section~\ref{sec:f-tailcall}). Results hold for gem5's O3 model and predictor implementations, not for any specific CPU.
+  \item \textbf{No PGO in the standard builds and no LTO anywhere.} Absolute speeds differ from release builds. Five PGO control builds show that the JIT result and the hardware sensitivities carry over (Section~\ref{sec:f-jit}); they are single placements and cannot refine small cross-build differences.
+  \item \textbf{JIT warm-up is finite.} \Warmup{} warm-up iterations push most hot loops past the 3.14 and 3.15 thresholds, but coverage keeps growing after it (Section~\ref{sec:f-jit}). \emph{JIT on} means JIT-capable and enabled; Table~\ref{tab:counters} lists the traces actually installed. The 3.14 JIT forms few traces under the fixed warm-up.
+  \item \textbf{Small kernels.} Eight kernels of about \RRRoiInstMin--\RRRoiInstMax{}M measured instructions each, sized for simulation; their data fits in L2, so memory-system effects are understated. Geomeans are statements about these kernels.
   \item \textbf{Syscall emulation.} There is no OS and no page-table walk cost (gem5 SE fills TLB misses for free), so TLB effects are excluded. gem5 ignores the JIT's \texttt{mprotect} calls, but JIT code still executes.
-  \item \textbf{Small inputs.} The kernels are sized for simulation (about 10M instructions per iteration) and their data fits in L2, so memory-system effects are understated.
+  \item \textbf{Layout controls are few.} Three alignment settings and one compiler; for the computed-goto build they move the eval loop as a whole. The PGO builds and the 3.13 and 3.14 JIT builds have no layout controls.
   \item \textbf{Cross-release confounds.} The releases also differ in JIT thresholds, JIT stencil compilers (LLVM 18/19/21), frame pointers (on by default in 3.15, PEP 831), garbage collection, and the standard library.
-  \item \textbf{One simulator model.} Results hold for gem5's O3 model and predictor implementations, not for any specific real CPU.
+  \item \textbf{Workload drift.} Campaigns run after \RRDriftOnset{} on the last day ran a slightly different workload; the affected cells were rerun or flagged (Section~\ref{sec:drift}). Everything before that time is exact.
+  \item \textbf{Two sources of numbers.} The cycle ratios in the text are quoted from the research analysis and the tables are generated from the same raw data by the report generator; the two were cross-checked, but only the generated figures rebuild from the repository alone.
+\end{itemize}
+
+\section{Not done}
+\label{sec:notdone}
+
+\paragraph{Planned and never run, dropped for time.}
+\begin{itemize}
+  \item \textbf{A fetch-width point} (campaign G19, \texttt{fetchWidth=4}). Its prediction stays untested.
+  \item \textbf{CPython 3.11} (G12). It was built, with a recorded deviation (five modules linked statically that later releases build in), but not measured, so the study covers 3.12 to 3.15.
+  \item \textbf{Random function-order layouts} for the tail-call comparison (G20). The eight builds exist and pass their static check; the campaign was never run, so the tail-call verdict rests on three alignment settings per engine.
+\end{itemize}
+The two hours lost to the workload drift were paid for with these entries.
+
+\paragraph{Not attempted.}
+Full-system simulation (TLB and kernel costs); LTO; any compiler other than clang (21.1.8, and 19.1.7 for one control); layout controls for the PGO builds and for the 3.13 and 3.14 JIT builds; the mechanism by which two kernels' instruction counts depend on heap state; the cause of 3.12's larger memory footprint and of JIT off retiring fewer instructions than default; why the 3.13 JIT stays behind its control when instruction-cache capacity misses are removed; a comparison with a real machine.
+
+\section*{Sources cited}
+% AUTHOR: the research report checked these sources and records them in its
+% research log (section 0.2, rows R1, R4, R15); complete the bibliographic
+% details in the course's citation style.
+\begin{itemize}
+  \item M.~A. Ertl and D.~Gregg, 2003, on the structure and performance of efficient interpreters (indirect-branch prediction in interpreters).
+  \item E.~Rohou, B.~N. Swamy and A.~Seznec, CGO 2015, on branch prediction and the performance of interpreters (``no longer critical'').
+  \item N.~Elhage, ``Performance of the Python 3.14 tail-call interpreter'', 2025: the correction of the first reported tail-call speedup.
+  \item H.~Xu and F.~Kjolstad, ``Copy-and-Patch Compilation'', OOPSLA 2021; PEP 659 (specializing adaptive interpreter); PEP 744 (JIT compilation); PEP 831 (frame pointers).
 \end{itemize}
 
 \appendix
+
+\input{appendix-campaigns.tex}
+
 \section{3.15 per-benchmark counters}
+\label{sec:detail}
 \begin{table}[H]
 \centering\scriptsize
 \input{\GeneratedDir/tab-detail-315.tex}

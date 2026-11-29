@@ -1,0 +1,230 @@
+% Figures quoted from the research analysis, not from the report generator.
+%
+% Source: the research report of the analysis phase, version 1.40 (2026-11-29),
+% kept outside the repository at
+%   $FIRSTMATE_DATA/cs263-hw-research/report.md
+% Each macro below copies one printed value from that document, unchanged and
+% unrounded, and names the line it was copied from ("L<n>"). The values were
+% computed by the analysis from the same raw gem5 output that
+% analysis/report_assets.py reads (first statistics dump of each run).
+%
+% Convention: these are CYCLE RATIOS (cycles of A / cycles of B, below 1 means
+% A is faster), the inverse of the speedups the generated macros and tables use.
+% A value here is never a reciprocal computed for this report. Where a generated
+% macro exists for the same quantity it is preferred in the text; the macros
+% here cover what the generator does not print (cycle ratios, the eight-kernel
+% validation set, ranges read across several campaigns).
+%
+% Known differences from the generated macros are noted beside the macro.
+% analysis/check_report_numbers.py checks every value against its source line.
+
+% --- Finding 1: JIT on / JIT off, eight kernels, four hardware corners --------
+% Columns: weak predictor 32 KiB, weak 128 KiB, ITTAGE 32 KiB, ITTAGE 128 KiB.
+\newcommand{\RRJitThirteenWS}{1.198}% L29
+\newcommand{\RRJitThirteenWL}{1.074}% L29
+\newcommand{\RRJitThirteenIS}{1.277}% L29
+\newcommand{\RRJitThirteenIL}{1.138}% L29
+\newcommand{\RRJitFourteenWS}{1.082}% L30
+\newcommand{\RRJitFourteenWL}{0.991}% L30
+\newcommand{\RRJitFourteenIS}{1.147}% L30
+\newcommand{\RRJitFourteenIL}{1.039}% L30
+\newcommand{\RRJitFifteenWS}{0.928}% L31  (generated speedup: \LayJpABaseOnVsOff)
+\newcommand{\RRJitFifteenWL}{0.780}% L31  (generated speedup: \LayJpBBaseOnVsOff)
+\newcommand{\RRJitFifteenIS}{0.999}% L31  (generated speedup: \LayJpCBaseOnVsOff)
+\newcommand{\RRJitFifteenIL}{0.829}% L31  (generated speedup: \LayJpDBaseOnVsOff)
+\newcommand{\RRJitPgoWS}{0.943}% L32  (generated speedup: \PgoAOnVsOff)
+\newcommand{\RRJitPgoWL}{0.799}% L32  (generated speedup: \PgoDOnVsOff)
+\newcommand{\RRJitPgoIS}{1.008}% L32  (generated speedup: \PgoBOnVsOff)
+\newcommand{\RRJitPgoIL}{0.841}% L32  (generated speedup: \PgoEOnVsOff)
+% Eight validation kernels (six of campaign G18 plus deepcopy and generators).
+% The generator prints only the six-kernel geomeans (\ValFifteenAGeo etc.), so
+% these four have no generated counterpart.
+\newcommand{\RRJitValWS}{0.989}% L33
+\newcommand{\RRJitValWL}{0.907}% L33
+\newcommand{\RRJitValIS}{1.035}% L33
+\newcommand{\RRJitValIL}{0.938}% L33
+% The same on the six validation kernels of G18 alone (cycle ratios).
+\newcommand{\RRJitValSixWS}{0.953}% L1672
+\newcommand{\RRJitValSixWL}{0.880}% L1672
+\newcommand{\RRJitValSixIS}{1.002}% L1672
+\newcommand{\RRJitValSixIL}{0.917}% L1672
+% Product rule: the ITTAGE, 128 KiB corner predicted from the other three.
+\newcommand{\RRProductFifteen}{0.840}% L1582
+\newcommand{\RRProductWithin}{1.5}% L39
+% Mechanism figures.
+\newcommand{\RRDispatchRemoved}{60--73}% L37
+\newcommand{\RRIndCostPoints}{6--9}% L37
+\newcommand{\RRIcacheGainPoints}{10--20}% L38
+\newcommand{\RRInstSavingFifteen}{18}% L39
+\newcommand{\RRInstSavingOlder}{5}% L39
+% The generated baseline table gives the 3.15 JIT's instruction change as
+% \InstPctJitOnFifteen percent against the default build; the 18% above is
+% against the JIT-off run of the same executable (geomean of per-kernel ratios).
+% Placement band of the JIT contrast, in points of the cycle ratio. The
+% generated \LayJpABand etc. are points of the speedup and are larger near
+% ratios well below 1 (2.1, 2.0, 1.8, 1.2 against 1.9, 1.2, 1.8, 0.8).
+\newcommand{\RRBandMin}{0.8}% L40
+\newcommand{\RRBandMax}{1.9}% L40
+\newcommand{\RRBandWS}{1.9}% L1646
+\newcommand{\RRBandWL}{1.2}% L1647
+\newcommand{\RRBandIS}{1.8}% L1648
+\newcommand{\RRBandIL}{0.8}% L1649
+\newcommand{\RRLevelRange}{0.993--1.011}% L40
+% Effect sizes the band is compared with.
+\newcommand{\RREffectInd}{7}% L1659
+\newcommand{\RREffectIcache}{15--17}% L1659
+% Validation set, in words.
+\newcommand{\RRValAheadBase}{1}% L35
+\newcommand{\RRStdAheadBase}{7}% L35
+\newcommand{\RRValAheadBoth}{6}% L59
+% Warm-up variant (48 iterations instead of 16), JIT on / JIT off.
+\newcommand{\RRWarmFifteenStd}{0.928}% L1706
+\newcommand{\RRWarmFifteenVar}{0.944}% L1706
+\newcommand{\RRWarmFourteenStd}{1.082}% L1705
+\newcommand{\RRWarmFourteenVar}{1.131}% L1705
+\newcommand{\RRWarmFifteenMove}{1.6}% L59
+\newcommand{\RRWarmFourteenMove}{5}% L59
+% Ranking of structures for the 3.15 JIT against its own control (points).
+\newcommand{\RRRankIcache}{30}% L50
+\newcommand{\RRRankIndirect}{20}% L50
+\newcommand{\RRRankBtb}{1.6}% L50
+\newcommand{\RRRankCond}{1.4}% L50
+
+% --- Finding 2: one shared dispatch jump ------------------------------------
+% Cycle ratios against 3.15 default at: no indirect predictor, SimpleIndirect
+% 256x2 (baseline), SimpleIndirect 1024x4, ITTAGE.
+\newcommand{\RRSwitchNone}{1.262}% L1521
+\newcommand{\RRSwitchBase}{1.092}% L1521
+\newcommand{\RRSwitchBig}{1.080}% L1521
+\newcommand{\RRSwitchIttage}{1.026}% L1521
+\newcommand{\RRClangNone}{1.231}% L1522
+\newcommand{\RRClangBase}{1.089}% L1522
+\newcommand{\RRClangBig}{1.088}% L1522
+\newcommand{\RRClangIttage}{1.028}% L1522
+\newcommand{\RRSharedCostNone}{23--26}% L42
+\newcommand{\RRSharedCostBase}{9}% L42
+\newcommand{\RRSharedCostIttage}{2.6--2.8}% L42
+% Share of indirect branches mispredicted (percent).
+\newcommand{\RRMissDefaultNone}{48.9}% L1524
+\newcommand{\RRMissDefaultBase}{18.0}% L1524
+\newcommand{\RRMissDefaultBig}{10.6}% L1524
+\newcommand{\RRMissDefaultIttage}{0.4}% L1524
+\newcommand{\RRMissSwitchNone}{84.7}% L1525
+\newcommand{\RRMissSwitchBase}{28.1}% L1525
+\newcommand{\RRMissSwitchBig}{16.2}% L1525
+\newcommand{\RRMissSwitchIttage}{0.5}% L1525
+\newcommand{\RRMissClangNone}{84.7}% L1526
+\newcommand{\RRMissClangBase}{27.9}% L1526
+\newcommand{\RRMissClangBig}{17.0}% L1526
+\newcommand{\RRMissClangIttage}{0.5}% L1526
+% How much faster the tail-call interpreter looks against a merged-dispatch build.
+\newcommand{\RRTailLooksNone}{26--29}% L42
+\newcommand{\RRTailLooksBase}{11}% L42
+\newcommand{\RRTailLooksIttage}{2}% L42
+% How closely the switch build and the clang-19 build agree.
+\newcommand{\RRControlsAgreePoints}{3}% L1533
+\newcommand{\RRControlsAgreeShare}{1}% L1533
+
+% --- Finding 3: the tail-call interpreter ------------------------------------
+% Matched same-alignment pairs, tail-call / default, eight-kernel geomean, for
+% the unperturbed, 32-byte and 64-byte builds.
+\newcommand{\RRTailFifteenA}{0.983}% L1401
+\newcommand{\RRTailFifteenB}{0.961}% L1401
+\newcommand{\RRTailFifteenC}{0.981}% L1401
+\newcommand{\RRTailFifteenSsitA}{0.990}% L1402
+\newcommand{\RRTailFifteenSsitB}{0.974}% L1402
+\newcommand{\RRTailFifteenSsitC}{0.983}% L1402
+\newcommand{\RRTailFourteenA}{1.007}% L1502
+\newcommand{\RRTailFourteenB}{1.002}% L1502
+\newcommand{\RRTailFourteenC}{1.002}% L1502
+\newcommand{\RRTailFourteenSsitA}{1.005}% L1503
+\newcommand{\RRTailFourteenSsitB}{0.995}% L1503
+\newcommand{\RRTailFourteenSsitC}{0.985}% L1503
+\newcommand{\RRTailFifteenCyclePct}{1.0--2.6}% L44
+\newcommand{\RRTailFifteenInstPct}{1.4}% L44
+\newcommand{\RRTailFourteenFaster}{1.5}% L44
+\newcommand{\RRTailFourteenSlower}{0.7}% L44
+\newcommand{\RRTailFourteenInstPct}{3.8}% L44
+\newcommand{\RRTailWorthMax}{2.5}% L44
+\newcommand{\RRTailEdgeEarly}{2--4}% L663
+\newcommand{\RRTailReportedFirst}{10--15}% L44
+\newcommand{\RRTailReportedCorrected}{3--5}% L44
+% Twelve matched geomeans (four hardware points, three alignments), 3.15.
+\newcommand{\RRTailTwelveMin}{0.961}% L1418
+\newcommand{\RRTailTwelveMax}{1.009}% L1418
+% The nbody store-set artifact: tail-call / default on nbody, table of 1024
+% entries then 4096 entries, unperturbed pair.
+\newcommand{\RRNbodySmall}{0.887}% L1403
+\newcommand{\RRNbodyLarge}{0.986}% L1403
+\newcommand{\RRNbodyArtifactPct}{11}% L57
+% PGO control builds, tail-call / default at the four corners.
+\newcommand{\RRTailPgoFifteenMin}{1.014}% L1739
+\newcommand{\RRTailPgoFifteenMax}{1.037}% L1739
+\newcommand{\RRTailPgoFourteenMin}{0.999}% L1740
+\newcommand{\RRTailPgoFourteenMax}{1.007}% L1740
+% Frame-pointer-free builds: instruction saving of tail-call against default.
+\newcommand{\RRTailInstNofpPct}{5.5}% L52
+\newcommand{\RRTailInstStdPct}{1.4}% L52
+\newcommand{\RRNofpTailVsDefault}{0.983}% L1764
+\newcommand{\RRFifteenInstOverFourteen}{4.2}% L52
+\newcommand{\RRFifteenInstOverFourteenNofp}{0.7}% L52
+
+% --- Finding 4: code placement ----------------------------------------------
+\newcommand{\RRPlaceMedian}{4--6}% L46
+\newcommand{\RRPlaceMax}{12}% L46
+\newcommand{\RRStackMax}{1.3}% L46
+\newcommand{\RRClaimKernelPct}{10}% L46
+\newcommand{\RRClaimGeoPoints}{2}% L46
+\newcommand{\RRSurviveEffectPct}{10}% L652
+
+% --- Supporting results and limits -------------------------------------------
+\newcommand{\RRPgoCycleCut}{12--16}% L58
+\newcommand{\RRPgoWithin}{1--2}% L58
+\newcommand{\RRRoiInstMin}{20}% L59
+\newcommand{\RRRoiInstMax}{90}% L59
+
+% --- The workload-drift episode ----------------------------------------------
+\newcommand{\RRAuditRuns}{3,047}% L1606
+\newcommand{\RRAuditCampaigns}{40}% L1606
+\newcommand{\RRDriftOnset}{09:42Z}% L62
+% The time the first drifted campaign started. The decision log (D30) dates the
+% harness edit "from about 09:50Z" and the launch brief of this write-up says
+% "around 10:00Z"; the audit shows the first PGO run at 09:42Z was already on
+% the edited harness, so the research report's time is used.
+\newcommand{\RRDriftCleanRuns}{1,900}% L1612
+\newcommand{\RRDriftRunsAffected}{420}% L676
+\newcommand{\RRAbcBefore}{42,502,145}% L1620
+\newcommand{\RRAbcAfter}{44,801,852}% L1620
+\newcommand{\RRRestoreProof}{16 of 16}% L1622
+\newcommand{\RRDriftDeltaMin}{5.7}% L1613
+\newcommand{\RRDriftDeltaMax}{6.3}% L1613
+\newcommand{\RRDriftRichMax}{2.6}% L1613
+% The generated \PgoDriftRichMax is 2.5 (the simulation worker's audit rounding);
+% the research report prints 2.6 and is used in the main text.
+\newcommand{\RRDriftNqueensMax}{0.51}% L1613
+\newcommand{\RRDriftOverHalf}{57}% L1613
+\newcommand{\RRDriftCells}{240}% L1613
+\newcommand{\RRDriftGFifteenMax}{0.32}% L1614
+\newcommand{\RRDriftGSixteenMax}{5.85}% L1615
+\newcommand{\RRValPartialRuns}{63}% L1622
+\newcommand{\RRValPlannedRuns}{144}% L1622
+\newcommand{\RRPgoReplacedDelta}{30}% L1732
+\newcommand{\RRPgoReplacedRich}{22}% L1732
+\newcommand{\RRPgoWithinMove}{0.2}% L62
+\newcommand{\RRPgoCrossMove}{1}% L62
+\newcommand{\RRPgoFirstWS}{0.944}% L1737
+\newcommand{\RRPgoFirstWL}{0.800}% L1737
+\newcommand{\RRPgoFirstIS}{1.009}% L1737
+\newcommand{\RRPgoFirstIL}{0.843}% L1737
+\newcommand{\RRDriftLostRuns}{180}% L679
+\newcommand{\RRDriftEarlyBound}{0.5}% L678
+
+% --- The course of the study --------------------------------------------------
+\newcommand{\RRTotalRuns}{3,590}% L684
+\newcommand{\RRTotalCampaigns}{49}% L684
+\newcommand{\RRHypConfirmed}{14}% L684
+\newcommand{\RRHypHalfWrong}{two}% L684
+\newcommand{\RRHypRefuted}{six}% L684
+\newcommand{\RRHypUntested}{two}% L684
+\newcommand{\RRFailuresEarly}{four}% L63
+\newcommand{\RRFailuresEarlyRuns}{1,000}% L63

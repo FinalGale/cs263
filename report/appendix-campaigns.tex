@@ -1,0 +1,657 @@
+% Appendix: the campaign-by-campaign record.
+% These subsections are the report as it stood while the simulations ran, one
+% per campaign, in the order the campaigns were analysed. They were moved here
+% unchanged when the main text was reorganised around the four findings, except
+% that tables and figures now shown in the main text are replaced by a pointer.
+% Prose is in results-*.tex; every number comes from a generated macro.
+
+\section{Baseline detail}
+\label{sec:baseline}
+
+\begin{table}[H]
+\centering\scriptsize
+\input{\GeneratedDir/tab-baseline-counters.tex}
+\caption{Counters on the O3 baseline (measured region).}
+\label{tab:counters}
+\end{table}
+
+\input{results-summary.tex}
+
+\input{results-baseline.tex}
+
+\section{Campaign record: hardware sensitivity and control builds}
+\label{sec:sweeps}
+
+Each sweep changes one parameter of the baseline and reruns the engine matrix.
+Sensitivity is the geomean, over benchmarks, of an engine's cycles at a setting divided by its cycles at the baseline setting.
+
+\subsection{Indirect branch predictor (P1)}
+
+The predictor is set to none (BTB targets only), the baseline SimpleIndirect 256$\times$2, a 4$\times$ larger SimpleIndirect (1024$\times$4), or the 64 KB ITTAGE.
+This tests the folklore that interpreters live or die by indirect-branch prediction (Ertl and Gregg, 2003) against Rohou et al.'s finding (CGO 2015) that modern predictors make it ``no longer critical''.
+The merged-dispatch control takes part only in this sweep.
+
+The P1 figure is Figure~\ref{fig:p1} in Section~\ref{sec:f-jit}.
+
+\begin{table}[H]
+\centering\scriptsize
+\input{\GeneratedDir/tab-p1-sens.tex}
+\caption{P1 sensitivity, all releases.}
+\end{table}
+
+\begin{table}[H]
+\centering\scriptsize
+\input{\GeneratedDir/tab-p1-speedup.tex}
+\caption{P1: speedup over the same release's default at each setting.}
+\end{table}
+
+\input{results-p1.tex}
+
+\subsection{Conditional branch predictor (P2)}
+
+The conditional predictor is changed from the baseline TournamentBP to BiModeBP, LTAGE or TAGE-SC-L (64 KB), with gem5's default sizes for each; the indirect predictor, BTB and RAS are unchanged.
+This tests whether engine differences, especially the JIT's, depend on conditional-branch prediction quality.
+Conditional MPKI is the mean, over the eight kernels, of mispredicted conditional direct branches per 1000 retired instructions.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{\GeneratedDir/fig-p2.pdf}
+\caption{P2, CPython 3.15.2. Left: each engine's cycles relative to its own baseline. Right: speedup over 3.15 default at each predictor.}
+\end{figure}
+
+\begin{table}[H]
+\centering\scriptsize
+\input{\GeneratedDir/tab-p2-sens.tex}
+\caption{P2 sensitivity, all releases.}
+\end{table}
+
+\begin{table}[H]
+\centering\scriptsize
+\input{\GeneratedDir/tab-p2-speedup.tex}
+\caption{P2: speedup over the same release's default at each predictor.}
+\end{table}
+
+\input{results-p2.tex}
+
+\subsection{Branch target buffer (P3)}
+
+The BTB (SimpleBTB, baseline 4096 entries, direct-mapped) is varied in entries at one way, and in associativity at the baseline size.
+This is a screening sweep over four kernels (richards, nbody, fannkuch, raytrace) and the default, tail-call and JIT-on engines.
+BTB-miss MPKI is the mean, over those kernels, of mispredicted direct conditional, direct unconditional and direct-call branches whose BTB lookup missed, per 1000 retired instructions. (gem5's \texttt{mispredictDueToBTBMiss} total also counts every indirect misprediction, because indirect jumps are not installed in the BTB when an indirect predictor exists, so we use only the direct components.)
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{\GeneratedDir/fig-p3.pdf}
+\caption{P3, CPython 3.15.2. Left: each engine's cycles relative to its own baseline. Right: speedup over 3.15 default at each BTB setting.}
+\end{figure}
+
+\begin{table}[H]
+\centering\scriptsize
+\input{\GeneratedDir/tab-p3-sens.tex}
+\caption{P3 sensitivity, all releases (BTB entries $\times$ ways).}
+\end{table}
+
+\begin{table}[H]
+\centering\scriptsize
+\input{\GeneratedDir/tab-p3-speedup.tex}
+\caption{P3: speedup over the same release's default at each BTB setting.}
+\end{table}
+
+\input{results-p3.tex}
+
+\subsection{L1 instruction-cache size (P4)}
+
+The L1 instruction cache (baseline 32~KiB, 8-way) is varied in size at fixed associativity.
+Like P3, this is a screening sweep over four kernels and three engines per release.
+L1I MPKI is the mean, over those kernels, of L1I misses per 1000 retired instructions.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{\GeneratedDir/fig-p4.pdf}
+\caption{P4, CPython 3.15.2. Left: each engine's cycles relative to its own baseline. Right: speedup over 3.15 default at each L1I size.}
+\end{figure}
+
+\begin{table}[H]
+\centering\scriptsize
+\input{\GeneratedDir/tab-p4-sens.tex}
+\caption{P4 sensitivity, all releases (L1I size).}
+\end{table}
+
+\begin{table}[H]
+\centering\scriptsize
+\input{\GeneratedDir/tab-p4-speedup.tex}
+\caption{P4: speedup over the same release's default at each L1I size.}
+\end{table}
+
+\input{results-p4.tex}
+
+\subsection{Indirect predictor capacity (P5)}
+
+The SimpleIndirect predictor is varied in capacity (sets $\times$ ways) with the algorithm fixed: 64$\times$2, the baseline 256$\times$2, and 4096$\times$4.
+Like P3 and P4, this is a four-kernel screening sweep over the default, tail-call and JIT-on engines.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{\GeneratedDir/fig-p5.pdf}
+\caption{P5, CPython 3.15.2. Left: each engine's cycles relative to its own baseline. Right: speedup over 3.15 default at each capacity.}
+\end{figure}
+
+\begin{table}[H]
+\centering\scriptsize
+\input{\GeneratedDir/tab-p5-sens.tex}
+\caption{P5 sensitivity, all releases (SimpleIndirect sets $\times$ ways).}
+\end{table}
+
+\begin{table}[H]
+\centering\scriptsize
+\input{\GeneratedDir/tab-p5-speedup.tex}
+\caption{P5: speedup over the same release's default at each capacity.}
+\end{table}
+
+\input{results-p5.tex}
+
+\subsection{L1 instruction prefetcher (F1)}
+
+The L1 instruction cache gets gem5's \texttt{TaggedPrefetcher} at its default parameters; the baseline has no prefetcher.
+This sweep covers all eight kernels and the default, tail-call and JIT-on engines of every release.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{\GeneratedDir/fig-p7.pdf}
+\caption{L1I prefetcher, CPython 3.15.2. Left: each engine's cycles relative to its own baseline. Right: speedup over 3.15 default.}
+\end{figure}
+
+\begin{table}[H]
+\centering\scriptsize
+\input{\GeneratedDir/tab-p7-sens.tex}
+\caption{L1I prefetcher sensitivity, all releases.}
+\end{table}
+
+\begin{table}[H]
+\centering\scriptsize
+\input{\GeneratedDir/tab-p7-speedup.tex}
+\caption{L1I prefetcher: speedup over the same release's default.}
+\end{table}
+
+\input{results-p7.tex}
+
+\subsection{Large L1 instruction cache (F2)}
+
+L1I of 128 and 512~KiB (associativity 8) against the baseline 32~KiB; 512~KiB is a capacity-unlimited reference, not a realistic design point. Six kernels (richards, nbody, fannkuch, raytrace, nqueens, deltablue) and the default, tail-call and JIT-on engines.
+
+The F2 figure is Figure~\ref{fig:f2} in Section~\ref{sec:f-jit}.
+
+\begin{table}[H]
+\centering\scriptsize
+\input{\GeneratedDir/tab-f2-sens.tex}
+\caption{Large L1 instruction cache (F2): sensitivity, all releases.}
+\end{table}
+
+\begin{table}[H]
+\centering\scriptsize
+\input{\GeneratedDir/tab-f2-speedup.tex}
+\caption{Large L1 instruction cache (F2): speedup over the same release's default.}
+\end{table}
+
+\input{results-f2.tex}
+
+\subsection{L1I size on nqueens and deltablue (F3)}
+
+The P4 sizes (8, 16, 64~KiB) on the two kernels the P4 screening sweep left out, for the default, tail-call and JIT-on engines.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{\GeneratedDir/fig-f3.pdf}
+\caption{F3, CPython 3.15.2. Left: cycles relative to each engine's own 32~KiB baseline. Right: speedup over 3.15 default.}
+\end{figure}
+
+\begin{table}[H]
+\centering\scriptsize
+\input{\GeneratedDir/tab-f3-sens.tex}
+\caption{L1I size on nqueens and deltablue (F3): sensitivity, all releases.}
+\end{table}
+
+\begin{table}[H]
+\centering\scriptsize
+\input{\GeneratedDir/tab-f3-speedup.tex}
+\caption{L1I size on nqueens and deltablue (F3): speedup over the same release's default.}
+\end{table}
+
+\input{results-f3.tex}
+
+\subsection{L2 size across releases (F4)}
+
+L2 of 256~KiB and 4~MiB against the baseline 1~MiB, for the default builds of all four releases on \texttt{deltablue} and \texttt{go}. This tests whether part of the 3.12 to 3.13 gain on these kernels is a memory-footprint effect.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{\GeneratedDir/fig-f4.pdf}
+\caption{F4, default builds of 3.15 shown. Cycles relative to the same build at 1~MiB.}
+\end{figure}
+
+\begin{table}[H]
+\centering\scriptsize
+\input{\GeneratedDir/tab-f4-sens.tex}
+\caption{L2 size across releases (F4): sensitivity, all releases.}
+\end{table}
+
+\input{results-f4.tex}
+
+\subsection{A second reference baseline with ITTAGE (G1, G2)}
+
+The single-change sweeps above all start from a core whose indirect predictor leaves 12--14\% of interpreter cycles as dispatch mispredictions (P1).
+To ask whether the JIT wins on a core that has \emph{both} a strong indirect predictor and an adequate instruction cache, the project owner approved exactly one second named baseline, \texttt{baseline-ittage}: the baseline with gem5's ITTAGE as its indirect predictor, identical to P1's ITTAGE point (D18).
+Its reference runs are those of \texttt{p1-indirect-v1}; one run from the new hardware specification reproduced their cycle and instruction counts exactly.
+The campaigns below change one field from that baseline, for 3.15 and all four engines on six kernels.
+
+\subsection{L1I size and prefetcher from the ITTAGE baseline (G1)}
+
+L1I 128~KiB, 512~KiB (capacity-unlimited reference) and the Tagged prefetcher.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{\GeneratedDir/fig-g1.pdf}
+\caption{G1, CPython 3.15.2. Left: cycles relative to each engine's ITTAGE baseline. Right: speedup over 3.15 default.}
+\end{figure}
+
+\begin{table}[H]
+\centering\scriptsize
+\input{\GeneratedDir/tab-g1-sens.tex}
+\caption{L1I size and prefetcher from the ITTAGE baseline (G1): sensitivity (3.15, all four engines).}
+\end{table}
+
+\begin{table}[H]
+\centering\scriptsize
+\input{\GeneratedDir/tab-g1-speedup.tex}
+\caption{L1I size and prefetcher from the ITTAGE baseline (G1): speedup over 3.15 default.}
+\end{table}
+
+\input{results-g1.tex}
+
+\subsection{64~KiB L1I and 4-way BTB from the ITTAGE baseline (G2)}
+
+L1I 64~KiB and BTB associativity 4 at 4096 entries.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{\GeneratedDir/fig-g2.pdf}
+\caption{G2, CPython 3.15.2. Left: cycles relative to each engine's ITTAGE baseline. Right: speedup over 3.15 default.}
+\end{figure}
+
+\begin{table}[H]
+\centering\scriptsize
+\input{\GeneratedDir/tab-g2-sens.tex}
+\caption{64~KiB L1I and 4-way BTB from the ITTAGE baseline (G2): sensitivity (3.15, all four engines).}
+\end{table}
+
+\begin{table}[H]
+\centering\scriptsize
+\input{\GeneratedDir/tab-g2-speedup.tex}
+\caption{64~KiB L1I and 4-way BTB from the ITTAGE baseline (G2): speedup over 3.15 default.}
+\end{table}
+
+\input{results-g2.tex}
+
+\subsection{Store-set predictor (F5)}
+
+The memory-dependence (store-set) predictor of the O3 core is varied in two single-field points: a 4096-entry identifier table (baseline 1024), and a clearing period of 4,000,000 memory instructions (baseline 250,000).
+All twelve engine configurations run on four kernels (nbody, nqueens, richards, deltablue).
+Mem-order MPKI is the mean number of memory-order violations (each squashes the pipeline) per 1000 retired instructions.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{\GeneratedDir/fig-f5.pdf}
+\caption{F5, CPython 3.15.2. Left: each engine's cycles relative to its own baseline. Right: speedup over 3.15 default.}
+\end{figure}
+
+\begin{table}[H]
+\centering\scriptsize
+\input{\GeneratedDir/tab-f5-sens.tex}
+\caption{Store-set predictor sensitivity, all releases and engines.}
+\end{table}
+
+\begin{table}[H]
+\centering\scriptsize
+\input{\GeneratedDir/tab-f5-speedup.tex}
+\caption{Store-set predictor: speedup over the same release's default.}
+\end{table}
+
+\input{results-f5.tex}
+
+\subsection{Load-queue size (F6)}
+
+The load queue of the O3 core (baseline 32 entries, store queue 32) is raised to 64 and 128 entries.
+All twelve engine configurations run on four kernels (nbody, spectral\_norm, fannkuch, deltablue).
+Full-queue MPKI is the mean number of rename stalls on a full load queue or issue queue per 1000 retired instructions.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{\GeneratedDir/fig-f6.pdf}
+\caption{F6, CPython 3.15.2. Left: each engine's cycles relative to its own baseline. Right: speedup over 3.15 default.}
+\end{figure}
+
+\begin{table}[H]
+\centering\scriptsize
+\input{\GeneratedDir/tab-f6-sens.tex}
+\caption{Load-queue sensitivity, all releases and engines.}
+\end{table}
+
+\begin{table}[H]
+\centering\scriptsize
+\input{\GeneratedDir/tab-f6-speedup.tex}
+\caption{Load queue: speedup over the same release's default.}
+\end{table}
+
+\input{results-f6.tex}
+
+\subsection{L1 data-cache size (F7)}
+
+The L1 data cache (baseline 32~KiB, 8-way) is halved to 16~KiB and doubled to 64~KiB.
+Four kernels (richards, deltablue, raytrace, go) and the default, tail-call and JIT-on engines of every release run at each size.
+L1D MPKI is the mean number of L1D misses per 1000 retired instructions.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{\GeneratedDir/fig-f7.pdf}
+\caption{F7, CPython 3.15.2. Left: each engine's cycles relative to its own baseline. Right: speedup over 3.15 default.}
+\end{figure}
+
+\begin{table}[H]
+\centering\scriptsize
+\input{\GeneratedDir/tab-f7-sens.tex}
+\caption{L1D-size sensitivity, all releases.}
+\end{table}
+
+\begin{table}[H]
+\centering\scriptsize
+\input{\GeneratedDir/tab-f7-speedup.tex}
+\caption{L1D size: speedup over the same release's default.}
+\end{table}
+
+\input{results-f7.tex}
+
+\subsection{The JIT against its own control (F8, F9)}
+
+The L1I campaigns above use the default engine as the JIT's reference.
+The JIT-enabled build with the JIT switched off (JIT off) is the closer control, because it is the same executable.
+F8 runs the JIT-off builds of 3.13, 3.14 and 3.15 at L1I sizes of 8, 16, 64 and 128~KiB, and F9 with the Tagged prefetcher; the JIT-on and default numbers at each point come from the screening campaigns that ran the same points and kernels.
+
+The F8 table is Table~\ref{tab:f8} in Section~\ref{sec:f-jit}.
+
+\input{results-f8.tex}
+
+\begin{table}[H]
+\centering\scriptsize
+\input{\GeneratedDir/tab-f9.tex}
+\caption{F9: JIT on, default and JIT off with the Tagged L1I prefetcher (eight kernels).}
+\end{table}
+
+\input{results-f9.tex}
+
+\subsection{BTB on nqueens and deltablue (F10)}
+
+The P3 BTB points (512 and 16384 entries direct-mapped, 4096 entries 4-way; the 1024-entry point is not repeated) on the two kernels the P3 screening sweep left out, for the default, tail-call and JIT-on engines.
+BTB-miss MPKI is as defined for P3.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{\GeneratedDir/fig-f10.pdf}
+\caption{F10, CPython 3.15.2. Left: each engine's cycles relative to its own baseline. Right: speedup over 3.15 default.}
+\end{figure}
+
+\begin{table}[H]
+\centering\scriptsize
+\input{\GeneratedDir/tab-f10-sens.tex}
+\caption{BTB sensitivity on nqueens and deltablue, all releases.}
+\end{table}
+
+\begin{table}[H]
+\centering\scriptsize
+\input{\GeneratedDir/tab-f10-speedup.tex}
+\caption{BTB on nqueens and deltablue: speedup over the same release's default.}
+\end{table}
+
+\input{results-f10.tex}
+
+\begin{table}[H]
+\centering\scriptsize
+\input{\GeneratedDir/tab-f11.tex}
+\caption{F11: JIT on, default and JIT off across BTB configurations (six kernels).}
+\end{table}
+
+\input{results-f11.tex}
+
+\subsection{L1I size on spectral\_norm and go (F12)}
+
+The L1I sizes 16, 64 and 128~KiB for all twelve engine configurations (including the JIT-off control) on the two kernels the screening L1I sweeps left out.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{\GeneratedDir/fig-f12.pdf}
+\caption{F12, CPython 3.15.2. Left: cycles relative to each engine's own 32~KiB baseline. Right: speedup over 3.15 default.}
+\end{figure}
+
+\begin{table}[H]
+\centering\scriptsize
+\input{\GeneratedDir/tab-f12-sens.tex}
+\caption{L1I size on spectral\_norm and go (F12): sens.}
+\end{table}
+
+\begin{table}[H]
+\centering\scriptsize
+\input{\GeneratedDir/tab-f12-speedup.tex}
+\caption{L1I size on spectral\_norm and go (F12): speedup.}
+\end{table}
+
+\input{results-f12.tex}
+
+\subsection{L1I associativity (F13)}
+
+L1I associativity of 16 and 64 ways at 32~KiB (baseline 8) for all twelve engine configurations on fannkuch, nqueens, richards and raytrace.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{\GeneratedDir/fig-f13.pdf}
+\caption{F13, CPython 3.15.2. Left: cycles relative to each engine's own 8-way baseline. Right: speedup over 3.15 default.}
+\end{figure}
+
+\begin{table}[H]
+\centering\scriptsize
+\input{\GeneratedDir/tab-f13-sens.tex}
+\caption{L1I associativity (F13): sens.}
+\end{table}
+
+\begin{table}[H]
+\centering\scriptsize
+\input{\GeneratedDir/tab-f13-speedup.tex}
+\caption{L1I associativity (F13): speedup.}
+\end{table}
+
+\input{results-f13.tex}
+
+\subsection{Older releases from the ITTAGE baseline (G8)}
+
+G1 and G2 for 3.15 are extended to 3.13 and 3.14: L1I 64 and 128~KiB from the ITTAGE reference baseline, all engines of those releases, six kernels.
+
+\begin{table}[H]
+\centering\scriptsize
+\input{\GeneratedDir/tab-g8-sens.tex}
+\caption{G8 sensitivity (cycles relative to the ITTAGE baseline).}
+\end{table}
+
+\begin{table}[H]
+\centering\scriptsize
+\input{\GeneratedDir/tab-g8-speedup.tex}
+\caption{G8: speedup over the same release's default.}
+\end{table}
+
+\input{results-g8.tex}
+
+\subsection{Switch dispatch with the same compiler (G10, side experiment)}
+
+A labelled control build, \texttt{default-switch}: 3.15 \texttt{default} configured with \texttt{--without-computed-gotos}, identical otherwise (decision D24).
+It is the classic switch-dispatch baseline of the dispatch literature, built with the project's compiler, so it removes the caveat that the clang-19 control differs in more than dispatch.
+P1's four indirect-predictor points were run on all eight kernels.
+
+The G10 table is Table~\ref{tab:g10} in Section~\ref{sec:f-dispatch}.
+
+\input{results-g10.tex}
+
+\subsection{Frame pointers (G11)}
+
+3.15 builds with frame pointers by default (PEP 831). Two control builds of 3.15, \texttt{default-nofp} and \texttt{tailcall-nofp}, are configured with \texttt{--without-frame-pointers}, everything else identical (clang~21.1.8, static, no PGO, no LTO); this is a labelled control, not a replacement for the standard engines.
+
+\begin{table}[H]
+\centering\scriptsize
+\input{\GeneratedDir/tab-g11.tex}
+\caption{G11: the frame-pointer-free builds against the matching 3.15 standard engines at the original baseline and with a 4096-entry store-set table.}
+\label{tab:g11}
+\end{table}
+
+\input{results-g11.tex}
+
+\subsection{Profile-guided optimisation controls (G13)}
+
+Every other build in this study is compiled without PGO, as most published tail-call and JIT figures are not.
+Five PGO builds (3.15 default, tail-call, JIT; 3.14 default, tail-call) are therefore run as labelled controls at the original baseline, the ITTAGE baseline and with a 4096-entry store-set table (decision D25).
+
+\begin{table}[H]
+\centering\scriptsize
+\input{\GeneratedDir/tab-pgo-a.tex}
+\caption{PGO builds against the standard builds at the original baseline.}
+\end{table}
+
+\begin{table}[H]
+\centering\scriptsize
+\input{\GeneratedDir/tab-pgo-sens.tex}
+\caption{Hardware sensitivity of the PGO builds against that of the standard builds.}
+\end{table}
+
+The table of JIT on over JIT off in the 3.15 PGO build is Table~\ref{tab:pgojit} in Section~\ref{sec:f-jit}.
+
+\input{results-g13.tex}
+
+\paragraph{PGO builds with a larger instruction cache (G14, G15).}
+\input{results-g14.tex}
+
+\section{Campaign record: layout controls}
+\label{sec:layout}
+
+The stack-padding repeats of the baseline change the layout of the initial stack and not the code, so they understate how far two builds of the same design can differ.
+To measure that, the project owner approved a layout control (decision D18): four extra 3.15 builds, default and tail-call each configured with \texttt{CFLAGS=-falign-functions=32} and \texttt{=64}, which aligns every function start to that many bytes (the clang default is 16) and changes nothing inside a function.
+Each is run at the baseline hardware on all eight kernels.
+
+The G3 table is Table~\ref{tab:layout} in Section~\ref{sec:f-layout}.
+
+\input{results-g3.tex}
+
+\subsection{The layout band at other hardware points (G4, G5)}
+
+The four layout rebuilds were run at the baseline with a 128~KiB L1I (G4) and at the ITTAGE reference baseline (G5), on all eight kernels.
+The columns are those of Table~\ref{tab:layout}.
+
+\begin{table}[H]
+\centering\scriptsize
+\input{\GeneratedDir/tab-g4.tex}
+\caption{G4: layout spread and matched-pair tail-call speedup with a 128~KiB L1I.}
+\end{table}
+
+\begin{table}[H]
+\centering\scriptsize
+\input{\GeneratedDir/tab-g5.tex}
+\caption{G5: layout spread and matched-pair tail-call speedup at the ITTAGE baseline.}
+\end{table}
+
+\input{results-g45.tex}
+
+\subsection{The store-set effect across layouts (G7a, G7b)}
+
+The G7a table is Table~\ref{tab:g7a} in Section~\ref{sec:f-tailcall}.
+
+\input{results-g7.tex}
+
+\subsection{Layout rebuilds of the JIT build (G6)}
+
+The two layout rebuilds of the 3.15 JIT-capable build, each run with the JIT off and on at the baseline hardware on all eight kernels.
+
+\begin{table}[H]
+\centering\scriptsize
+\input{\GeneratedDir/tab-layout-jit.tex}
+\caption{G6: layout spread of the JIT-off and JIT-on runs and the JIT-on speedup over JIT off in each layout.}
+\label{tab:layoutjit}
+\end{table}
+
+\input{results-g6.tex}
+
+\subsection{The placement band of the JIT at the headline points (G16)}
+
+The G16 table is Table~\ref{tab:layoutjitpoints} in Section~\ref{sec:f-jit}.
+
+\input{results-g16.tex}
+
+\subsection{Layout rebuilds of CPython 3.14 (G9)}
+
+\begin{table}[H]
+\centering\scriptsize
+\input{\GeneratedDir/tab-g9a.tex}
+\caption{G9a: 3.14 layout spread and matched-pair tail-call speedup at the baseline.}
+\end{table}
+
+The G9b table is Table~\ref{tab:g9b} in Section~\ref{sec:f-tailcall}.
+
+\input{results-g9.tex}
+
+\section{Campaign record: validation kernels and warm-up}
+\label{sec:validation}
+
+\subsection{Kernels the JIT contrast was not designed on (G18)}
+
+The table of geomeans on the six validation kernels is Table~\ref{tab:valgeo} in Section~\ref{sec:f-jit}.
+
+\begin{table}[H]
+\centering\scriptsize
+\input{\GeneratedDir/tab-val.tex}
+\caption{G18: executor counts and 3.15 JIT-on speedup per validation kernel.}
+\label{tab:valkern}
+\end{table}
+
+\begin{table}[H]
+\centering\scriptsize
+\input{\GeneratedDir/tab-ina.tex}
+\caption{G18 check: kernels expected to give the JIT little to compile, original baseline.}
+\label{tab:ina}
+\end{table}
+
+\begin{table}[H]
+\centering\scriptsize
+\input{\GeneratedDir/tab-ina-disp.tex}
+\caption{G18 check: dispatch-count ratio of JIT on over JIT off (committed indirect unconditional jumps), original baseline.}
+\label{tab:inadisp}
+\end{table}
+
+\begin{table}[H]
+\centering\scriptsize
+\input{\GeneratedDir/tab-fil.tex}
+\caption{G18 fill: executors and the 3.15 JIT-on speedup of \texttt{generators} and \texttt{deepcopy} at three more hardware points.}
+\label{tab:fil}
+\end{table}
+
+\input{results-g18.tex}
+
+\subsection{A longer warm-up (G17)}
+
+\begin{table}[H]
+\centering\scriptsize
+\input{\GeneratedDir/tab-warm-ratio.tex}
+\caption{G17: JIT-off over JIT-on cycles with 16 warm-up iterations (standard suite) and 48 (labelled variant), original baseline; each ratio is inside its own variant.}
+\label{tab:warmratio}
+\end{table}
+
+\begin{table}[H]
+\centering\scriptsize
+\input{\GeneratedDir/tab-warm-exec.tex}
+\caption{G17: executors of the JIT-on run and dispatch-count ratio (JIT on / JIT off), 16 / 48 warm-up iterations.}
+\label{tab:warmexec}
+\end{table}
+
+\input{results-g17.tex}
