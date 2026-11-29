@@ -1,0 +1,31 @@
+{
+  "name": "l3-layout-ittage-v1",
+  "description": "G5 (research report 0.0, v1.13): the four existing layout-control builds (3.15 default and tailcall with -falign-functions=32 and 64, D18) at the second reference baseline baseline-ittage (configs/hardware/baseline-ittage.json, no overrides), all 8 kernels, pad r0. The unperturbed references are p1-indirect-v1 ind-ittage r0 for default and tailcall. Existing builds only.",
+  "hardware": "configs/hardware/baseline-ittage.json",
+  "suite": "benchmarks/pyperf/suite.json",
+  "baseline_campaign": "p1-indirect-v1",
+  "versions": [
+    "3.15"
+  ],
+  "controls_only": true,
+  "controls": [
+    "default-fa32",
+    "default-fa64",
+    "tailcall-fa32",
+    "tailcall-fa64"
+  ],
+  "points": [
+    {
+      "id": "baseline",
+      "parameter": "none",
+      "value": "baseline-ittage hardware",
+      "set": []
+    }
+  ],
+  "repeats": [
+    {
+      "id": "r0",
+      "pad": 0
+    }
+  ]
+}

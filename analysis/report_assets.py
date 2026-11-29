@@ -458,19 +458,19 @@ def main():
                         disp_max = max(disp_max, abs(int(x["committed_IndirectUncond"] - y["committed_IndirectUncond"])))
             put("LayCtlInstMaxPct", f"{inst_max:.3f}")
             put("LayCtlDispMax", str(disp_max))
-            tail_all = []
-            straddle = 0
+            # Matched same-alignment pairs: (default, tail-call) built with the same -falign-functions value
+            # (unperturbed = clang's default of 16, then 32, then 64). Mixing alignments would conflate two changes.
+            pairs = [(lk, builds["Default"][1][i][1], builds["TailCall"][1][i][1]) for i, (lk, _) in enumerate(builds["Default"][1])]
+            spread_rows = []
+            stable = 0
             for b in BENCHES:
-                row = [BKEY[b] and tex_escape(b.replace("_", " "))]
-                spans = {}
+                row = [tex_escape(b.replace("_", " "))]
                 for ek, (eng, bl) in builds.items():
                     cs = [cyc[(e, b)]["cycles"] for _, e in bl]
-                    spans[ek] = (max(cs) - min(cs)) / cyc[(eng, b)]["cycles"] * 100
-                    row.append(f"{spans[ek]:.1f}")
-                sp = [cyc[(d, b)]["cycles"] / cyc[(t, b)]["cycles"] for _, d in builds["Default"][1] for _, t in builds["TailCall"][1]]
-                base_sp = cyc[("default", b)]["cycles"] / cyc[("tailcall", b)]["cycles"]
-                straddle += min(sp) < 1.0 < max(sp)
-                row += [f"{base_sp:.3f}", f"{min(sp):.3f}--{max(sp):.3f}"]
+                    row.append(f"{(max(cs) - min(cs)) / cyc[(eng, b)]['cycles'] * 100:.1f}")
+                sp = [cyc[(d, b)]["cycles"] / cyc[(t, b)]["cycles"] for _, d, t in pairs]
+                stable += (min(sp) > 1.0) or (max(sp) < 1.0)
+                row += [f"{sp[0]:.3f}", f"{sp[1]:.3f}", f"{sp[2]:.3f}", "yes" if (min(sp) > 1.0 or max(sp) < 1.0) else "no"]
                 spread_rows.append(row)
             for ek, (eng, bl) in builds.items():
                 allspans = sorted((max(cyc[(e, b)]["cycles"] for _, e in bl) - min(cyc[(e, b)]["cycles"] for _, e in bl))
@@ -478,19 +478,17 @@ def main():
                 put(f"LayCtl{ek}SpreadMax", f"{allspans[-1]:.1f}")
                 put(f"LayCtl{ek}SpreadMin", f"{allspans[0]:.1f}")
                 put(f"LayCtl{ek}SpreadMedian", f"{allspans[len(allspans) // 2]:.1f}")
-            for d in builds["Default"][1]:
-                for t in builds["TailCall"][1]:
-                    tail_all.append(gmean([cyc[(d[1], b)]["cycles"] / cyc[(t[1], b)]["cycles"] for b in BENCHES]))
-            put("LayCtlTailBase", f2(gmean([cyc[("default", b)]["cycles"] / cyc[("tailcall", b)]["cycles"] for b in BENCHES]), ".3f"))
-            put("LayCtlTailMin", f2(min(tail_all), ".3f"))
-            put("LayCtlTailMax", f2(max(tail_all), ".3f"))
-            put("LayCtlTailStraddle", str(straddle))
+            for lk, d, t in pairs:
+                put(f"LayCtlTail{lk}", f2(gmean([cyc[(d, b)]["cycles"] / cyc[(t, b)]["cycles"] for b in BENCHES]), ".3f"))
+            put("LayCtlTailStable", str(stable))
+            put("LayCtlTailFlip", str(len(BENCHES) - stable))
             put("LayCtlKernels", str(len(BENCHES)))
             write(out, "tab-layout-control.tex", table(
-                "@{}lrrrr@{}", ["Kernel", "default spread (\\%)", "tail-call spread (\\%)", "tail-call speedup, unperturbed", "tail-call speedup, 9 layout pairs"],
+                "@{}lrrrrrr@{}", ["Kernel", "default spread (\\%)", "tail-call spread (\\%)", "unperturbed", "align 32", "align 64", "sign stable"],
                 spread_rows,
                 note="Spread = (max - min) / unperturbed cycles over the three layouts (unperturbed, -falign-functions=32, =64) of one engine. "
-                     "Speedup = default cycles / tail-call cycles; the nine pairs combine every default layout with every tail-call layout."))
+                     "The next three columns are the tail-call speedup over default (default cycles / tail-call cycles) for the matched pair built with the same alignment "
+                     "(unperturbed pair, both aligned to 32, both aligned to 64); sign stable = all three on the same side of 1.0."))
         gate = data / "analysis/g3/gate-static.json"
         if gate.exists():
             gj = json.loads(gate.read_text())
