@@ -1,0 +1,26 @@
+{
+  "name": "p9-fetchwidth-v1",
+  "description": "G19 (research report 0.0): fetchWidth 4 (baseline 8) for 3.15, all four standard engines x all 8 kernels. One field from the baseline (cpu.o3_params.fetchWidth). Read only on the kernels where fetch waits on the I-cache for under 15% of cycles at the baseline in both jit-off and jit-on (nbody, spectral_norm, fannkuch); closes H10 and the deferred fetch-width item. Baseline point = baseline-v1 r0. Queued from the research report's Next sweep queue v1.25/v1.26 (section 0.0); standing captain approval. Existing builds unless stated.",
+  "hardware": "configs/hardware/baseline.json",
+  "suite": "benchmarks/pyperf/suite.json",
+  "baseline_campaign": "baseline-v1",
+  "versions": [
+    "3.15"
+  ],
+  "points": [
+    {
+      "id": "fetch-4",
+      "parameter": "fetch width",
+      "value": "4 (baseline 8)",
+      "set": [
+        "cpu.o3_params.fetchWidth=4"
+      ]
+    }
+  ],
+  "repeats": [
+    {
+      "id": "r0",
+      "pad": 0
+    }
+  ]
+}

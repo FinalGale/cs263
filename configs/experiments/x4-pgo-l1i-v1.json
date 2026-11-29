@@ -1,0 +1,42 @@
+{
+  "name": "x4-pgo-l1i-v1",
+  "description": "G14 (research report 0.0): the PGO controls of G13 (D25) at an L1I of 128 KiB on the original baseline (l1i-128k) and on baseline-ittage (b-l1i-128k): the PGO counterpart of the L1I table. 6 PGO engine configs x 8 kernels x 2 points = 96 runs. Labelled controls; one more placement of each engine's code (read within-executable contrasts, not cross-build differences below about 5 points). Run after G13a. Queued from the research report's Next sweep queue v1.25/v1.26 (section 0.0); standing captain approval. Existing builds unless stated.",
+  "hardware": "configs/hardware/baseline.json",
+  "suite": "benchmarks/pyperf/suite.json",
+  "baseline_campaign": "baseline-v1",
+  "versions": [
+    "3.15",
+    "3.14"
+  ],
+  "controls_only": true,
+  "controls": [
+    "default-pgo",
+    "tailcall-pgo",
+    "jit-pgo"
+  ],
+  "points": [
+    {
+      "id": "l1i-128k",
+      "parameter": "L1I size",
+      "value": "128 KiB (baseline.json)",
+      "set": [
+        "caches.l1i.size=128KiB"
+      ]
+    },
+    {
+      "id": "b-l1i-128k",
+      "parameter": "L1I size",
+      "value": "128 KiB (baseline-ittage.json)",
+      "set": [
+        "caches.l1i.size=128KiB"
+      ],
+      "hardware": "configs/hardware/baseline-ittage.json"
+    }
+  ],
+  "repeats": [
+    {
+      "id": "r0",
+      "pad": 0
+    }
+  ]
+}
