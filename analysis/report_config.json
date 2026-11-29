@@ -910,7 +910,7 @@
             "point": "b-l1i-128k"
           },
           {
-            "campaign": "b4-ittage-l1i128-rest-v1",
+            "campaign": "b4-ittage-l1i128-rest-v2",
             "point": "b-l1i-128k"
           },
           {
@@ -945,7 +945,7 @@
     ]
   },
   "layout_jit_points": {
-    "campaign": "l8-layout-jit-points-v1",
+    "campaign": "l8-layout-jit-points-v2",
     "points": [
       {
         "key": "A",
@@ -959,7 +959,7 @@
         ],
         "own": [
           [
-            "l8-layout-jit-points-v1",
+            "l8-layout-jit-points-v2",
             "baseline"
           ],
           [
@@ -1008,7 +1008,7 @@
             "point": "b-l1i-128k"
           },
           {
-            "campaign": "b4-ittage-l1i128-rest-v1",
+            "campaign": "b4-ittage-l1i128-rest-v2",
             "point": "b-l1i-128k"
           }
         ]

@@ -900,6 +900,29 @@ def main():
                         put(f"PgoC{vk_}Skipped", mm.group(2))
                     if "stencils_identical" in r_:
                         put("PgoCStencils", "byte-identical" if r_["stencils_identical"] else "NOT byte-identical")
+        r1j = data / "analysis/g10-g12/r1-pgo-drift.json"
+        if r1j.exists():  # R1: atomic-CPU audit of the PGO configs on the restored workload (D30)
+            dj = json.loads(r1j.read_text())
+            allv = [abs(v) for x in dj.values() for v in x["drift_pct"].values()]
+            allv.sort()
+            put("PgoDriftMax", f"{allv[-1]:.1f}")
+            put("PgoDriftMedian", f"{(allv[(len(allv) - 1) // 2] + allv[len(allv) // 2]) / 2:.2f}")
+            put("PgoDriftOverOne", str(sum(1 for v in allv if v > 1)))
+            put("PgoDriftCells", str(len(allv)))
+            for kern, kk in (("deltablue", "Delta"), ("richards", "Rich")):
+                vs = [x["drift_pct"]["A"] for key, x in dj.items() if key.endswith("|" + kern) and "A" in x["drift_pct"]]
+                put(f"PgoDrift{kk}Min", f"{min(vs):.1f}")
+                put(f"PgoDrift{kk}Max", f"{max(vs):.1f}")
+
+            def corr(cname, pt, ver, eng, b):
+                x = campaign_named(cname).get(pt, ver, eng, b, "r0")
+                return x["cycles"] * dj[f"{ver}|{eng}|{b}"]["atomic_restored"] / x["insts"]
+            try:
+                put("PgoDriftCorrDefault", f2(gmean([campaign_named("baseline-v1").get("baseline", "3.15", "default", b, "r0")["cycles"] / corr("x3-pgo-baseline-v1", "baseline", "3.15", "default-pgo", b) for b in BENCHES]), ".3f"))
+                put("PgoDriftCorrJitA", f2(gmean([corr("x3-pgo-baseline-v1", "baseline", "3.15", "jit-pgo-off", b) / corr("x3-pgo-baseline-v1", "baseline", "3.15", "jit-pgo-on", b) for b in BENCHES]), ".3f"))
+                put("PgoDriftCorrJitE", f2(gmean([corr("x4-pgo-l1i-v1", "b-l1i-128k", "3.15", "jit-pgo-off", b) / corr("x4-pgo-l1i-v1", "b-l1i-128k", "3.15", "jit-pgo-on", b) for b in BENCHES]), ".3f"))
+            except (KeyError, TypeError):
+                pass
         sens_rows = []
         for vk, (ver, engs) in PK.items():
             for ek, peng, seng in engs:
