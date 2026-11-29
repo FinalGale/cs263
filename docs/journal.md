@@ -502,3 +502,7 @@ The captain decided that the research agent chooses the next sweeps and that the
 ## 2026-11-29 18:45Z — Researcher's v1.36: R7 added, wording correction (inbox 058)
 
 - Added `v1-validation-fill-v1` (R7: deepcopy and generators at l1i-128k, the baseline-ittage baseline point and b-l1i-128k, JIT off/on, 3.13–3.15; 36 runs) before R6; order: R5 (running), R7, R6, then side entries only if each can finish by 20:00Z. Wording: a kernel is called JIT-inactive only by its dispatch-count ratio, not the executor count. The report gained dispatch-ratio tables (JIT-on / JIT-off committed indirect jumps): deepcopy 0.640 / 0.720 / 0.620 (3.13 / 3.14 / 3.15) with 0 executors, generators 3.15 0.628, coroutines 1.000 everywhere, so only coroutines is inactive. The G18 prose and summary now say so.
+
+## 2026-11-29 19:35Z — R5 (G17) and R7 (G18 fill) complete
+
+- R5 48/48 and R7 36/36 accepted. R7 simInsts equals the baseline-point counts of the inactive check (0 differences). R5 is a labelled variant (no canonical count); its JIT-off instruction counts differ from the standard suite on deltablue (x1.056 on 3.15) and richards (x1.025) because the warm-up count changes heap state, so only within-variant ratios are used. Geomean JIT-off/JIT-on, 16 to 48 iterations: 3.13 0.834→0.838, 3.14 0.924→0.884, 3.15 1.077→1.060; more executors on go/deltablue/richards with 48 iterations but cycle ratios do not rise with them. Fill: deepcopy and generators least favourable at the ITTAGE baseline, most at 128 KiB. Report sections and summary `g17-g18fill-summary` written.

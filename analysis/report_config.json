@@ -1094,5 +1094,11 @@
         }
       ]
     }
+  ],
+  "warmup": [
+    {
+      "standard": "baseline-v1",
+      "variant": "w1-warmup-v1"
+    }
   ]
 }

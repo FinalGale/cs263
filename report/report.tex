@@ -498,7 +498,32 @@ The two layout rebuilds of the 3.15 JIT-capable build, each run with the JIT off
 \label{tab:inadisp}
 \end{table}
 
+\begin{table}[H]
+\centering\scriptsize
+\input{\GeneratedDir/tab-fil.tex}
+\caption{G18 fill: executors and the 3.15 JIT-on speedup of \texttt{generators} and \texttt{deepcopy} at three more hardware points.}
+\label{tab:fil}
+\end{table}
+
 \input{results-g18.tex}
+
+\subsection{A longer warm-up (G17)}
+
+\begin{table}[H]
+\centering\scriptsize
+\input{\GeneratedDir/tab-warm-ratio.tex}
+\caption{G17: JIT-off over JIT-on cycles with 16 warm-up iterations (standard suite) and 48 (labelled variant), original baseline; each ratio is inside its own variant.}
+\label{tab:warmratio}
+\end{table}
+
+\begin{table}[H]
+\centering\scriptsize
+\input{\GeneratedDir/tab-warm-exec.tex}
+\caption{G17: executors of the JIT-on run and dispatch-count ratio (JIT on / JIT off), 16 / 48 warm-up iterations.}
+\label{tab:warmexec}
+\end{table}
+
+\input{results-g17.tex}
 
 \subsection{Layout rebuilds of CPython 3.14 (G9)}
 
@@ -809,6 +834,8 @@ G7a (layout, store-set table 4096): \LaySsitRuns{} planned, \LaySsitAccepted{} a
 G6 (layout, JIT builds): \LayJitRuns{} planned, \LayJitAccepted{} accepted, \LayJitRejected{} rejected.
 G16 v2 (JIT layout at four points, rerun on the restored workload): \LayJpRuns{} planned, \LayJpAccepted{} accepted, \LayJpRejected{} rejected.
 G18 (validation kernels, restored workload): \ValRuns{} planned, \ValAccepted{} accepted, \ValRejected{} rejected; few-executor check: \InaRuns{} planned, \InaAccepted{} accepted.
+G17 (warm-up variant, 48 iterations): 48 planned, 48 accepted, 0 rejected.
+G18 fill (R7, deepcopy and generators at three more points): \FilRuns{} planned, \FilAccepted{} accepted, \FilRejected{} rejected.
 G8 (ITTAGE baseline, 3.13 and 3.14): \PGeightRuns{} planned, \PGeightAccepted{} accepted, \PGeightRejected{} rejected, \PGeightPending{} pending.
 G9a (3.14 layout, baseline): \LayFourRuns{} planned, \LayFourAccepted{} accepted, \LayFourRejected{} rejected.
 G9b (3.14 layout, store-set 4096): \LayFourSsitRuns{} planned, \LayFourSsitAccepted{} accepted, \LayFourSsitRejected{} rejected.

@@ -1065,6 +1065,40 @@ def main():
         put(f"{key}Accepted", str(len(vc.rows)))
         put(f"{key}Rejected", str(len(vc.rejected)))
 
+    # ---------------- warm-up variant (G17; D28): JIT on over JIT off inside each variant, never mixed
+    for wv in cfg.get("warmup", []):
+        w16, w48 = campaign_named(wv["standard"]), campaign_named(wv["variant"])
+        kk = lambda k: "".join(w.capitalize() for w in k.split("_"))
+        rows_r, rows_e = [], []
+        for k in BENCHES:
+            rr, ee = [kk(k) and tex_escape(k.replace("_", " "))], [tex_escape(k.replace("_", " "))]
+            for ver in ("3.13", "3.14", "3.15"):
+                cells = {}
+                for tag, cp in (("S", w16), ("V", w48)):
+                    off, on = cp.get("baseline", ver, "jit-off", k, "r0"), cp.get("baseline", ver, "jit-on", k, "r0")
+                    cells[tag] = (off["cycles"] / on["cycles"], (on["engine_report"] or {}).get("executors"), on["committed_IndirectUncond"] / off["committed_IndirectUncond"], off)
+                put(f"Warm{kk(k)}{VKEY[ver]}Std", f2(cells["S"][0], ".3f"))
+                put(f"Warm{kk(k)}{VKEY[ver]}Var", f2(cells["V"][0], ".3f"))
+                put(f"Warm{kk(k)}{VKEY[ver]}ExecStd", str(cells["S"][1]))
+                put(f"Warm{kk(k)}{VKEY[ver]}ExecVar", str(cells["V"][1]))
+                put(f"Warm{kk(k)}{VKEY[ver]}DispStd", f2(cells["S"][2], ".3f"))
+                put(f"Warm{kk(k)}{VKEY[ver]}DispVar", f2(cells["V"][2], ".3f"))
+                put(f"Warm{kk(k)}{VKEY[ver]}OffInsts", f2(cells["V"][3]["insts"] / cells["S"][3]["insts"], ".3f"))
+                rr.append(f"{f2(cells['S'][0], '.3f')} / {f2(cells['V'][0], '.3f')}")
+                ee.append(f"{cells['S'][1]} / {cells['V'][1]};  {f2(cells['S'][2], '.2f')} / {f2(cells['V'][2], '.2f')}")
+            rows_r.append(rr); rows_e.append(ee)
+        wgeo = []
+        for ver in ("3.13", "3.14", "3.15"):
+            g = {}
+            for tag, cp in (("Std", w16), ("Var", w48)):
+                g[tag] = gmean([cp.get("baseline", ver, "jit-off", k, "r0")["cycles"] / cp.get("baseline", ver, "jit-on", k, "r0")["cycles"] for k in BENCHES])
+                put(f"Warm{VKEY[ver]}Geo{tag}", f2(g[tag], ".3f"))
+            wgeo.append([ver, f2(g["Std"], ".3f"), f2(g["Var"], ".3f")])
+        write(out, "tab-warm-ratio.tex", table("@{}lrrr@{}", ["Kernel", "3.13: 16 / 48", "3.14: 16 / 48", "3.15: 16 / 48"], rows_r + [["geomean"] + [f"{r[1]} / {r[2]}" for r in wgeo]],
+              note="Cycles(JIT off) / cycles(JIT on) with 16 warm-up iterations (standard suite) and with 48 (variant); each ratio is inside its own variant."))
+        write(out, "tab-warm-exec.tex", table("@{}lrrr@{}", ["Kernel", "3.13: executors; dispatch", "3.14", "3.15"], rows_e,
+              note="Executor count of the JIT-on run and dispatch-count ratio (JIT on / JIT off), as 16 / 48 warm-up iterations."))
+
     # ---------------- run accounting and failures
     put("BaseRuns", str(len(base.planned)))
     put("BaseAccepted", str(len(base.rows)))
