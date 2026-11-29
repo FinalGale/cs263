@@ -1,0 +1,56 @@
+{
+  "name": "b1-ittage-l1i-v1",
+  "description": "G1 (research report 0.0; second-baseline campaign 1) (research report 7.1c option A): L1I 128 KiB, 512 KiB (capacity-unlimited reference) and TaggedPrefetcher, 3.15, all four engines x richards, nbody, fannkuch, raytrace, nqueens, deltablue. Tests whether the JIT wins on a core with both a strong indirect predictor and an adequate I-cache (H16). Starts from the second reference baseline `baseline-ittage` (configs/hardware/baseline-ittage.json = baseline.json with the indirect predictor ITTAGE, exactly P1's ind-ittage point); one hardware field changed per point from it; its baseline point is p1-indirect-v1 ind-ittage r0; layout pad r0 only. Captain decision 2026-11-28 (D18). Existing builds only.",
+  "hardware": "configs/hardware/baseline-ittage.json",
+  "suite": "benchmarks/pyperf/suite.json",
+  "baseline_campaign": "p1-indirect-v1",
+  "versions": [
+    "3.15"
+  ],
+  "engines": [
+    "default",
+    "tailcall",
+    "jit-off",
+    "jit-on"
+  ],
+  "benchmarks": [
+    "richards",
+    "nbody",
+    "fannkuch",
+    "raytrace",
+    "nqueens",
+    "deltablue"
+  ],
+  "points": [
+    {
+      "id": "b-l1i-128k",
+      "parameter": "L1I size",
+      "value": "128 KiB",
+      "set": [
+        "caches.l1i.size=128KiB"
+      ]
+    },
+    {
+      "id": "b-l1i-512k",
+      "parameter": "L1I size",
+      "value": "512 KiB (capacity-unlimited reference)",
+      "set": [
+        "caches.l1i.size=512KiB"
+      ]
+    },
+    {
+      "id": "b-l1i-pf-tagged",
+      "parameter": "L1I prefetcher",
+      "value": "TaggedPrefetcher",
+      "set": [
+        "caches.l1i.prefetcher=TaggedPrefetcher"
+      ]
+    }
+  ],
+  "repeats": [
+    {
+      "id": "r0",
+      "pad": 0
+    }
+  ]
+}

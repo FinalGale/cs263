@@ -1,0 +1,42 @@
+{
+  "name": "p6-l1d-v1",
+  "description": "F7 (research report 0.0, P6): L1D size 16 and 64 KiB (assoc stays 8). 9 engine configs x richards, deltablue, raytrace, go. One hardware field changed per point; the baseline point is baseline-v1 r0; layout pad r0 only. Queued from the research report's Next sweep queue v1.5 (section 0.0).",
+  "hardware": "configs/hardware/baseline.json",
+  "suite": "benchmarks/pyperf/suite.json",
+  "baseline_campaign": "baseline-v1",
+  "engines": [
+    "default",
+    "tailcall",
+    "jit-on"
+  ],
+  "benchmarks": [
+    "richards",
+    "deltablue",
+    "raytrace",
+    "go"
+  ],
+  "points": [
+    {
+      "id": "l1d-16k",
+      "parameter": "L1D size",
+      "value": "16 KiB",
+      "set": [
+        "caches.l1d.size=16KiB"
+      ]
+    },
+    {
+      "id": "l1d-64k",
+      "parameter": "L1D size",
+      "value": "64 KiB",
+      "set": [
+        "caches.l1d.size=64KiB"
+      ]
+    }
+  ],
+  "repeats": [
+    {
+      "id": "r0",
+      "pad": 0
+    }
+  ]
+}

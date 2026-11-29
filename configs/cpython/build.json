@@ -1,27 +1,21 @@
 {
-  "name": "cpython-build-v0",
+  "name": "cpython-build-v1",
   "status": "proposal",
-  "note": "Feasibility build matrix (D1, D3, D4 in docs/decisions.md). Every variant shares the source, toolchain, common configure options, and environment; only 'variants.<name>.configure' differs.",
-  "cpython": {
-    "repo": "https://github.com/python/cpython.git",
-    "tag": "v3.15.2",
-    "commit": "5e58eaad7c58df58dfa8ea549c87996e01dd1077",
-    "source_dir": "external/cpython"
-  },
-  "image": "cs263-cpython-build:llvm21.1.8",
+  "note": "Multi-version build matrix (D1, D3, D4, D8 in docs/decisions.md). Every build of every version shares the toolchain, common configure options, environment, and the added _cs263_m5 module; only 'variants.<name>.configure' differs between variants, and only the source tree and the JIT stencil LLVM differ between versions.",
+  "repo": "https://github.com/python/cpython.git",
+  "source_archive": "https://codeload.github.com/python/cpython/tar.gz/{commit}",
+  "image": "cs263-cpython-build:llvm21.1.8-amd64",
   "target": "x86_64-linux-gnu",
-  "build_triple": "aarch64-linux-gnu",
   "toolchain": {
-    "cc": "clang --target=x86_64-linux-gnu",
-    "cxx": "clang++ --target=x86_64-linux-gnu",
+    "cc": "clang",
+    "cxx": "clang++",
     "ar": "llvm-ar",
     "ranlib": "llvm-ranlib",
     "readelf": "llvm-readelf",
-    "linker": "GNU ld (binutils-x86-64-linux-gnu, clang default for this target)"
+    "linker": "GNU ld (Ubuntu binutils, clang default)",
+    "c_compiler_policy": "LLVM/clang 21.1.8 compiles all C code of every version and variant. Tools/jit stencils use the LLVM major the release requires (jit_llvm), found by name (clang-18, clang-19) or as /opt/llvm (21)."
   },
   "common_configure": [
-    "--host=x86_64-linux-gnu",
-    "--build=aarch64-linux-gnu",
     "--disable-shared",
     "--without-ensurepip",
     "--disable-test-modules",
@@ -29,14 +23,77 @@
   ],
   "common_env": {
     "LDFLAGS": "-static",
-    "MODULE_BUILDTYPE": "static"
+    "MODULE_BUILDTYPE": "static",
+    "py_cv_module_xxlimited": "n/a",
+    "py_cv_module_xxlimited_35": "n/a"
   },
-  "config_site": {
-    "ac_cv_file__dev_ptmx": "yes",
-    "ac_cv_file__dev_ptc": "no",
-    "ac_cv_buggy_getaddrinfo": "no"
+  "added_files": {
+    "Modules/cs263_m5module.c": "scripts/cpython/m5ops/cs263_m5module.c"
   },
-  "optimization_policy": "CPython default OPT (-DNDEBUG -g -O3 -Wall); PGO and LTO disabled for every variant (cannot run PGO training when cross-compiling, and LTO is off to keep code layout comparable).",
+  "setup_local": [
+    "*static*",
+    "_cs263_m5 cs263_m5module.c"
+  ],
+  "optimization_policy": "CPython default OPT (-DNDEBUG -g -O3 -Wall); PGO and LTO disabled for every version and variant (no PGO training inside gem5, and LTO is off to keep code layout comparable).",
+  "versions": {
+    "3.11": {
+      "tag": "v3.11.18",
+      "commit": "26badd80b6dc7786cd8fb63c3608a31f04754219",
+      "variants": [
+        "default"
+      ],
+      "jit_llvm": null,
+      "engines_note": "First specializing-interpreter release (PEP 659); no experimental JIT and no tail-call interpreter. v3.11.18 is the latest 3.11 patch tag (git ls-remote, 2026-11-29); commit is the tag's dereferenced commit. 3.11 builds its extension modules with setup.py (shared objects), which a static executable cannot load, so the standard-library extension modules the kernels need (math, array, _random, _bisect, _sha512) are linked in statically through Modules/Setup.local (the first build without them ran 6 of 8 kernels; raytrace and go failed on 'array' and 'math').",
+      "setup_local_extra": [
+        "math mathmodule.c",
+        "array arraymodule.c",
+        "_random _randommodule.c",
+        "_bisect _bisectmodule.c",
+        "_sha512 sha512module.c"
+      ]
+    },
+    "3.12": {
+      "tag": "v3.12.16",
+      "commit": "2c2462afc5d978d31f3d073001fc202d269917ff",
+      "variants": [
+        "default"
+      ],
+      "jit_llvm": null,
+      "engines_note": "Specializing interpreter only: no experimental JIT (added in 3.13) and no tail-call interpreter (added in 3.14)."
+    },
+    "3.13": {
+      "tag": "v3.13.18",
+      "commit": "0d4bd512fc429e3d4eacdd113c975e161f21644d",
+      "variants": [
+        "default",
+        "jit"
+      ],
+      "jit_llvm": 18,
+      "engines_note": "Experimental JIT (Tools/jit/README.md requires LLVM 18); no tail-call interpreter."
+    },
+    "3.14": {
+      "tag": "v3.14.10",
+      "commit": "b703b2c5e704341d61e367b9b940b77ed11dded0",
+      "variants": [
+        "default",
+        "tailcall",
+        "jit"
+      ],
+      "jit_llvm": 19,
+      "engines_note": "Tail-call interpreter (clang >= 19) and experimental JIT (LLVM 19)."
+    },
+    "3.15": {
+      "tag": "v3.15.2",
+      "commit": "5e58eaad7c58df58dfa8ea549c87996e01dd1077",
+      "variants": [
+        "default",
+        "tailcall",
+        "jit"
+      ],
+      "jit_llvm": 21,
+      "engines_note": "Tail-call interpreter and experimental JIT (LLVM 21)."
+    }
+  },
   "variants": {
     "default": {
       "description": "Specializing interpreter, default dispatch (computed gotos with clang).",
@@ -44,11 +101,338 @@
     },
     "tailcall": {
       "description": "Specializing interpreter, tail-call dispatch.",
-      "configure": ["--with-tail-call-interp"]
+      "configure": [
+        "--with-tail-call-interp"
+      ]
     },
     "jit": {
       "description": "JIT-capable build, JIT off by default; enable at runtime with PYTHON_JIT=1.",
-      "configure": ["--enable-experimental-jit=yes-off"]
+      "configure": [
+        "--enable-experimental-jit=yes-off"
+      ]
+    }
+  },
+  "common_env_note": "py_cv_module_xxlimited{,_35}=n/a disables the two shared-only example modules: 3.12 builds them even with --disable-test-modules, they cannot link under -static, and make install then fails. 3.13+ already skip them.",
+  "controls": {
+    "default-clang19": {
+      "versions": [
+        "3.15"
+      ],
+      "base_variant": "default",
+      "toolchain": {
+        "cc": "/opt/llvm19/bin/clang",
+        "cxx": "/opt/llvm19/bin/clang++"
+      },
+      "description": "Merged-dispatch control (captain decision 2026-11-28, docs/decisions.md D3/D9): 3.15.2 default built with official clang 19.1.7, whose tail-duplication limit (llvm PR 78582, unfixed in 19.x) merges computed-goto dispatch sites. Identical to 'default' except CC/CXX. Used ONLY in the P1 indirect-predictor sweep, and only if C0 shows its dispatch is actually merged.",
+      "sweeps": [
+        "P1"
+      ]
+    },
+    "default-fa32": {
+      "versions": [
+        "3.15",
+        "3.14"
+      ],
+      "base_variant": "default",
+      "configure_env": {
+        "CFLAGS": "-falign-functions=32"
+      },
+      "description": "Layout control (captain decision 2026-11-28, docs/decisions.md D18; research report 0.0 G3): 3.15.2 default built exactly like 'default' (same commit, clang 21.1.8, GNU ld, OPT, LDFLAGS=-static, frame pointers, _cs263_m5) except configure is run with CFLAGS=-falign-functions=32, so every object file aligns function starts to 32 bytes (clang's x86-64 default is 16). That moves code without changing the instructions inside any function. Used only in l1-layout-baseline-v1; accepted only if the acceptance test in D18 passes.",
+      "sweeps": [
+        "G3"
+      ]
+    },
+    "default-fa64": {
+      "versions": [
+        "3.15",
+        "3.14"
+      ],
+      "base_variant": "default",
+      "configure_env": {
+        "CFLAGS": "-falign-functions=64"
+      },
+      "description": "Layout control (captain decision 2026-11-28, docs/decisions.md D18; research report 0.0 G3): 3.15.2 default built exactly like 'default' (same commit, clang 21.1.8, GNU ld, OPT, LDFLAGS=-static, frame pointers, _cs263_m5) except configure is run with CFLAGS=-falign-functions=64, so every object file aligns function starts to 64 bytes (clang's x86-64 default is 16). That moves code without changing the instructions inside any function. Used only in l1-layout-baseline-v1; accepted only if the acceptance test in D18 passes.",
+      "sweeps": [
+        "G3"
+      ]
+    },
+    "tailcall-fa32": {
+      "versions": [
+        "3.15",
+        "3.14"
+      ],
+      "base_variant": "tailcall",
+      "configure_env": {
+        "CFLAGS": "-falign-functions=32"
+      },
+      "description": "Layout control (captain decision 2026-11-28, docs/decisions.md D18; research report 0.0 G3): 3.15.2 tailcall built exactly like 'tailcall' (same commit, clang 21.1.8, GNU ld, OPT, LDFLAGS=-static, frame pointers, _cs263_m5) except configure is run with CFLAGS=-falign-functions=32, so every object file aligns function starts to 32 bytes (clang's x86-64 default is 16). That moves code without changing the instructions inside any function. Used only in l1-layout-baseline-v1; accepted only if the acceptance test in D18 passes.",
+      "sweeps": [
+        "G3"
+      ]
+    },
+    "tailcall-fa64": {
+      "versions": [
+        "3.15",
+        "3.14"
+      ],
+      "base_variant": "tailcall",
+      "configure_env": {
+        "CFLAGS": "-falign-functions=64"
+      },
+      "description": "Layout control (captain decision 2026-11-28, docs/decisions.md D18; research report 0.0 G3): 3.15.2 tailcall built exactly like 'tailcall' (same commit, clang 21.1.8, GNU ld, OPT, LDFLAGS=-static, frame pointers, _cs263_m5) except configure is run with CFLAGS=-falign-functions=64, so every object file aligns function starts to 64 bytes (clang's x86-64 default is 16). That moves code without changing the instructions inside any function. Used only in l1-layout-baseline-v1; accepted only if the acceptance test in D18 passes.",
+      "sweeps": [
+        "G3"
+      ]
+    },
+    "jit-fa32": {
+      "versions": [
+        "3.15"
+      ],
+      "base_variant": "jit",
+      "configure_env": {
+        "CFLAGS": "-falign-functions=32"
+      },
+      "engine_names": [
+        "jit-fa32-off",
+        "jit-fa32-on"
+      ],
+      "description": "Layout control for the JIT (captain decision 2026-11-29, docs/decisions.md D20; research report 0.0 G6): 3.15.2 jit built exactly like 'jit' (same commit, clang 21.1.8 and LLVM 21 stencil compiler, same flags) except configure is run with CFLAGS=-falign-functions=32. Engines: the JIT off and on (PYTHON_JIT=0/1). Used only in l4-layout-jit-v1; accepted only if the G3 static gate passes and the generated stencil header (jit_stencils.h) is byte-identical to the base jit build's.",
+      "sweeps": [
+        "G6"
+      ]
+    },
+    "jit-fa64": {
+      "versions": [
+        "3.15"
+      ],
+      "base_variant": "jit",
+      "configure_env": {
+        "CFLAGS": "-falign-functions=64"
+      },
+      "engine_names": [
+        "jit-fa64-off",
+        "jit-fa64-on"
+      ],
+      "description": "Layout control for the JIT (captain decision 2026-11-29, docs/decisions.md D20; research report 0.0 G6): 3.15.2 jit built exactly like 'jit' (same commit, clang 21.1.8 and LLVM 21 stencil compiler, same flags) except configure is run with CFLAGS=-falign-functions=64. Engines: the JIT off and on (PYTHON_JIT=0/1). Used only in l4-layout-jit-v1; accepted only if the G3 static gate passes and the generated stencil header (jit_stencils.h) is byte-identical to the base jit build's.",
+      "sweeps": [
+        "G6"
+      ]
+    },
+    "default-switch": {
+      "versions": [
+        "3.15"
+      ],
+      "base_variant": "default",
+      "configure_extra": [
+        "--without-computed-gotos"
+      ],
+      "description": "Switch-dispatch control (captain standing approval 2026-11-29, docs/decisions.md D24; research report 0.0 G10): 3.15.2 default configured with --without-computed-gotos, everything else identical (clang 21.1.8). The classic switch-dispatch baseline with the same compiler. C0 records its jmp * site count; used only in p1-switch-v1.",
+      "sweeps": [
+        "G10"
+      ]
+    },
+    "default-nofp": {
+      "versions": [
+        "3.15"
+      ],
+      "base_variant": "default",
+      "configure_extra": [
+        "--without-frame-pointers"
+      ],
+      "description": "Frame-pointer control (D24; research report 0.0 G11): 3.15.2 default configured with --without-frame-pointers (3.15 builds with frame pointers by default, PEP 831), everything else identical. Used only in x1-nofp-v1.",
+      "sweeps": [
+        "G11"
+      ]
+    },
+    "tailcall-nofp": {
+      "versions": [
+        "3.15"
+      ],
+      "base_variant": "tailcall",
+      "configure_extra": [
+        "--without-frame-pointers"
+      ],
+      "description": "Frame-pointer control (D24; research report 0.0 G11): 3.15.2 tailcall configured with --without-frame-pointers (3.15 builds with frame pointers by default, PEP 831), everything else identical. Used only in x1-nofp-v1.",
+      "sweeps": [
+        "G11"
+      ]
+    },
+    "default-pgo": {
+      "versions": [
+        "3.15",
+        "3.14"
+      ],
+      "base_variant": "default",
+      "configure_extra": [
+        "--enable-optimizations"
+      ],
+      "pgo": true,
+      "description": "PGO control (captain decision 2026-11-29 on research report 7.1f option A; a recorded exception to D3, docs/decisions.md D25): the standard 'default' build configured additionally with --enable-optimizations (PGO, no LTO), clang 21.1.8, trained with CPython's standard profile task (make profile-opt: -m test --pgo) run natively in the builder image. The merged profile data is saved next to the build and its SHA-256 recorded in the build manifest. A labelled control, never a replacement for the standard build; used only in x3-pgo-v1.",
+      "sweeps": [
+        "G13"
+      ]
+    },
+    "tailcall-pgo": {
+      "versions": [
+        "3.15",
+        "3.14"
+      ],
+      "base_variant": "tailcall",
+      "configure_extra": [
+        "--enable-optimizations"
+      ],
+      "pgo": true,
+      "description": "PGO control (captain decision 2026-11-29 on research report 7.1f option A; a recorded exception to D3, docs/decisions.md D25): the standard 'tailcall' build configured additionally with --enable-optimizations (PGO, no LTO), clang 21.1.8, trained with CPython's standard profile task (make profile-opt: -m test --pgo) run natively in the builder image. The merged profile data is saved next to the build and its SHA-256 recorded in the build manifest. A labelled control, never a replacement for the standard build; used only in x3-pgo-v1.",
+      "sweeps": [
+        "G13"
+      ]
+    },
+    "jit-pgo": {
+      "versions": [
+        "3.15"
+      ],
+      "base_variant": "jit",
+      "configure_extra": [
+        "--enable-optimizations"
+      ],
+      "pgo": true,
+      "description": "PGO control (captain decision 2026-11-29 on research report 7.1f option A; a recorded exception to D3, docs/decisions.md D25): the standard 'jit' build configured additionally with --enable-optimizations (PGO, no LTO), clang 21.1.8, trained with CPython's standard profile task (make profile-opt: -m test --pgo) run natively in the builder image. The merged profile data is saved next to the build and its SHA-256 recorded in the build manifest. A labelled control, never a replacement for the standard build; used only in x3-pgo-v1.",
+      "sweeps": [
+        "G13"
+      ],
+      "engine_names": [
+        "jit-pgo-off",
+        "jit-pgo-on"
+      ]
+    },
+    "jit-fa128": {
+      "versions": [
+        "3.15"
+      ],
+      "base_variant": "jit",
+      "configure_env": {
+        "CFLAGS": "-falign-functions=128"
+      },
+      "engine_names": [
+        "jit-fa128-off",
+        "jit-fa128-on"
+      ],
+      "description": "Layout control for the JIT (research report 0.0 G16; D27): 3.15.2 jit built exactly like 'jit' except configure is run with CFLAGS=-falign-functions=128, because jit-fa64 moved the eval loop by whole pages and so left its offset modulo 4096 unchanged. Accepted only if its eval-loop start differs from the base build's modulo 4096 and the stencil header is byte-identical; otherwise -falign-functions=256 is tried. Used only in l8-layout-jit-points-v1.",
+      "sweeps": [
+        "G16"
+      ]
+    },
+    "default-lld": {
+      "versions": [
+        "3.15"
+      ],
+      "base_variant": "default",
+      "configure_env": {
+        "CFLAGS": "-ffunction-sections",
+        "LDFLAGS": "-static -fuse-ld=lld"
+      },
+      "description": "Link-order control (SIDE EXPERIMENT, a different linker; D29, research report 0.0 G20): 3.15.2 default compiled with -ffunction-sections and linked with ld.lld (LLD 21.1.8, -fuse-ld=lld) without shuffling (the reference that shows what the linker change alone does). Everything else as the standard build. Used only in l9-layout-shuffle-v1; never substituted for a standard result.",
+      "sweeps": [
+        "G20"
+      ]
+    },
+    "default-shuf1": {
+      "versions": [
+        "3.15"
+      ],
+      "base_variant": "default",
+      "configure_env": {
+        "CFLAGS": "-ffunction-sections",
+        "LDFLAGS": "-static -fuse-ld=lld -Wl,--shuffle-sections=.text*=1"
+      },
+      "description": "Link-order control (SIDE EXPERIMENT, a different linker; D29, research report 0.0 G20): 3.15.2 default compiled with -ffunction-sections and linked with ld.lld (LLD 21.1.8, -fuse-ld=lld) with --shuffle-sections=.text*=1, a random function order from seed 1. Everything else as the standard build. Used only in l9-layout-shuffle-v1; never substituted for a standard result.",
+      "sweeps": [
+        "G20"
+      ]
+    },
+    "default-shuf2": {
+      "versions": [
+        "3.15"
+      ],
+      "base_variant": "default",
+      "configure_env": {
+        "CFLAGS": "-ffunction-sections",
+        "LDFLAGS": "-static -fuse-ld=lld -Wl,--shuffle-sections=.text*=2"
+      },
+      "description": "Link-order control (SIDE EXPERIMENT, a different linker; D29, research report 0.0 G20): 3.15.2 default compiled with -ffunction-sections and linked with ld.lld (LLD 21.1.8, -fuse-ld=lld) with --shuffle-sections=.text*=2, a random function order from seed 2. Everything else as the standard build. Used only in l9-layout-shuffle-v1; never substituted for a standard result.",
+      "sweeps": [
+        "G20"
+      ]
+    },
+    "default-shuf3": {
+      "versions": [
+        "3.15"
+      ],
+      "base_variant": "default",
+      "configure_env": {
+        "CFLAGS": "-ffunction-sections",
+        "LDFLAGS": "-static -fuse-ld=lld -Wl,--shuffle-sections=.text*=3"
+      },
+      "description": "Link-order control (SIDE EXPERIMENT, a different linker; D29, research report 0.0 G20): 3.15.2 default compiled with -ffunction-sections and linked with ld.lld (LLD 21.1.8, -fuse-ld=lld) with --shuffle-sections=.text*=3, a random function order from seed 3. Everything else as the standard build. Used only in l9-layout-shuffle-v1; never substituted for a standard result.",
+      "sweeps": [
+        "G20"
+      ]
+    },
+    "tailcall-lld": {
+      "versions": [
+        "3.15"
+      ],
+      "base_variant": "tailcall",
+      "configure_env": {
+        "CFLAGS": "-ffunction-sections",
+        "LDFLAGS": "-static -fuse-ld=lld"
+      },
+      "description": "Link-order control (SIDE EXPERIMENT, a different linker; D29, research report 0.0 G20): 3.15.2 tailcall compiled with -ffunction-sections and linked with ld.lld (LLD 21.1.8, -fuse-ld=lld) without shuffling (the reference that shows what the linker change alone does). Everything else as the standard build. Used only in l9-layout-shuffle-v1; never substituted for a standard result.",
+      "sweeps": [
+        "G20"
+      ]
+    },
+    "tailcall-shuf1": {
+      "versions": [
+        "3.15"
+      ],
+      "base_variant": "tailcall",
+      "configure_env": {
+        "CFLAGS": "-ffunction-sections",
+        "LDFLAGS": "-static -fuse-ld=lld -Wl,--shuffle-sections=.text*=1"
+      },
+      "description": "Link-order control (SIDE EXPERIMENT, a different linker; D29, research report 0.0 G20): 3.15.2 tailcall compiled with -ffunction-sections and linked with ld.lld (LLD 21.1.8, -fuse-ld=lld) with --shuffle-sections=.text*=1, a random function order from seed 1. Everything else as the standard build. Used only in l9-layout-shuffle-v1; never substituted for a standard result.",
+      "sweeps": [
+        "G20"
+      ]
+    },
+    "tailcall-shuf2": {
+      "versions": [
+        "3.15"
+      ],
+      "base_variant": "tailcall",
+      "configure_env": {
+        "CFLAGS": "-ffunction-sections",
+        "LDFLAGS": "-static -fuse-ld=lld -Wl,--shuffle-sections=.text*=2"
+      },
+      "description": "Link-order control (SIDE EXPERIMENT, a different linker; D29, research report 0.0 G20): 3.15.2 tailcall compiled with -ffunction-sections and linked with ld.lld (LLD 21.1.8, -fuse-ld=lld) with --shuffle-sections=.text*=2, a random function order from seed 2. Everything else as the standard build. Used only in l9-layout-shuffle-v1; never substituted for a standard result.",
+      "sweeps": [
+        "G20"
+      ]
+    },
+    "tailcall-shuf3": {
+      "versions": [
+        "3.15"
+      ],
+      "base_variant": "tailcall",
+      "configure_env": {
+        "CFLAGS": "-ffunction-sections",
+        "LDFLAGS": "-static -fuse-ld=lld -Wl,--shuffle-sections=.text*=3"
+      },
+      "description": "Link-order control (SIDE EXPERIMENT, a different linker; D29, research report 0.0 G20): 3.15.2 tailcall compiled with -ffunction-sections and linked with ld.lld (LLD 21.1.8, -fuse-ld=lld) with --shuffle-sections=.text*=3, a random function order from seed 3. Everything else as the standard build. Used only in l9-layout-shuffle-v1; never substituted for a standard result.",
+      "sweeps": [
+        "G20"
+      ]
     }
   }
 }

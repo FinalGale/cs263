@@ -1,0 +1,15 @@
+{
+  "note": "Canonical workload (D30): sha256 of the harness and the eight standard kernels. run_queue.py refuses to start a campaign if any differs. The standard suite's ROI instruction counts depend on these files byte for byte (editing harness.py shifted the guest heap layout and changed deltablue's count by 5.4%). The validation and inactive suites use benchmarks/pyperf/harness_validation.py and kernels-validation/ instead. Proof: R0, atomic runs of 3.15 default and jit-off reproduce baseline-v1's ROI instruction counts exactly on all 8 kernels (e.g. default deltablue 43,708,127).",
+  "files": {
+    "benchmarks/pyperf/kernels/deltablue.py": "bb814a642442c424df43ddf24bba80f2c9eff2569b6dfeeb3948e09ca6f5f83a",
+    "benchmarks/pyperf/kernels/fannkuch.py": "351adafb1e498c6739c2c8bb0047a56532e448cad7078e8b334e072243ebd5b6",
+    "benchmarks/pyperf/kernels/go.py": "53a9bb474156fc642d3a6fbe09c1036ccf19e8ca60273677961972ae7c9423f5",
+    "benchmarks/pyperf/kernels/nbody.py": "c3f1a0280479bd3e5d4ee83f7c5cbae29ed722832ddccb050d0583e6bd07d4f5",
+    "benchmarks/pyperf/kernels/nqueens.py": "c5608c9e2a3c5f3459011a15b34866047d2fafcbb2c47f05a91f57905bd6c32c",
+    "benchmarks/pyperf/kernels/raytrace.py": "13421ea0af111c95d96ed68b792cfd6f7ad5f624f173148fdf3d85fa68106fe9",
+    "benchmarks/pyperf/kernels/richards.py": "2f17edcd68609b7c4e117cbc717baef8f508b2858a1ee5bf577d50c01165af47",
+    "benchmarks/pyperf/kernels/spectral_norm.py": "324d18f08bf663dbe8914165bb1558fd0da78cae58d1a25239e50b620080e8e3",
+    "benchmarks/pyperf/harness.py": "1c54b0bba1de27b164b0a6f45057ffb9001fa91be182fa72dbac45aa100d7e62"
+  },
+  "standard_suite_files_only": true
+}

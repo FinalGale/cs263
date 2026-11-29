@@ -1,0 +1,9 @@
+% Findings prose for this section; numbers only through generated macros.
+\paragraph{On the two most instruction-cache-bound kernels the interpreters suffer too.}
+\texttt{nqueens} and \texttt{deltablue} were left out of the P4 screening sweep. Here the mean L1I MPKI of the interpreters at the baseline 32~KiB is \PFillIcacheMpkiDefaultFifteenBase{} (3.15 default), \PFillIcacheMpkiDefaultThirteenBase{} (3.13 default) and \PFillIcacheMpkiTailCallFifteenBase{} (3.15 tail-call), against \PFillIcacheMpkiJitOnFifteenBase{} for 3.15 JIT on. Shrinking the cache to 8~KiB multiplies cycles by \PFillSensDefaultFifteenEight{} (3.15 default), \PFillSensDefaultThirteenEight{} (3.13 default) and \PFillSensJitOnFifteenEight{} (3.15 JIT on); 16~KiB gives \PFillSensDefaultFifteenSixteen, \PFillSensDefaultThirteenSixteen{} and \PFillSensJitOnFifteenSixteen; 64~KiB gives \PFillSensDefaultFifteenSixtyfour, \PFillSensDefaultThirteenSixtyfour{} and \PFillSensJitOnFifteenSixtyfour.
+
+\paragraph{The JIT's advantage on these kernels does not follow cache size.}
+The speedup of 3.15 JIT on over default at 8, 16, 32 and 64~KiB is \PFillSpJitOnFifteenEight, \PFillSpJitOnFifteenSixteen, \PFillSpJitOnFifteenBase{} and \PFillSpJitOnFifteenSixtyfour, so it stays close to parity; the 3.13 JIT is slower at every size (\PFillSpJitOnThirteenEight, \PFillSpJitOnThirteenSixteen, \PFillSpJitOnThirteenBase{} and \PFillSpJitOnThirteenSixtyfour). This differs from the four-kernel P4 result, where a larger cache clearly helped the JIT; on these two kernels the interpreters are also limited by the instruction cache, so the ratio does not change much. Per-kernel results can differ from the geomean of eight, and two kernels are too few to separate them. Tail-call is within about two percent of default at every size.
+
+\paragraph{Limits.}
+Two kernels, default, tail-call and JIT-on engines, pad r0; no \texttt{JIT off} control in this campaign (F8 adds it).

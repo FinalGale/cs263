@@ -1,0 +1,29 @@
+{
+  "name": "l4-layout-jit-v1",
+  "description": "G6 (research report 0.0, v1.13; captain approval 2026-11-29, D20): the two layout-control builds of the 3.15 jit variant (jit-fa32 and jit-fa64: configure run with CFLAGS=-falign-functions=32 / 64, same compiler and LLVM 21 stencil compiler otherwise), each with the JIT off and on (PYTHON_JIT=0 / 1), at the baseline hardware, all 8 kernels, pad r0. The unperturbed references are the 3.15 jit-off and jit-on runs of baseline-v1 r0. Used only if the build passes the G3 static gate and its generated stencil headers are byte-identical to the base jit build's.",
+  "hardware": "configs/hardware/baseline.json",
+  "suite": "benchmarks/pyperf/suite.json",
+  "baseline_campaign": "baseline-v1",
+  "versions": [
+    "3.15"
+  ],
+  "controls_only": true,
+  "controls": [
+    "jit-fa32",
+    "jit-fa64"
+  ],
+  "points": [
+    {
+      "id": "baseline",
+      "parameter": "none",
+      "value": "baseline hardware",
+      "set": []
+    }
+  ],
+  "repeats": [
+    {
+      "id": "r0",
+      "pad": 0
+    }
+  ]
+}

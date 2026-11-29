@@ -1,0 +1,54 @@
+{
+  "name": "v1-validation-kernels-v2",
+  "description": "G18 (research report 0.0, rule extended in v1.30): the headline JIT table on six validation kernels that played no part in forming it (suite pyperf-validation-v1: chaos, float, hexiom, scimark (fft), comprehensions, pidigits; chosen by the report's rule (i)-(iv) before any simulated result existed). JIT off and on of 3.13, 3.14 and 3.15 at four corners: (a) baseline, (b) L1I 128 KiB on baseline.json, (c) the ITTAGE baseline (baseline-ittage.json), (d) ITTAGE with L1I 128 KiB: 2 engines x 3 versions x 6 kernels x 4 points = 144 runs. Reported as a separate validation set, never added to the 8-kernel geomeans; the executor count is reported beside every jit-on ratio. Expected outputs: benchmarks/pyperf/expected-validation. Queued from research report v1.25-v1.30; D28. RERUN on the restored canonical workload (D30; research report v1.33): the v1 campaign ran on the drifted tree (a harness edit) and stays on disk, labelled drifted; this v2 is a new version, never a replacement.",
+  "hardware": "configs/hardware/baseline.json",
+  "suite": "benchmarks/pyperf/suite-validation.json",
+  "baseline_campaign": "baseline-v1",
+  "versions": [
+    "3.13",
+    "3.14",
+    "3.15"
+  ],
+  "engines": [
+    "jit-off",
+    "jit-on"
+  ],
+  "points": [
+    {
+      "id": "baseline",
+      "parameter": "none",
+      "value": "baseline hardware",
+      "set": []
+    },
+    {
+      "id": "l1i-128k",
+      "parameter": "L1I size",
+      "value": "128 KiB (baseline.json)",
+      "set": [
+        "caches.l1i.size=128KiB"
+      ]
+    },
+    {
+      "id": "ittage",
+      "parameter": "indirect predictor",
+      "value": "baseline-ittage",
+      "set": [],
+      "hardware": "configs/hardware/baseline-ittage.json"
+    },
+    {
+      "id": "b-l1i-128k",
+      "parameter": "L1I size",
+      "value": "128 KiB (baseline-ittage.json)",
+      "set": [
+        "caches.l1i.size=128KiB"
+      ],
+      "hardware": "configs/hardware/baseline-ittage.json"
+    }
+  ],
+  "repeats": [
+    {
+      "id": "r0",
+      "pad": 0
+    }
+  ]
+}

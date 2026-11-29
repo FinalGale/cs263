@@ -1,0 +1,9 @@
+% Findings prose for this section; numbers only through generated macros.
+\paragraph{A larger load queue removes the load-queue stalls but barely changes the cycles.}
+Raising the load queue from 32 to 64 or 128 entries (the store queue stays at 32) changes cycles by at most about one percent in any engine: sensitivity \PLqSensDefaultTwelveSixtyfour{} for 3.12 default, \PLqSensDefaultFifteenSixtyfour{} for 3.15 default, \PLqSensTailCallFifteenSixtyfour{} for 3.15 tail-call and \PLqSensJitOnFifteenSixtyfour{} for 3.15 JIT on. The 64- and 128-entry points give identical cycles in every run pair, and no run stalls on a full load queue at 64 entries (the counter is zero), so the queue never fills beyond 64 entries on these kernels. The stall counter shows what changes: rename stalls on a full load queue per 1000 instructions fall for 3.12 default from \PLqLqFullMpkiDefaultTwelveBase{} to \PLqLqFullMpkiDefaultTwelveSixtyfour{} and for 3.15 default from \PLqLqFullMpkiDefaultFifteenBase{} to \PLqLqFullMpkiDefaultFifteenSixtyfour{}, while stalls on a full issue queue rise slightly (3.15 default \PLqIqFullMpkiDefaultFifteenBase{} to \PLqIqFullMpkiDefaultFifteenSixtyfour{}): the bottleneck moves to the next structure and the cycle count hardly moves.
+
+\paragraph{The engine contrasts do not depend on the load queue.}
+Every speedup over the same release's default moves by less than a percentage point: 3.15 JIT on is \PLqSpJitOnFifteenBase{} at 32 entries and \PLqSpJitOnFifteenSixtyfour{} at 64, 3.15 tail-call \PLqSpTailCallFifteenBase{} and \PLqSpTailCallFifteenSixtyfour, and 3.15 JIT on over its JIT-off control \PLqJitVsOffFifteenBase{} and \PLqJitVsOffFifteenSixtyfour. A realistic load queue therefore does not change any ranking in this study.
+
+\paragraph{Limits.}
+Four kernels (nbody, spectral\_norm, fannkuch, deltablue), all twelve engine configurations, pad r0. The reorder buffer (192), issue queue and store queue were not varied here.

@@ -1,0 +1,14 @@
+{
+  "name": "baseline-v1",
+  "description": "Every version x engine x benchmark on the O3 baseline (configs/hardware/baseline.json), with three layout repeats (D10).",
+  "hardware": "configs/hardware/baseline.json",
+  "suite": "benchmarks/pyperf/suite.json",
+  "points": [
+    {"id": "baseline", "parameter": null, "value": null, "set": []}
+  ],
+  "repeats": [
+    {"id": "r0", "pad": 0},
+    {"id": "r1", "pad": 40},
+    {"id": "r2", "pad": 1000}
+  ]
+}

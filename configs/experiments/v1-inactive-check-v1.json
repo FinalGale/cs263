@@ -1,0 +1,30 @@
+{
+  "name": "v1-inactive-check-v1",
+  "description": "G18 side check (research report v1.30, H34): generators, deepcopy and coroutines (pass rules (i)-(iii) but have no JIT executor in 3.15, so rule (iv) fails) with the JIT off and on of 3.13, 3.14 and 3.15 at the baseline corner only: 18 runs. Tests whether merely enabling the JIT costs anything on code it does not compile (prediction: cycles of jit-on over jit-off within 1% of 1.0 on kernels with zero executors; falsified if any is above 1.02). Suite pyperf-inactive-v1; expected outputs benchmarks/pyperf/expected-inactive. Report the executor count beside every ratio. D28.",
+  "hardware": "configs/hardware/baseline.json",
+  "suite": "benchmarks/pyperf/suite-inactive.json",
+  "baseline_campaign": "baseline-v1",
+  "versions": [
+    "3.13",
+    "3.14",
+    "3.15"
+  ],
+  "engines": [
+    "jit-off",
+    "jit-on"
+  ],
+  "points": [
+    {
+      "id": "baseline",
+      "parameter": "none",
+      "value": "baseline hardware",
+      "set": []
+    }
+  ],
+  "repeats": [
+    {
+      "id": "r0",
+      "pad": 0
+    }
+  ]
+}

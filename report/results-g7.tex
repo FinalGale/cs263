@@ -1,0 +1,9 @@
+% Findings prose for this section; numbers only through generated macros.
+\paragraph{The store-set effect does not depend on layout.}
+F5 found that a 4096-entry store-set identifier table lowers cycles of 3.15 default and tail-call (eight-kernel geomean of cycles with the larger table over cycles at the baseline table: \LaySsitDefaultBaseVs{} and \LaySsitTailCallBaseVs{}). The same change on the layout rebuilds gives \LaySsitDefaultFaThirtytwoVs{} and \LaySsitDefaultFaSixtyfourVs{} for the two \texttt{default} rebuilds and \LaySsitTailCallFaThirtytwoVs{} and \LaySsitTailCallFaSixtyfourVs{} for the two tail-call rebuilds. A gain of a few percent therefore appears in every layout and varies only slightly between them, much less than the layout band itself (spread across the layouts of one engine, per kernel: median \LaySsitDefaultSpreadMedian\% (\LaySsitDefaultSpreadUpperMid\%, upper-middle) for \texttt{default} and \LaySsitTailCallSpreadMedian\% (\LaySsitTailCallSpreadUpperMid\%) for tail-call, up to \LaySsitDefaultSpreadMax\%).
+
+\paragraph{With the larger table, the tail-call speedup over default is smaller and less stable.}
+The matched-pair speedup is \LaySsitTailBase, \LaySsitTailFaThirtytwo{} and \LaySsitTailFaSixtyfour{} (unperturbed, 32-byte pair, 64-byte pair), against \LayCtlTailBase, \LayCtlTailFaThirtytwo{} and \LayCtlTailFaSixtyfour{} at the baseline table, and its sign is the same in all three pairs on only \LaySsitTailStable{} of eight kernels (flips on \LaySsitTailFlip). The store-set predictor is therefore one source of the build-to-build differences discussed above, but not the only one, and it does not make the tail-call interpreter clearly faster or slower.
+
+\paragraph{Limits.}
+The unperturbed references are the F5 runs (nbody, nqueens, richards, deltablue) and the eight-run G7b completion (spectral\_norm, fannkuch, raytrace, go). Two rebuilds per engine give three layouts. Pad r0.

@@ -1,0 +1,48 @@
+{
+  "name": "p4-l1i-fill-v1",
+  "description": "F3 (research report 0.0): L1I 8/16/64 KiB on nqueens and deltablue, which p4-l1i-v1 leaves out. 9 engine configs x 2 benchmarks. One hardware field changed from the baseline per point; the baseline point is baseline-v1 r0; layout pad r0 only. Queued from the research report's Next sweep queue v1.4 (section 0.0).",
+  "hardware": "configs/hardware/baseline.json",
+  "suite": "benchmarks/pyperf/suite.json",
+  "baseline_campaign": "baseline-v1",
+  "engines": [
+    "default",
+    "tailcall",
+    "jit-on"
+  ],
+  "benchmarks": [
+    "nqueens",
+    "deltablue"
+  ],
+  "points": [
+    {
+      "id": "l1i-8k",
+      "parameter": "L1I size",
+      "value": "8 KiB",
+      "set": [
+        "caches.l1i.size=8KiB"
+      ]
+    },
+    {
+      "id": "l1i-16k",
+      "parameter": "L1I size",
+      "value": "16 KiB",
+      "set": [
+        "caches.l1i.size=16KiB"
+      ]
+    },
+    {
+      "id": "l1i-64k",
+      "parameter": "L1I size",
+      "value": "64 KiB",
+      "set": [
+        "caches.l1i.size=64KiB"
+      ]
+    }
+  ],
+  "repeats": [
+    {
+      "id": "r0",
+      "pad": 0
+    }
+  ]
+}

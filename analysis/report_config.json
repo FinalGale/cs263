@@ -1,0 +1,1154 @@
+{
+  "note": "Campaigns that feed report/report.tex. analysis/report_assets.py reads every run each campaign's queue.json lists under $CS263_DATA/results/raw/<campaign>/ and refuses to build (without --draft) if a run is missing, fails its required checks, or reports the wrong engine mode. Rejected runs are listed in the report, never dropped silently.",
+  "required_checks": [
+    "finished_within_timeout",
+    "gem5_process_exit_zero",
+    "simulator_exit_normal",
+    "guest_exit_code_zero",
+    "stats_present",
+    "required_counters_present",
+    "roi_markers_seen",
+    "stdout_matches_expected"
+  ],
+  "baseline": {
+    "campaign": "baseline-v1",
+    "primary_repeat": "r0"
+  },
+  "sweeps": [
+    {
+      "key": "POne",
+      "id": "p1",
+      "campaign": "p1-indirect-v1",
+      "title": "Indirect branch predictor (P1)",
+      "short": "indirect predictor",
+      "points": [
+        {
+          "id": "ind-none",
+          "label": "none (BTB only)",
+          "key": "None"
+        },
+        {
+          "id": "baseline",
+          "label": "Simple 256x2 (baseline)",
+          "key": "Base"
+        },
+        {
+          "id": "ind-simple1024x4",
+          "label": "Simple 1024x4",
+          "key": "Big"
+        },
+        {
+          "id": "ind-ittage",
+          "label": "ITTAGE 64 KB",
+          "key": "Ittage"
+        }
+      ]
+    },
+    {
+      "key": "PTwo",
+      "id": "p2",
+      "campaign": "p2-conditional-v1",
+      "title": "Conditional branch predictor (P2)",
+      "short": "conditional predictor",
+      "points": [
+        {
+          "id": "cond-bimode",
+          "label": "BiMode",
+          "key": "BiMode"
+        },
+        {
+          "id": "baseline",
+          "label": "Tournament (baseline)",
+          "key": "Base"
+        },
+        {
+          "id": "cond-ltage",
+          "label": "LTAGE",
+          "key": "Ltage"
+        },
+        {
+          "id": "cond-tagescl64",
+          "label": "TAGE-SC-L 64 KB",
+          "key": "TageScl"
+        }
+      ]
+    },
+    {
+      "key": "PThree",
+      "id": "p3",
+      "campaign": "p3-btb-v1",
+      "title": "Branch target buffer (P3)",
+      "short": "BTB",
+      "points": [
+        {
+          "id": "btb-512x1",
+          "label": "512x1",
+          "key": "Fivetwelve"
+        },
+        {
+          "id": "btb-1024x1",
+          "label": "1024x1",
+          "key": "Kilo"
+        },
+        {
+          "id": "baseline",
+          "label": "4096x1 (baseline)",
+          "key": "Base"
+        },
+        {
+          "id": "btb-16384x1",
+          "label": "16384x1",
+          "key": "Huge"
+        },
+        {
+          "id": "btb-4096x4",
+          "label": "4096x4",
+          "key": "FourWay"
+        }
+      ]
+    },
+    {
+      "key": "PFour",
+      "id": "p4",
+      "campaign": "p4-l1i-v1",
+      "title": "L1 instruction-cache size (P4)",
+      "short": "L1I size",
+      "points": [
+        {
+          "id": "l1i-8k",
+          "label": "8 KiB",
+          "key": "Eight"
+        },
+        {
+          "id": "l1i-16k",
+          "label": "16 KiB",
+          "key": "Sixteen"
+        },
+        {
+          "id": "baseline",
+          "label": "32 KiB (baseline)",
+          "key": "Base"
+        },
+        {
+          "id": "l1i-64k",
+          "label": "64 KiB",
+          "key": "Sixtyfour"
+        }
+      ]
+    },
+    {
+      "key": "PFive",
+      "id": "p5",
+      "campaign": "p5-indirect-capacity-v1",
+      "title": "Indirect predictor capacity (P5)",
+      "short": "indirect predictor capacity",
+      "points": [
+        {
+          "id": "ind-simple64x2",
+          "label": "Simple 64x2",
+          "key": "Small"
+        },
+        {
+          "id": "baseline",
+          "label": "Simple 256x2 (baseline)",
+          "key": "Base"
+        },
+        {
+          "id": "ind-simple4096x4",
+          "label": "Simple 4096x4",
+          "key": "Large"
+        }
+      ]
+    },
+    {
+      "key": "PSeven",
+      "id": "p7",
+      "campaign": "p7-l1i-prefetch-v1",
+      "title": "L1I prefetcher (F1)",
+      "short": "L1I prefetcher",
+      "points": [
+        {
+          "id": "baseline",
+          "label": "none (baseline)",
+          "key": "Base"
+        },
+        {
+          "id": "l1i-pf-tagged",
+          "label": "Tagged",
+          "key": "Tagged"
+        }
+      ]
+    },
+    {
+      "key": "PTwoLarge",
+      "id": "f2",
+      "campaign": "p4-l1i-large-v1",
+      "title": "Large L1 instruction cache (F2)",
+      "short": "large L1I",
+      "points": [
+        {
+          "id": "baseline",
+          "label": "32 KiB (baseline)",
+          "key": "Base"
+        },
+        {
+          "id": "l1i-128k",
+          "label": "128 KiB",
+          "key": "Big"
+        },
+        {
+          "id": "l1i-512k",
+          "label": "512 KiB (unlimited ref.)",
+          "key": "Huge"
+        }
+      ]
+    },
+    {
+      "key": "PFill",
+      "id": "f3",
+      "campaign": "p4-l1i-fill-v1",
+      "title": "L1I size on nqueens and deltablue (F3)",
+      "short": "L1I size",
+      "points": [
+        {
+          "id": "l1i-8k",
+          "label": "8 KiB",
+          "key": "Eight"
+        },
+        {
+          "id": "l1i-16k",
+          "label": "16 KiB",
+          "key": "Sixteen"
+        },
+        {
+          "id": "baseline",
+          "label": "32 KiB (baseline)",
+          "key": "Base"
+        },
+        {
+          "id": "l1i-64k",
+          "label": "64 KiB",
+          "key": "Sixtyfour"
+        }
+      ]
+    },
+    {
+      "key": "PLtwo",
+      "id": "f4",
+      "campaign": "p10-l2-xver-v1",
+      "title": "L2 size across releases (F4)",
+      "short": "L2 size",
+      "points": [
+        {
+          "id": "l2-256k",
+          "label": "256 KiB",
+          "key": "Small"
+        },
+        {
+          "id": "baseline",
+          "label": "1 MiB (baseline)",
+          "key": "Base"
+        },
+        {
+          "id": "l2-4m",
+          "label": "4 MiB",
+          "key": "Big"
+        }
+      ]
+    },
+    {
+      "key": "PGone",
+      "id": "g1",
+      "campaign": "b1-ittage-l1i-v1",
+      "title": "From the ITTAGE baseline: large L1I and prefetcher (G1)",
+      "short": "L1I (ITTAGE baseline)",
+      "baseline_ref": {
+        "campaign": "p1-indirect-v1",
+        "point": "ind-ittage"
+      },
+      "points": [
+        {
+          "id": "baseline",
+          "label": "32 KiB (ITTAGE baseline)",
+          "key": "Base"
+        },
+        {
+          "id": "b-l1i-128k",
+          "label": "128 KiB",
+          "key": "Big"
+        },
+        {
+          "id": "b-l1i-512k",
+          "label": "512 KiB (unlimited ref.)",
+          "key": "Huge"
+        },
+        {
+          "id": "b-l1i-pf-tagged",
+          "label": "Tagged prefetcher",
+          "key": "Tagged"
+        }
+      ]
+    },
+    {
+      "key": "PGtwo",
+      "id": "g2",
+      "campaign": "b2-ittage-l1i64-btb-v1",
+      "title": "From the ITTAGE baseline: 64 KiB L1I and 4-way BTB (G2)",
+      "short": "L1I and BTB (ITTAGE baseline)",
+      "baseline_ref": {
+        "campaign": "p1-indirect-v1",
+        "point": "ind-ittage"
+      },
+      "points": [
+        {
+          "id": "baseline",
+          "label": "ITTAGE baseline",
+          "key": "Base"
+        },
+        {
+          "id": "b-l1i-64k",
+          "label": "64 KiB L1I",
+          "key": "Sixtyfour"
+        },
+        {
+          "id": "b-btb-4096x4",
+          "label": "BTB 4096x4",
+          "key": "FourWay"
+        }
+      ]
+    },
+    {
+      "key": "PStore",
+      "id": "f5",
+      "campaign": "p11-storeset-v1",
+      "title": "Store-set predictor (F5)",
+      "short": "store-set predictor",
+      "points": [
+        {
+          "id": "baseline",
+          "label": "SSIT 1024, clear 250k (baseline)",
+          "key": "Base"
+        },
+        {
+          "id": "ss-ssit4096",
+          "label": "SSIT 4096",
+          "key": "Ssit"
+        },
+        {
+          "id": "ss-clear4m",
+          "label": "clear period 4M",
+          "key": "Clear"
+        }
+      ]
+    },
+    {
+      "key": "PLq",
+      "id": "f6",
+      "campaign": "p12-lq-v1",
+      "title": "Load-queue size (F6)",
+      "short": "load-queue size",
+      "points": [
+        {
+          "id": "baseline",
+          "label": "32 (baseline)",
+          "key": "Base"
+        },
+        {
+          "id": "lq-64",
+          "label": "64",
+          "key": "Sixtyfour"
+        },
+        {
+          "id": "lq-128",
+          "label": "128",
+          "key": "Hundredtwentyeight"
+        }
+      ]
+    },
+    {
+      "key": "PDcache",
+      "id": "f7",
+      "campaign": "p6-l1d-v1",
+      "title": "L1 data-cache size (F7)",
+      "short": "L1D size",
+      "points": [
+        {
+          "id": "l1d-16k",
+          "label": "16 KiB",
+          "key": "Sixteen"
+        },
+        {
+          "id": "baseline",
+          "label": "32 KiB (baseline)",
+          "key": "Base"
+        },
+        {
+          "id": "l1d-64k",
+          "label": "64 KiB",
+          "key": "Sixtyfour"
+        }
+      ]
+    },
+    {
+      "key": "PBtbfill",
+      "id": "f10",
+      "campaign": "p3-btb-fill-v1",
+      "title": "BTB on nqueens and deltablue (F10)",
+      "short": "BTB",
+      "points": [
+        {
+          "id": "btb-512x1",
+          "label": "512x1",
+          "key": "Fivetwelve"
+        },
+        {
+          "id": "baseline",
+          "label": "4096x1 (baseline)",
+          "key": "Base"
+        },
+        {
+          "id": "btb-16384x1",
+          "label": "16384x1",
+          "key": "Huge"
+        },
+        {
+          "id": "btb-4096x4",
+          "label": "4096x4",
+          "key": "FourWay"
+        }
+      ]
+    },
+    {
+      "key": "PRest",
+      "id": "f12",
+      "campaign": "p4-l1i-rest-v1",
+      "title": "L1I size on spectral_norm and go, all engines (F12)",
+      "short": "L1I size",
+      "points": [
+        {
+          "id": "l1i-16k",
+          "label": "16 KiB",
+          "key": "Sixteen"
+        },
+        {
+          "id": "baseline",
+          "label": "32 KiB (baseline)",
+          "key": "Base"
+        },
+        {
+          "id": "l1i-64k",
+          "label": "64 KiB",
+          "key": "Sixtyfour"
+        },
+        {
+          "id": "l1i-128k",
+          "label": "128 KiB",
+          "key": "Big"
+        }
+      ]
+    },
+    {
+      "key": "PAssoc",
+      "id": "f13",
+      "campaign": "p13-l1i-assoc-v1",
+      "title": "L1I associativity (F13)",
+      "short": "L1I associativity",
+      "points": [
+        {
+          "id": "baseline",
+          "label": "8-way (baseline)",
+          "key": "Base"
+        },
+        {
+          "id": "l1i-assoc16",
+          "label": "16-way",
+          "key": "Sixteen"
+        },
+        {
+          "id": "l1i-assoc64",
+          "label": "64-way",
+          "key": "Sixtyfour"
+        }
+      ]
+    },
+    {
+      "key": "PGeight",
+      "id": "g8",
+      "campaign": "b3-ittage-l1i-xver-v1",
+      "title": "From the ITTAGE baseline: L1I 64 and 128 KiB, 3.13 and 3.14 (G8)",
+      "short": "L1I (ITTAGE baseline)",
+      "baseline_ref": {
+        "campaign": "p1-indirect-v1",
+        "point": "ind-ittage"
+      },
+      "points": [
+        {
+          "id": "baseline",
+          "label": "32 KiB (ITTAGE baseline)",
+          "key": "Base"
+        },
+        {
+          "id": "b-l1i-64k",
+          "label": "64 KiB",
+          "key": "Sixtyfour"
+        },
+        {
+          "id": "b-l1i-128k",
+          "label": "128 KiB",
+          "key": "Big"
+        }
+      ]
+    }
+  ],
+  "layout_control": {
+    "campaign": "l1-layout-baseline-v1",
+    "version": "3.15"
+  },
+  "jit_vs_off": [
+    {
+      "key": "JitFill",
+      "id": "f8",
+      "campaign": "p4-l1i-jitoff-fill-v1",
+      "title": "JIT against its control across L1I sizes (F8)",
+      "points": [
+        {
+          "id": "l1i-8k",
+          "label": "8 KiB",
+          "key": "Eight",
+          "sources": [
+            {
+              "campaign": "p4-l1i-v1",
+              "point": "l1i-8k"
+            },
+            {
+              "campaign": "p4-l1i-fill-v1",
+              "point": "l1i-8k"
+            }
+          ]
+        },
+        {
+          "id": "l1i-16k",
+          "label": "16 KiB",
+          "key": "Sixteen",
+          "sources": [
+            {
+              "campaign": "p4-l1i-v1",
+              "point": "l1i-16k"
+            },
+            {
+              "campaign": "p4-l1i-fill-v1",
+              "point": "l1i-16k"
+            }
+          ]
+        },
+        {
+          "id": "baseline",
+          "label": "32 KiB (baseline)",
+          "key": "Base",
+          "sources": [
+            {
+              "campaign": "baseline-v1",
+              "point": "baseline"
+            }
+          ]
+        },
+        {
+          "id": "l1i-64k",
+          "label": "64 KiB",
+          "key": "Sixtyfour",
+          "sources": [
+            {
+              "campaign": "p4-l1i-v1",
+              "point": "l1i-64k"
+            },
+            {
+              "campaign": "p4-l1i-fill-v1",
+              "point": "l1i-64k"
+            }
+          ]
+        },
+        {
+          "id": "l1i-128k",
+          "label": "128 KiB",
+          "key": "Big",
+          "sources": [
+            {
+              "campaign": "p4-l1i-large-v1",
+              "point": "l1i-128k"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "key": "JitPf",
+      "id": "f9",
+      "campaign": "p7-l1i-prefetch-jitoff-v1",
+      "title": "JIT against its control with the L1I prefetcher (F9)",
+      "points": [
+        {
+          "id": "baseline",
+          "label": "no prefetcher (baseline)",
+          "key": "Base",
+          "sources": [
+            {
+              "campaign": "baseline-v1",
+              "point": "baseline"
+            }
+          ]
+        },
+        {
+          "id": "l1i-pf-tagged",
+          "label": "Tagged prefetcher",
+          "key": "Tagged",
+          "sources": [
+            {
+              "campaign": "p7-l1i-prefetch-v1",
+              "point": "l1i-pf-tagged"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "key": "JitBtb",
+      "id": "f11",
+      "campaign": "p3-btb-jitoff-fill-v1",
+      "title": "JIT against its control across BTB sizes (F11)",
+      "points": [
+        {
+          "id": "btb-512x1",
+          "label": "512x1",
+          "key": "Fivetwelve",
+          "sources": [
+            {
+              "campaign": "p3-btb-v1",
+              "point": "btb-512x1"
+            },
+            {
+              "campaign": "p3-btb-fill-v1",
+              "point": "btb-512x1"
+            }
+          ]
+        },
+        {
+          "id": "baseline",
+          "label": "4096x1 (baseline)",
+          "key": "Base",
+          "sources": [
+            {
+              "campaign": "baseline-v1",
+              "point": "baseline"
+            }
+          ]
+        },
+        {
+          "id": "btb-16384x1",
+          "label": "16384x1",
+          "key": "Huge",
+          "sources": [
+            {
+              "campaign": "p3-btb-v1",
+              "point": "btb-16384x1"
+            },
+            {
+              "campaign": "p3-btb-fill-v1",
+              "point": "btb-16384x1"
+            }
+          ]
+        },
+        {
+          "id": "btb-4096x4",
+          "label": "4096x4",
+          "key": "FourWay",
+          "sources": [
+            {
+              "campaign": "p3-btb-v1",
+              "point": "btb-4096x4"
+            },
+            {
+              "campaign": "p3-btb-fill-v1",
+              "point": "btb-4096x4"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "layout_extra": [
+    {
+      "prefix": "LayLarge",
+      "id": "g4",
+      "campaign": "l2-layout-l1i128k-v1",
+      "point": "l1i-128k",
+      "refs": [
+        {
+          "campaign": "p4-l1i-large-v1",
+          "point": "l1i-128k"
+        },
+        {
+          "campaign": "p4-l1i-rest-v1",
+          "point": "l1i-128k"
+        }
+      ]
+    },
+    {
+      "prefix": "LayItt",
+      "id": "g5",
+      "campaign": "l3-layout-ittage-v1",
+      "point": "baseline",
+      "refs": [
+        {
+          "campaign": "p1-indirect-v1",
+          "point": "ind-ittage"
+        }
+      ]
+    },
+    {
+      "prefix": "LaySsit",
+      "id": "g7a",
+      "campaign": "l5-layout-ssit4096-v1",
+      "point": "ss-ssit4096",
+      "refs": [
+        {
+          "campaign": "p11-storeset-v1",
+          "point": "ss-ssit4096"
+        },
+        {
+          "campaign": "p11-storeset-rest-v1",
+          "point": "ss-ssit4096"
+        }
+      ],
+      "compare": {
+        "layout_campaign": "l1-layout-baseline-v1",
+        "layout_point": "baseline",
+        "ref": [
+          {
+            "campaign": "baseline-v1",
+            "point": "baseline"
+          }
+        ]
+      }
+    },
+    {
+      "prefix": "LayFour",
+      "id": "g9a",
+      "version": "3.14",
+      "campaign": "l6-layout-314-v1",
+      "point": "baseline",
+      "refs": [
+        {
+          "campaign": "baseline-v1",
+          "point": "baseline"
+        }
+      ]
+    },
+    {
+      "prefix": "LayFourSsit",
+      "id": "g9b",
+      "version": "3.14",
+      "campaign": "l7-layout-314-ssit-v1",
+      "point": "ss-ssit4096",
+      "refs": [
+        {
+          "campaign": "p11-storeset-v1",
+          "point": "ss-ssit4096"
+        },
+        {
+          "campaign": "p11-storeset-314-v1",
+          "point": "ss-ssit4096"
+        }
+      ],
+      "compare": {
+        "layout_campaign": "l6-layout-314-v1",
+        "layout_point": "baseline",
+        "ref": [
+          {
+            "campaign": "baseline-v1",
+            "point": "baseline"
+          }
+        ]
+      }
+    }
+  ],
+  "layout_jit": {
+    "campaign": "l4-layout-jit-v1",
+    "version": "3.15"
+  },
+  "control_vs_ref": [
+    {
+      "key": "Sw",
+      "id": "g10",
+      "campaign": "p1-switch-v1",
+      "label": "3.15 default-switch",
+      "pairs": [
+        [
+          "default-switch",
+          "default",
+          "D"
+        ],
+        [
+          "default-switch",
+          "tailcall",
+          "T"
+        ]
+      ],
+      "points": [
+        {
+          "id": "ind-none",
+          "key": "None",
+          "label": "no indirect predictor",
+          "ref": {
+            "campaign": "p1-indirect-v1",
+            "point": "ind-none"
+          }
+        },
+        {
+          "id": "baseline",
+          "key": "Base",
+          "label": "SimpleIndirect 256x2 (baseline)",
+          "ref": {
+            "campaign": "baseline-v1",
+            "point": "baseline"
+          }
+        },
+        {
+          "id": "ind-simple1024x4",
+          "key": "Big",
+          "label": "SimpleIndirect 1024x4",
+          "ref": {
+            "campaign": "p1-indirect-v1",
+            "point": "ind-simple1024x4"
+          }
+        },
+        {
+          "id": "ind-ittage",
+          "key": "Ittage",
+          "label": "ITTAGE",
+          "ref": {
+            "campaign": "p1-indirect-v1",
+            "point": "ind-ittage"
+          }
+        }
+      ],
+      "note": "Eight-kernel geomean over the 3.15 reference engine named after the build row: speedup = reference cycles / switch-build cycles; instruction and dispatch (committed indirect-jump) ratios switch / reference; mean indirect-mispredictions per 1000 instructions of the switch build and of the reference. Rows alternate the references default and tail-call."
+    },
+    {
+      "key": "Nofp",
+      "id": "g11",
+      "campaign": "x1-nofp-v1",
+      "label": "3.15 nofp",
+      "pairs": [
+        [
+          "default-nofp",
+          "default",
+          "D"
+        ],
+        [
+          "tailcall-nofp",
+          "tailcall",
+          "T"
+        ]
+      ],
+      "points": [
+        {
+          "id": "baseline",
+          "key": "Base",
+          "label": "original baseline",
+          "ref": {
+            "campaign": "baseline-v1",
+            "point": "baseline"
+          }
+        },
+        {
+          "id": "ss-ssit4096",
+          "key": "Ssit",
+          "label": "store-set table 4096",
+          "ref": [
+            {
+              "campaign": "p11-storeset-v1",
+              "point": "ss-ssit4096"
+            },
+            {
+              "campaign": "p11-storeset-rest-v1",
+              "point": "ss-ssit4096"
+            }
+          ]
+        }
+      ],
+      "note": "Eight-kernel geomean over the matching 3.15 standard engine (frame pointers on): speedup = reference cycles / frame-pointer-free build cycles; instruction and dispatch (committed indirect-jump) ratios build / reference; mean indirect mispredictions per 1000 instructions of the build and of the reference."
+    }
+  ],
+  "pgo": {
+    "points": [
+      {
+        "key": "A",
+        "campaign": "x3-pgo-baseline-v1",
+        "point": "baseline",
+        "ref": [
+          {
+            "campaign": "baseline-v1",
+            "point": "baseline"
+          }
+        ],
+        "label": "original baseline",
+        "rerun_point": "baseline"
+      },
+      {
+        "key": "B",
+        "campaign": "x3-pgo-ittage-v1",
+        "point": "baseline",
+        "ref": [
+          {
+            "campaign": "p1-indirect-v1",
+            "point": "ind-ittage"
+          }
+        ],
+        "label": "ITTAGE baseline",
+        "rerun_point": "ittage"
+      },
+      {
+        "key": "C",
+        "campaign": "x3-pgo-ssit4096-v1",
+        "point": "ss-ssit4096",
+        "ref": [
+          {
+            "campaign": "p11-storeset-v1",
+            "point": "ss-ssit4096"
+          },
+          {
+            "campaign": "p11-storeset-rest-v1",
+            "point": "ss-ssit4096"
+          },
+          {
+            "campaign": "p11-storeset-314-v1",
+            "point": "ss-ssit4096"
+          }
+        ],
+        "label": "store-set table 4096",
+        "rerun_point": "ss-ssit4096"
+      },
+      {
+        "key": "D",
+        "campaign": "x4-pgo-l1i-v1",
+        "point": "l1i-128k",
+        "ref": [
+          {
+            "campaign": "p4-l1i-large-v1",
+            "point": "l1i-128k"
+          },
+          {
+            "campaign": "p4-l1i-rest-v1",
+            "point": "l1i-128k"
+          },
+          {
+            "campaign": "p4-l1i-jitoff-fill-v1",
+            "point": "l1i-128k"
+          }
+        ],
+        "label": "L1I 128 KiB",
+        "rerun_point": "l1i-128k"
+      },
+      {
+        "key": "E",
+        "campaign": "x4-pgo-l1i-v1",
+        "point": "b-l1i-128k",
+        "ref": [
+          {
+            "campaign": "b1-ittage-l1i-v1",
+            "point": "b-l1i-128k"
+          },
+          {
+            "campaign": "b4-ittage-l1i128-rest-v2",
+            "point": "b-l1i-128k"
+          },
+          {
+            "campaign": "b3-ittage-l1i-xver-v1",
+            "point": "b-l1i-128k"
+          }
+        ],
+        "label": "ITTAGE baseline, L1I 128 KiB",
+        "rerun_point": "b-l1i-128k"
+      }
+    ],
+    "sensitivity": [
+      {
+        "key": "Ind",
+        "from": "A",
+        "to": "B"
+      },
+      {
+        "key": "Ssit",
+        "from": "A",
+        "to": "C"
+      },
+      {
+        "key": "Lone",
+        "from": "A",
+        "to": "D"
+      },
+      {
+        "key": "Ltwo",
+        "from": "B",
+        "to": "E"
+      }
+    ]
+  },
+  "layout_jit_points": {
+    "campaign": "l8-layout-jit-points-v2",
+    "points": [
+      {
+        "key": "A",
+        "id": "baseline",
+        "label": "original baseline",
+        "ref": [
+          {
+            "campaign": "baseline-v1",
+            "point": "baseline"
+          }
+        ],
+        "own": [
+          [
+            "l8-layout-jit-points-v2",
+            "baseline"
+          ],
+          [
+            "l4-layout-jit-v1",
+            "baseline"
+          ]
+        ]
+      },
+      {
+        "key": "B",
+        "id": "l1i-128k",
+        "label": "L1I 128 KiB",
+        "ref": [
+          {
+            "campaign": "p4-l1i-large-v1",
+            "point": "l1i-128k"
+          },
+          {
+            "campaign": "p4-l1i-rest-v1",
+            "point": "l1i-128k"
+          },
+          {
+            "campaign": "p4-l1i-jitoff-fill-v1",
+            "point": "l1i-128k"
+          }
+        ]
+      },
+      {
+        "key": "C",
+        "id": "ittage",
+        "label": "ITTAGE baseline",
+        "ref": [
+          {
+            "campaign": "p1-indirect-v1",
+            "point": "ind-ittage"
+          }
+        ]
+      },
+      {
+        "key": "D",
+        "id": "b-l1i-128k",
+        "label": "ITTAGE baseline, L1I 128 KiB",
+        "ref": [
+          {
+            "campaign": "b1-ittage-l1i-v1",
+            "point": "b-l1i-128k"
+          },
+          {
+            "campaign": "b4-ittage-l1i128-rest-v2",
+            "point": "b-l1i-128k"
+          }
+        ]
+      }
+    ]
+  },
+  "jit_validation": [
+    {
+      "key": "Val",
+      "id": "val",
+      "campaign": "v1-validation-kernels-v2",
+      "kernels": [
+        "chaos",
+        "float",
+        "hexiom",
+        "scimark",
+        "comprehensions",
+        "pidigits"
+      ],
+      "points": [
+        {
+          "id": "baseline",
+          "key": "A",
+          "label": "original baseline"
+        },
+        {
+          "id": "l1i-128k",
+          "key": "B",
+          "label": "L1I 128 KiB"
+        },
+        {
+          "id": "ittage",
+          "key": "C",
+          "label": "ITTAGE baseline"
+        },
+        {
+          "id": "b-l1i-128k",
+          "key": "D",
+          "label": "ITTAGE, L1I 128 KiB"
+        }
+      ]
+    },
+    {
+      "key": "Ina",
+      "id": "ina",
+      "campaign": "v1-inactive-check-v1",
+      "kernels": [
+        "generators",
+        "deepcopy",
+        "coroutines"
+      ],
+      "points": [
+        {
+          "id": "baseline",
+          "key": "A",
+          "label": "original baseline"
+        }
+      ]
+    },
+    {
+      "key": "Fil",
+      "id": "fil",
+      "campaign": "v1-validation-fill-v1",
+      "kernels": [
+        "generators",
+        "deepcopy"
+      ],
+      "points": [
+        {
+          "id": "l1i-128k",
+          "key": "B",
+          "label": "L1I 128 KiB"
+        },
+        {
+          "id": "ittage",
+          "key": "C",
+          "label": "ITTAGE baseline"
+        },
+        {
+          "id": "b-l1i-128k",
+          "key": "D",
+          "label": "ITTAGE, L1I 128 KiB"
+        }
+      ]
+    }
+  ],
+  "warmup": [
+    {
+      "standard": "baseline-v1",
+      "variant": "w1-warmup-v1"
+    }
+  ]
+}

@@ -1,0 +1,31 @@
+{
+  "name": "l1-layout-baseline-v1",
+  "description": "G3 (research report 0.0; 7.1b option A, captain decision 2026-11-28, D18): four layout-perturbed 3.15 builds, default and tailcall each configured with CFLAGS=-falign-functions=32 and =64 (ids default-fa32, default-fa64, tailcall-fa32, tailcall-fa64; same compiler and flags otherwise), run at the baseline hardware on all 8 kernels, pad r0. The unperturbed default and tailcall baseline is baseline-v1 r0. A build is used only if it passes the acceptance test in D18.",
+  "hardware": "configs/hardware/baseline.json",
+  "suite": "benchmarks/pyperf/suite.json",
+  "baseline_campaign": "baseline-v1",
+  "versions": [
+    "3.15"
+  ],
+  "controls_only": true,
+  "controls": [
+    "default-fa32",
+    "default-fa64",
+    "tailcall-fa32",
+    "tailcall-fa64"
+  ],
+  "points": [
+    {
+      "id": "baseline",
+      "parameter": "none",
+      "value": "baseline hardware",
+      "set": []
+    }
+  ],
+  "repeats": [
+    {
+      "id": "r0",
+      "pad": 0
+    }
+  ]
+}

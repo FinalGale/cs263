@@ -1,0 +1,33 @@
+{
+  "name": "l2-layout-l1i128k-v1",
+  "description": "G4 (research report 0.0, v1.13): the four existing layout-control builds (3.15 default and tailcall with -falign-functions=32 and 64, D18) at caches.l1i.size=128KiB, all 8 kernels, pad r0. The unperturbed references are p4-l1i-large-v1 l1i-128k (six kernels) and p4-l1i-rest-v1 l1i-128k (spectral_norm, go) for default and tailcall. Existing builds only.",
+  "hardware": "configs/hardware/baseline.json",
+  "suite": "benchmarks/pyperf/suite.json",
+  "baseline_campaign": "baseline-v1",
+  "versions": [
+    "3.15"
+  ],
+  "controls_only": true,
+  "controls": [
+    "default-fa32",
+    "default-fa64",
+    "tailcall-fa32",
+    "tailcall-fa64"
+  ],
+  "points": [
+    {
+      "id": "l1i-128k",
+      "parameter": "L1I size",
+      "value": "128 KiB",
+      "set": [
+        "caches.l1i.size=128KiB"
+      ]
+    }
+  ],
+  "repeats": [
+    {
+      "id": "r0",
+      "pad": 0
+    }
+  ]
+}

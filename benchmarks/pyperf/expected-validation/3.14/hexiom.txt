@@ -1,0 +1,1 @@
+hexiom size=10 iterations=16+1+4 results=ok;ok;ok;ok;ok;ok;ok;ok;ok;ok;ok;ok;ok;ok;ok;ok;ok;ok;ok;ok;ok

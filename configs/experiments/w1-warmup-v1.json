@@ -1,0 +1,30 @@
+{
+  "name": "w1-warmup-v1",
+  "description": "G17 (research report 0.0; labelled suite variant, D28): the JIT and its JIT-off control with 48 warm-up iterations instead of 16 (suite pyperf-subset-v1-warm48: identical except warmup=48; detail 1, measure 4, sizes unchanged), 3.13-3.15 x all 8 kernels, baseline hardware, pad r0: 48 runs. Changes the workload definition of D5 for these runs only: compared only with each other (JIT on against JIT off inside the variant), never mixed with suite-v1 runs in one ratio. Report the executor count beside every jit-on ratio, for both variants. Expected outputs: benchmarks/pyperf/expected-warm48. Queued from research report v1.25/v1.26 section 0.0.",
+  "hardware": "configs/hardware/baseline.json",
+  "suite": "benchmarks/pyperf/suite-warm48.json",
+  "baseline_campaign": "baseline-v1",
+  "versions": [
+    "3.13",
+    "3.14",
+    "3.15"
+  ],
+  "engines": [
+    "jit-off",
+    "jit-on"
+  ],
+  "points": [
+    {
+      "id": "baseline",
+      "parameter": "none",
+      "value": "baseline hardware, 48 warm-up iterations",
+      "set": []
+    }
+  ],
+  "repeats": [
+    {
+      "id": "r0",
+      "pad": 0
+    }
+  ]
+}

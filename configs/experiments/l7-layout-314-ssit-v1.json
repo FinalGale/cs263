@@ -1,0 +1,33 @@
+{
+  "suite": "benchmarks/pyperf/suite.json",
+  "versions": [
+    "3.14"
+  ],
+  "repeats": [
+    {
+      "id": "r0",
+      "pad": 0
+    }
+  ],
+  "name": "l7-layout-314-ssit-v1",
+  "description": "G9b: the four 3.14 layout-control builds with SSITSize=4096 (baseline-storeset.json, D13), all 8 kernels, pad r0. Unperturbed references: p11-storeset-v1 ss-ssit4096 (nbody, nqueens, richards, deltablue) and p11-storeset-314-v1 (spectral_norm, fannkuch, raytrace, go) for 3.14 default and tailcall. Captain approval 2026-11-29 (inbox 040): four 3.14 layout builds (3.14 default and tailcall with CFLAGS=-falign-functions=32 and 64; same clang 21.1.8, D18 gates). Existing 3.14 builds otherwise.",
+  "hardware": "configs/hardware/baseline-storeset.json",
+  "baseline_campaign": "baseline-v1",
+  "controls_only": true,
+  "controls": [
+    "default-fa32",
+    "default-fa64",
+    "tailcall-fa32",
+    "tailcall-fa64"
+  ],
+  "points": [
+    {
+      "id": "ss-ssit4096",
+      "parameter": "store-set SSIT size",
+      "value": "4096 (baseline 1024)",
+      "set": [
+        "cpu.o3_params.SSITSize=\"4096\""
+      ]
+    }
+  ]
+}

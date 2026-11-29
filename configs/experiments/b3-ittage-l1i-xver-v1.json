@@ -1,0 +1,43 @@
+{
+  "name": "b3-ittage-l1i-xver-v1",
+  "description": "G8 (research report 0.0, v1.17): from the second reference baseline baseline-ittage (D18), L1I 64 KiB and 128 KiB, 3.13 and 3.14, all their engines (3.13 default, jit-off, jit-on; 3.14 default, tailcall, jit-off, jit-on) x richards, nbody, fannkuch, raytrace, nqueens, deltablue. Extends G1/G2 (3.15 only) to the older releases. Baseline point = p1-indirect-v1 ind-ittage r0; one hardware field changed per point; layout pad r0 only. Lowest priority: last in the queue. Existing builds only.",
+  "hardware": "configs/hardware/baseline-ittage.json",
+  "suite": "benchmarks/pyperf/suite.json",
+  "baseline_campaign": "p1-indirect-v1",
+  "versions": [
+    "3.13",
+    "3.14"
+  ],
+  "benchmarks": [
+    "richards",
+    "nbody",
+    "fannkuch",
+    "raytrace",
+    "nqueens",
+    "deltablue"
+  ],
+  "points": [
+    {
+      "id": "b-l1i-64k",
+      "parameter": "L1I size",
+      "value": "64 KiB",
+      "set": [
+        "caches.l1i.size=64KiB"
+      ]
+    },
+    {
+      "id": "b-l1i-128k",
+      "parameter": "L1I size",
+      "value": "128 KiB",
+      "set": [
+        "caches.l1i.size=128KiB"
+      ]
+    }
+  ],
+  "repeats": [
+    {
+      "id": "r0",
+      "pad": 0
+    }
+  ]
+}

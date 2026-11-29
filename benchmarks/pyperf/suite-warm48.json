@@ -1,0 +1,64 @@
+{
+  "name": "pyperf-subset-v1-warm48",
+  "status": "labelled variant (D28)",
+  "note": "LABELLED SUITE VARIANT (research report 0.0 G17; docs/decisions.md D28): identical to pyperf-subset-v1 except warmup = 48 for every kernel (detail 1, measure 4, sizes unchanged). It changes the workload definition of D5 for the w1-warmup-v1 runs only; those runs are compared only with each other (JIT on against JIT off inside the variant) and never mixed with suite-v1 runs in one ratio. Expected outputs are separate (benchmarks/pyperf/expected-warm48) because the harness prints the iteration counts.",
+  "benchmarks": {
+    "nbody": {
+      "size": 160,
+      "warmup": 48,
+      "detail": 1,
+      "measure": 4,
+      "behavior": "float arithmetic, list unpacking"
+    },
+    "spectral_norm": {
+      "size": 12,
+      "warmup": 48,
+      "detail": 1,
+      "measure": 4,
+      "behavior": "small function calls, float arithmetic, comprehensions"
+    },
+    "fannkuch": {
+      "size": 6,
+      "warmup": 48,
+      "detail": 1,
+      "measure": 4,
+      "behavior": "list slicing and integer branches"
+    },
+    "nqueens": {
+      "size": 6,
+      "warmup": 48,
+      "detail": 1,
+      "measure": 4,
+      "behavior": "generators, sets, tuples"
+    },
+    "richards": {
+      "size": 200,
+      "warmup": 48,
+      "detail": 1,
+      "measure": 4,
+      "behavior": "OO method calls, attribute access, polymorphism"
+    },
+    "deltablue": {
+      "size": 25,
+      "warmup": 48,
+      "detail": 1,
+      "measure": 4,
+      "behavior": "OO constraint solver, polymorphic calls"
+    },
+    "raytrace": {
+      "size": 6,
+      "warmup": 48,
+      "detail": 1,
+      "measure": 4,
+      "behavior": "float objects, method calls, allocation"
+    },
+    "go": {
+      "size": 2,
+      "warmup": 48,
+      "detail": 1,
+      "measure": 4,
+      "behavior": "branchy game-tree search, random, lists"
+    }
+  },
+  "expected_dir": "benchmarks/pyperf/expected-warm48"
+}

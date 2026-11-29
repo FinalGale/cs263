@@ -1,0 +1,52 @@
+{
+  "name": "v1-validation-fill-v1",
+  "description": "R7 (research report v1.36; D30): fills the G18 inactive-check kernels deepcopy and generators at three more hardware points (L1I 128 KiB on baseline.json, the baseline-ittage baseline point, baseline-ittage with L1I 128 KiB), JIT off and on, 3.13-3.15: 36 runs, on the restored canonical workload, suite pyperf-inactive-v1 (own harness, D30). Executor count and dispatch-count ratio reported beside every cycle ratio (deepcopy has 0 executors but the JIT removes a share of its dispatches). Companion of v1-inactive-check-v1 (baseline point); nothing is replaced.",
+  "hardware": "configs/hardware/baseline.json",
+  "suite": "benchmarks/pyperf/suite-inactive.json",
+  "baseline_campaign": "baseline-v1",
+  "versions": [
+    "3.13",
+    "3.14",
+    "3.15"
+  ],
+  "engines": [
+    "jit-off",
+    "jit-on"
+  ],
+  "points": [
+    {
+      "id": "l1i-128k",
+      "parameter": "L1I size",
+      "value": "128 KiB (baseline.json)",
+      "set": [
+        "caches.l1i.size=128KiB"
+      ]
+    },
+    {
+      "id": "ittage",
+      "parameter": "indirect predictor",
+      "value": "baseline-ittage",
+      "set": [],
+      "hardware": "configs/hardware/baseline-ittage.json"
+    },
+    {
+      "id": "b-l1i-128k",
+      "parameter": "L1I size",
+      "value": "128 KiB (baseline-ittage.json)",
+      "set": [
+        "caches.l1i.size=128KiB"
+      ],
+      "hardware": "configs/hardware/baseline-ittage.json"
+    }
+  ],
+  "repeats": [
+    {
+      "id": "r0",
+      "pad": 0
+    }
+  ],
+  "benchmarks": [
+    "deepcopy",
+    "generators"
+  ]
+}

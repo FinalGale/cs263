@@ -1,0 +1,55 @@
+{
+  "name": "p1-switch-v1",
+  "description": "G10 (research report 0.0): P1's four indirect-predictor points on the new 3.15 default-switch build (default configured with --without-computed-gotos), 8 kernels, pad r0. Reports instruction and dispatch ratios against default. Unperturbed reference: 3.15 default in baseline-v1 (baseline point) and p1-indirect-v1 (other points). Standing captain approval 2026-11-29 (inbox 041, research report v1.22 'New builds'); D24. Clang 21.1.8, static, no PGO, no LTO.",
+  "hardware": "configs/hardware/baseline.json",
+  "suite": "benchmarks/pyperf/suite.json",
+  "baseline_campaign": "baseline-v1",
+  "versions": [
+    "3.15"
+  ],
+  "controls_only": true,
+  "controls": [
+    "default-switch"
+  ],
+  "points": [
+    {
+      "id": "baseline",
+      "parameter": "indirect predictor",
+      "value": "SimpleIndirect 256x2 (baseline)",
+      "set": []
+    },
+    {
+      "id": "ind-none",
+      "parameter": "indirect predictor",
+      "value": "none (BTB only)",
+      "set": [
+        "branch_predictor.indirect.class=none",
+        "branch_predictor.indirect.params={}"
+      ]
+    },
+    {
+      "id": "ind-simple1024x4",
+      "parameter": "indirect predictor",
+      "value": "SimpleIndirect 1024x4",
+      "set": [
+        "branch_predictor.indirect.params.indirectSets=1024",
+        "branch_predictor.indirect.params.indirectWays=4"
+      ]
+    },
+    {
+      "id": "ind-ittage",
+      "parameter": "indirect predictor",
+      "value": "ITTAGE (64 KB)",
+      "set": [
+        "branch_predictor.indirect.class=ITTAGE",
+        "branch_predictor.indirect.params={}"
+      ]
+    }
+  ],
+  "repeats": [
+    {
+      "id": "r0",
+      "pad": 0
+    }
+  ]
+}

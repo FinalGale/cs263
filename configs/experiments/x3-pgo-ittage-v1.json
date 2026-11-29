@@ -1,0 +1,31 @@
+{
+  "suite": "benchmarks/pyperf/suite.json",
+  "baseline_campaign": "p1-indirect-v1",
+  "versions": [
+    "3.15",
+    "3.14"
+  ],
+  "controls_only": true,
+  "controls": [
+    "default-pgo",
+    "tailcall-pgo",
+    "jit-pgo"
+  ],
+  "repeats": [
+    {
+      "id": "r0",
+      "pad": 0
+    }
+  ],
+  "name": "x3-pgo-ittage-v1",
+  "description": "G13b: the PGO controls at the baseline-ittage reference baseline (D18). G13 (captain approval 2026-11-29 on research report 7.1f option A; research report v1.23 'PGO control builds'; a recorded exception to D3, D25). Five labelled PGO control builds (3.15 default, tailcall, jit; 3.14 default, tailcall) x 6 engine configs (3.15 jit-pgo with the JIT off and on) x 8 kernels, pad r0: 48 runs. One more placement of each engine's code: read within-executable contrasts, not cross-build differences below about 5 points.",
+  "hardware": "configs/hardware/baseline-ittage.json",
+  "points": [
+    {
+      "id": "baseline",
+      "parameter": "none",
+      "value": "baseline-ittage hardware",
+      "set": []
+    }
+  ]
+}

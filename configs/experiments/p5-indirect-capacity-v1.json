@@ -1,0 +1,43 @@
+{
+  "name": "p5-indirect-capacity-v1",
+  "description": "P5 (research report 3.3): SimpleIndirect capacity (the 1024x4 point is in p1-indirect-v1), one change from the baseline (256x2) per point. Screening mode (research report 3.2): engines default, tailcall and jit-on (jit-off dropped), benchmarks richards, nbody, fannkuch, raytrace. The baseline point is baseline-v1 r0.",
+  "hardware": "configs/hardware/baseline.json",
+  "suite": "benchmarks/pyperf/suite.json",
+  "baseline_campaign": "baseline-v1",
+  "engines": [
+    "default",
+    "tailcall",
+    "jit-on"
+  ],
+  "benchmarks": [
+    "richards",
+    "nbody",
+    "fannkuch",
+    "raytrace"
+  ],
+  "points": [
+    {
+      "id": "ind-simple64x2",
+      "parameter": "SimpleIndirect capacity",
+      "value": "64 sets x 2 ways",
+      "set": [
+        "branch_predictor.indirect.params.indirectSets=64"
+      ]
+    },
+    {
+      "id": "ind-simple4096x4",
+      "parameter": "SimpleIndirect capacity",
+      "value": "4096 sets x 4 ways",
+      "set": [
+        "branch_predictor.indirect.params.indirectSets=4096",
+        "branch_predictor.indirect.params.indirectWays=4"
+      ]
+    }
+  ],
+  "repeats": [
+    {
+      "id": "r0",
+      "pad": 0
+    }
+  ]
+}

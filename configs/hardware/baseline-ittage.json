@@ -1,0 +1,96 @@
+{
+  "name": "baseline-ittage",
+  "status": "second reference baseline (captain decision 2026-11-28, D18)",
+  "note": "The one second named reference baseline: configs/hardware/baseline.json with exactly one change, the indirect predictor replaced by gem5's ITTAGE at its defaults (branch_predictor.indirect.class = ITTAGE, params {}). Identical to the p1-indirect-v1 'ind-ittage' point. Every campaign that starts from it says so; its baseline point is p1-indirect-v1 ind-ittage r0. Never a third baseline.",
+  "deviations_from_gem5_defaults": [
+    "All cache prefetchers disabled (stdlib L1/L2 classes default to StridePrefetcher) so cache sweeps are not confounded by prefetch behavior.",
+    "Cache associativity and latencies are written out explicitly instead of inherited, so a size sweep cannot silently change them.",
+    "cpu.o3_params lists the gem5 v26 BaseO3CPU defaults for pipeline widths and ROB/LSQ sizes explicitly (values unchanged) so that sweeps can override them."
+  ],
+  "isa": "X86",
+  "mode": "SE",
+  "cpu": {
+    "type": "O3",
+    "num_cores": 1,
+    "clock": "3GHz",
+    "o3_params": {
+      "fetchWidth": 8,
+      "decodeWidth": 8,
+      "renameWidth": 8,
+      "dispatchWidth": 8,
+      "issueWidth": 8,
+      "wbWidth": 8,
+      "commitWidth": 8,
+      "numROBEntries": 192,
+      "LQEntries": 32,
+      "SQEntries": 32
+    }
+  },
+  "branch_predictor": {
+    "conditional": {
+      "class": "TournamentBP",
+      "params": {
+        "localPredictorSize": 2048,
+        "localCtrBits": 2,
+        "localHistoryTableSize": 2048,
+        "globalPredictorSize": 8192,
+        "globalCtrBits": 2,
+        "choicePredictorSize": 8192,
+        "choiceCtrBits": 2
+      }
+    },
+    "btb": {
+      "class": "SimpleBTB",
+      "params": {
+        "numEntries": 4096,
+        "tagBits": 16,
+        "associativity": 1
+      }
+    },
+    "ras": {
+      "params": {
+        "numEntries": 16
+      }
+    },
+    "indirect": {
+      "class": "ITTAGE",
+      "params": {}
+    }
+  },
+  "caches": {
+    "l1i": {
+      "size": "32KiB",
+      "assoc": 8,
+      "tag_latency": 1,
+      "data_latency": 1,
+      "response_latency": 1,
+      "mshrs": 16,
+      "tgts_per_mshr": 20,
+      "prefetcher": "none"
+    },
+    "l1d": {
+      "size": "32KiB",
+      "assoc": 8,
+      "tag_latency": 1,
+      "data_latency": 1,
+      "response_latency": 1,
+      "mshrs": 16,
+      "tgts_per_mshr": 20,
+      "prefetcher": "none"
+    },
+    "l2": {
+      "size": "1MiB",
+      "assoc": 16,
+      "tag_latency": 10,
+      "data_latency": 10,
+      "response_latency": 1,
+      "mshrs": 20,
+      "tgts_per_mshr": 12,
+      "prefetcher": "none"
+    }
+  },
+  "memory": {
+    "class": "SingleChannelDDR4_2400",
+    "size": "2GiB"
+  }
+}

@@ -1,0 +1,68 @@
+{
+  "name": "x3-pgo-rerun-v2",
+  "description": "R6 (research report v1.34; D30): rerun of the PGO controls (3.15 default-pgo, tailcall-pgo, jit-pgo off and on; 3.14 default-pgo, tailcall-pgo) on deltablue and richards only, the two kernels whose instruction counts drifted, at the five PGO points (original baseline, baseline-ittage, SSITSize=4096, L1I 128 KiB on baseline.json, L1I 128 KiB on baseline-ittage.json): 6 configs x 2 kernels x 5 points = 60 runs, on the restored canonical workload. A PGO table cell comes from the original campaign (G13a-c, G14) if its instruction count is within 0.5% of the canonical count, and from this rerun otherwise. New version; nothing is replaced. PGO is an exception to D3 (D25).",
+  "hardware": "configs/hardware/baseline.json",
+  "suite": "benchmarks/pyperf/suite.json",
+  "baseline_campaign": "baseline-v1",
+  "versions": [
+    "3.15",
+    "3.14"
+  ],
+  "controls_only": true,
+  "controls": [
+    "default-pgo",
+    "tailcall-pgo",
+    "jit-pgo"
+  ],
+  "benchmarks": [
+    "deltablue",
+    "richards"
+  ],
+  "points": [
+    {
+      "id": "baseline",
+      "parameter": "none",
+      "value": "baseline hardware",
+      "set": []
+    },
+    {
+      "id": "ittage",
+      "parameter": "indirect predictor",
+      "value": "baseline-ittage",
+      "set": [],
+      "hardware": "configs/hardware/baseline-ittage.json"
+    },
+    {
+      "id": "ss-ssit4096",
+      "parameter": "store-set SSIT size",
+      "value": "4096 (baseline 1024)",
+      "set": [
+        "cpu.o3_params.SSITSize=\"4096\""
+      ],
+      "hardware": "configs/hardware/baseline-storeset.json"
+    },
+    {
+      "id": "l1i-128k",
+      "parameter": "L1I size",
+      "value": "128 KiB (baseline.json)",
+      "set": [
+        "caches.l1i.size=128KiB"
+      ]
+    },
+    {
+      "id": "b-l1i-128k",
+      "parameter": "L1I size",
+      "value": "128 KiB (baseline-ittage.json)",
+      "set": [
+        "caches.l1i.size=128KiB"
+      ],
+      "hardware": "configs/hardware/baseline-ittage.json"
+    }
+  ],
+  "repeats": [
+    {
+      "id": "r0",
+      "pad": 0
+    }
+  ]
+}

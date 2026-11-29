@@ -1,0 +1,32 @@
+{
+  "name": "b4-ittage-l1i128-rest-v2",
+  "description": "G15 (research report 0.0): from the second reference baseline baseline-ittage, L1I 128 KiB on spectral_norm and go for all standard engines of 3.13, 3.14 and 3.15 (11 configs): the reference fill that lets G14 and G16 be compared with standard builds on all 8 kernels at this point (G1 and G8 hold the other six kernels). Baseline point = p1-indirect-v1 ind-ittage r0. Queued from the research report's Next sweep queue v1.25/v1.26 (section 0.0); standing captain approval. Existing builds unless stated. RERUN on the restored canonical workload (D30; research report v1.33): the v1 campaign ran on the drifted tree (a harness edit) and stays on disk, labelled drifted; this v2 is a new version, never a replacement.",
+  "hardware": "configs/hardware/baseline-ittage.json",
+  "suite": "benchmarks/pyperf/suite.json",
+  "baseline_campaign": "p1-indirect-v1",
+  "versions": [
+    "3.13",
+    "3.14",
+    "3.15"
+  ],
+  "benchmarks": [
+    "spectral_norm",
+    "go"
+  ],
+  "points": [
+    {
+      "id": "b-l1i-128k",
+      "parameter": "L1I size",
+      "value": "128 KiB",
+      "set": [
+        "caches.l1i.size=128KiB"
+      ]
+    }
+  ],
+  "repeats": [
+    {
+      "id": "r0",
+      "pad": 0
+    }
+  ]
+}

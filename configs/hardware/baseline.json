@@ -4,14 +4,27 @@
   "note": "Proposed starting point for feasibility runs only. D6 in docs/decisions.md is open; values follow gem5 v26 stdlib/O3 defaults except where 'deviations' says otherwise.",
   "deviations_from_gem5_defaults": [
     "All cache prefetchers disabled (stdlib L1/L2 classes default to StridePrefetcher) so cache sweeps are not confounded by prefetch behavior.",
-    "Cache associativity and latencies are written out explicitly instead of inherited, so a size sweep cannot silently change them."
+    "Cache associativity and latencies are written out explicitly instead of inherited, so a size sweep cannot silently change them.",
+    "cpu.o3_params lists the gem5 v26 BaseO3CPU defaults for pipeline widths and ROB/LSQ sizes explicitly (values unchanged) so that sweeps can override them."
   ],
   "isa": "X86",
   "mode": "SE",
   "cpu": {
     "type": "O3",
     "num_cores": 1,
-    "clock": "3GHz"
+    "clock": "3GHz",
+    "o3_params": {
+      "fetchWidth": 8,
+      "decodeWidth": 8,
+      "renameWidth": 8,
+      "dispatchWidth": 8,
+      "issueWidth": 8,
+      "wbWidth": 8,
+      "commitWidth": 8,
+      "numROBEntries": 192,
+      "LQEntries": 32,
+      "SQEntries": 32
+    }
   },
   "branch_predictor": {
     "conditional": {

@@ -1,0 +1,38 @@
+{
+  "name": "diag-storeset-neutral",
+  "description": "Neutrality check for baseline-storeset.json (D13): 3.15 default nbody r0 with no overrides must reproduce baseline-v1's numCycles; the SSIT 4096 point must change memOrderViolationEvents. Diagnostic only, not part of any report. One hardware field changed per point; the baseline point is baseline-v1 r0; layout pad r0 only. Queued from the research report's Next sweep queue v1.5 (section 0.0).",
+  "hardware": "configs/hardware/baseline-storeset.json",
+  "suite": "benchmarks/pyperf/suite.json",
+  "baseline_campaign": "baseline-v1",
+  "engines": [
+    "default"
+  ],
+  "benchmarks": [
+    "nbody"
+  ],
+  "points": [
+    {
+      "id": "neutral",
+      "parameter": "none",
+      "value": "baseline-storeset.json, no override",
+      "set": []
+    },
+    {
+      "id": "ss-ssit4096",
+      "parameter": "store-set SSIT size",
+      "value": "4096",
+      "set": [
+        "cpu.o3_params.SSITSize=\"4096\""
+      ]
+    }
+  ],
+  "repeats": [
+    {
+      "id": "r0",
+      "pad": 0
+    }
+  ],
+  "versions": [
+    "3.15"
+  ]
+}

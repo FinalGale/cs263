@@ -1,0 +1,36 @@
+{
+  "name": "p7-l1i-prefetch-jitoff-v1",
+  "description": "F9 (research report 0.0): L1I TaggedPrefetcher (gem5 defaults) for jit-off on all 8 kernels, matching p7-l1i-prefetch-v1. Engine jit-off only (3.13, 3.14, 3.15 JIT-enabled builds with the JIT switched off). One hardware field changed per point; the baseline point is baseline-v1 r0; layout pad r0 only. Queued from the research report's Next sweep queue v1.6 (section 0.0).",
+  "hardware": "configs/hardware/baseline.json",
+  "suite": "benchmarks/pyperf/suite.json",
+  "baseline_campaign": "baseline-v1",
+  "engines": [
+    "jit-off"
+  ],
+  "benchmarks": [
+    "nbody",
+    "spectral_norm",
+    "fannkuch",
+    "nqueens",
+    "richards",
+    "deltablue",
+    "raytrace",
+    "go"
+  ],
+  "points": [
+    {
+      "id": "l1i-pf-tagged",
+      "parameter": "L1I prefetcher",
+      "value": "TaggedPrefetcher",
+      "set": [
+        "caches.l1i.prefetcher=TaggedPrefetcher"
+      ]
+    }
+  ],
+  "repeats": [
+    {
+      "id": "r0",
+      "pad": 0
+    }
+  ]
+}

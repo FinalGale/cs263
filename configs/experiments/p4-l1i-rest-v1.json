@@ -1,0 +1,43 @@
+{
+  "name": "p4-l1i-rest-v1",
+  "description": "F12 (research report 0.0): L1I 16, 64 and 128 KiB (assoc stays 8) on spectral_norm and go, the two kernels the other L1I campaigns leave out. All 12 engine configs x 2 benchmarks. One hardware field changed per point; the baseline point is baseline-v1 r0; layout pad r0 only. Queued from the research report's Next sweep queue v1.8 (section 0.0). Existing builds only. All 12 engine configs (jit-off included).",
+  "hardware": "configs/hardware/baseline.json",
+  "suite": "benchmarks/pyperf/suite.json",
+  "baseline_campaign": "baseline-v1",
+  "benchmarks": [
+    "spectral_norm",
+    "go"
+  ],
+  "points": [
+    {
+      "id": "l1i-16k",
+      "parameter": "L1I size",
+      "value": "16 KiB",
+      "set": [
+        "caches.l1i.size=16KiB"
+      ]
+    },
+    {
+      "id": "l1i-64k",
+      "parameter": "L1I size",
+      "value": "64 KiB",
+      "set": [
+        "caches.l1i.size=64KiB"
+      ]
+    },
+    {
+      "id": "l1i-128k",
+      "parameter": "L1I size",
+      "value": "128 KiB",
+      "set": [
+        "caches.l1i.size=128KiB"
+      ]
+    }
+  ],
+  "repeats": [
+    {
+      "id": "r0",
+      "pad": 0
+    }
+  ]
+}

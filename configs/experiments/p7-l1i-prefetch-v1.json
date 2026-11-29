@@ -1,0 +1,38 @@
+{
+  "name": "p7-l1i-prefetch-v1",
+  "description": "F1 (research report 0.0, P7 narrowed): L1I TaggedPrefetcher (gem5 defaults), baseline none. 9 engine configs x all 8 benchmarks. One hardware field changed from the baseline per point; the baseline point is baseline-v1 r0; layout pad r0 only. Queued from the research report's Next sweep queue v1.4 (section 0.0).",
+  "hardware": "configs/hardware/baseline.json",
+  "suite": "benchmarks/pyperf/suite.json",
+  "baseline_campaign": "baseline-v1",
+  "engines": [
+    "default",
+    "tailcall",
+    "jit-on"
+  ],
+  "benchmarks": [
+    "nbody",
+    "spectral_norm",
+    "fannkuch",
+    "nqueens",
+    "richards",
+    "deltablue",
+    "raytrace",
+    "go"
+  ],
+  "points": [
+    {
+      "id": "l1i-pf-tagged",
+      "parameter": "L1I prefetcher",
+      "value": "TaggedPrefetcher",
+      "set": [
+        "caches.l1i.prefetcher=TaggedPrefetcher"
+      ]
+    }
+  ],
+  "repeats": [
+    {
+      "id": "r0",
+      "pad": 0
+    }
+  ]
+}

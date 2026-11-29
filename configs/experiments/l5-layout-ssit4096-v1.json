@@ -1,0 +1,33 @@
+{
+  "name": "l5-layout-ssit4096-v1",
+  "description": "G7a: the four existing layout-control builds (3.15 default and tailcall, -falign-functions=32/64, D18) with SSITSize=4096, all 8 kernels, pad r0. Tests whether the store-set effect (F5) depends on layout. The unperturbed references are p11-storeset-v1 ss-ssit4096 (nbody, nqueens, richards, deltablue) and p11-storeset-rest-v1 ss-ssit4096 (spectral_norm, fannkuch, raytrace, go) for default and tailcall. One-field point from the standard baseline exactly as in F5 (hardware spec configs/hardware/baseline-storeset.json = baseline.json plus the two store-set fields at their gem5 defaults; neutral, D13). No new named baseline (only baseline-ittage is approved). Queued from the research report's Next sweep queue v1.14 (section 0.0). Existing builds only.",
+  "hardware": "configs/hardware/baseline-storeset.json",
+  "suite": "benchmarks/pyperf/suite.json",
+  "baseline_campaign": "baseline-v1",
+  "versions": [
+    "3.15"
+  ],
+  "controls_only": true,
+  "controls": [
+    "default-fa32",
+    "default-fa64",
+    "tailcall-fa32",
+    "tailcall-fa64"
+  ],
+  "points": [
+    {
+      "id": "ss-ssit4096",
+      "parameter": "store-set SSIT size",
+      "value": "4096 (baseline 1024)",
+      "set": [
+        "cpu.o3_params.SSITSize=\"4096\""
+      ]
+    }
+  ],
+  "repeats": [
+    {
+      "id": "r0",
+      "pad": 0
+    }
+  ]
+}

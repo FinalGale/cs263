@@ -1,0 +1,30 @@
+{
+  "name": "diag-ittage-neutral",
+  "description": "Neutrality check for baseline-ittage.json (D18): 3.15 default nbody r0 with no overrides must reproduce p1-indirect-v1 ind-ittage__3.15-default__nbody__r0 numCycles. Diagnostic only.",
+  "hardware": "configs/hardware/baseline-ittage.json",
+  "suite": "benchmarks/pyperf/suite.json",
+  "baseline_campaign": "p1-indirect-v1",
+  "versions": [
+    "3.15"
+  ],
+  "engines": [
+    "default"
+  ],
+  "benchmarks": [
+    "nbody"
+  ],
+  "points": [
+    {
+      "id": "neutral",
+      "parameter": "none",
+      "value": "baseline-ittage.json, no override",
+      "set": []
+    }
+  ],
+  "repeats": [
+    {
+      "id": "r0",
+      "pad": 0
+    }
+  ]
+}

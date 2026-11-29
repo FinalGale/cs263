@@ -1,0 +1,38 @@
+{
+  "name": "p10-l2-xver-v1",
+  "description": "F4 (research report 0.0, P10 narrowed): L2 size 256 KiB and 4 MiB (baseline 1 MiB), default builds of all 4 versions x deltablue and go (cross-version memory-footprint confound for 3.12 -> 3.13). One hardware field changed from the baseline per point; the baseline point is baseline-v1 r0; layout pad r0 only. Queued from the research report's Next sweep queue v1.4 (section 0.0).",
+  "hardware": "configs/hardware/baseline.json",
+  "suite": "benchmarks/pyperf/suite.json",
+  "baseline_campaign": "baseline-v1",
+  "engines": [
+    "default"
+  ],
+  "benchmarks": [
+    "deltablue",
+    "go"
+  ],
+  "points": [
+    {
+      "id": "l2-256k",
+      "parameter": "L2 size",
+      "value": "256 KiB",
+      "set": [
+        "caches.l2.size=256KiB"
+      ]
+    },
+    {
+      "id": "l2-4m",
+      "parameter": "L2 size",
+      "value": "4 MiB",
+      "set": [
+        "caches.l2.size=4MiB"
+      ]
+    }
+  ],
+  "repeats": [
+    {
+      "id": "r0",
+      "pad": 0
+    }
+  ]
+}

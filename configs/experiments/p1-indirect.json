@@ -1,0 +1,20 @@
+{
+  "name": "p1-indirect-v1",
+  "description": "P1 (research report 3.3): indirect branch predictor, one change from the baseline per point. The baseline point is the baseline-v1 campaign (r0). Includes the D9 merged-dispatch control.",
+  "hardware": "configs/hardware/baseline.json",
+  "suite": "benchmarks/pyperf/suite.json",
+  "controls": ["default-clang19"],
+  "baseline_campaign": "baseline-v1",
+  "points": [
+    {"id": "baseline", "parameter": "indirect predictor", "value": "SimpleIndirect 256x2 (baseline)",
+     "set": [], "engines": ["default-clang19"],
+     "note": "The other engines' baseline runs are baseline-v1 r0 (same spec, deterministic)."},
+    {"id": "ind-none", "parameter": "indirect predictor", "value": "none (BTB only)",
+     "set": ["branch_predictor.indirect.class=none", "branch_predictor.indirect.params={}"]},
+    {"id": "ind-simple1024x4", "parameter": "indirect predictor", "value": "SimpleIndirect 1024x4",
+     "set": ["branch_predictor.indirect.params.indirectSets=1024", "branch_predictor.indirect.params.indirectWays=4"]},
+    {"id": "ind-ittage", "parameter": "indirect predictor", "value": "ITTAGE (64 KB)",
+     "set": ["branch_predictor.indirect.class=ITTAGE", "branch_predictor.indirect.params={}"]}
+  ],
+  "repeats": [{"id": "r0", "pad": 0}]
+}
