@@ -555,6 +555,83 @@ def main():
         put("LayCtlRejected", str(len(lcamp.rejected)))
         put("LayCtlPending", str(len(lcamp.missing)))
 
+    # ---------------- layout controls at other hardware points (G4, G5, G7a): the same four rebuilds
+    pool = {c.name: c for _, c in sweeps}
+    pool[base.name] = base
+
+    def campaign_named(name):
+        if name not in pool:
+            pool[name] = Campaign(raw, name, checks, opts.draft)
+        return pool[name]
+
+    for lx in cfg.get("layout_extra", []):
+        pre, lcamp = lx["prefix"], campaign_named(lx["campaign"])
+        ver = lx.get("version", "3.15")
+        eng_builds = {"Default": ("default", ["default", "default-fa32", "default-fa64"]),
+                      "TailCall": ("tailcall", ["tailcall", "tailcall-fa32", "tailcall-fa64"])}
+        keys3 = ["Base", "FaThirtytwo", "FaSixtyfour"]
+
+        def ref_row(eng, b, lx=lx, ver=ver):
+            for rf in lx["refs"]:
+                r = campaign_named(rf["campaign"]).get(rf["point"], ver, eng, b, "r0")
+                if r is not None:
+                    return r
+            return None
+
+        cyc = {}
+        for ek, (eng, names) in eng_builds.items():
+            for b in BENCHES:
+                cyc[(names[0], b)] = ref_row(eng, b)
+                for nm in names[1:]:
+                    cyc[(nm, b)] = lcamp.get(lx["point"], ver, nm, b, "r0")
+        if any(v is None for v in cyc.values()):
+            put(f"{pre}Pending", "yes")
+        else:
+            put(f"{pre}Pending", "no")
+            spread_rows, stable, inst_max, disp_max = [], 0, 0.0, 0
+            for ek, (eng, names) in eng_builds.items():
+                spans = []
+                for i, nm in enumerate(names[1:], start=1):
+                    ratios = [cyc[(nm, b)]["cycles"] / cyc[(names[0], b)]["cycles"] for b in BENCHES]
+                    put(f"{pre}{ek}{keys3[i]}Geo", f2(gmean(ratios), ".3f"))
+                    for b in BENCHES:
+                        x, y = cyc[(nm, b)], cyc[(names[0], b)]
+                        inst_max = max(inst_max, abs(x["insts"] - y["insts"]) / y["insts"] * 100)
+                        disp_max = max(disp_max, abs(int(x["committed_IndirectUncond"] - y["committed_IndirectUncond"])))
+                for b in BENCHES:
+                    cs = [cyc[(nm, b)]["cycles"] for nm in names]
+                    spans.append((max(cs) - min(cs)) / cyc[(names[0], b)]["cycles"] * 100)
+                spans.sort()
+                put(f"{pre}{ek}SpreadMax", f"{spans[-1]:.1f}")
+                put(f"{pre}{ek}SpreadMin", f"{spans[0]:.1f}")
+                put(f"{pre}{ek}SpreadMedian", f"{spans[len(spans) // 2]:.1f}")
+            put(f"{pre}InstMaxPct", f"{inst_max:.3f}")
+            put(f"{pre}DispMax", str(disp_max))
+            dn, tn = eng_builds["Default"][1], eng_builds["TailCall"][1]
+            for b in BENCHES:
+                row = [tex_escape(b.replace("_", " "))]
+                for ek, (eng, names) in eng_builds.items():
+                    cs = [cyc[(nm, b)]["cycles"] for nm in names]
+                    row.append(f"{(max(cs) - min(cs)) / cyc[(names[0], b)]['cycles'] * 100:.1f}")
+                sp = [cyc[(dn[i], b)]["cycles"] / cyc[(tn[i], b)]["cycles"] for i in range(3)]
+                ok = min(sp) > 1.0 or max(sp) < 1.0
+                stable += ok
+                row += [f"{x:.3f}" for x in sp] + ["yes" if ok else "no"]
+                spread_rows.append(row)
+            for i in range(3):
+                put(f"{pre}Tail{keys3[i]}", f2(gmean([cyc[(dn[i], b)]["cycles"] / cyc[(tn[i], b)]["cycles"] for b in BENCHES]), ".3f"))
+            put(f"{pre}TailStable", str(stable))
+            put(f"{pre}TailFlip", str(len(BENCHES) - stable))
+            write(out, f"tab-{lx['id']}.tex", table(
+                "@{}lrrrrrr@{}", ["Kernel", "default spread (\\%)", "tail-call spread (\\%)", "unperturbed", "align 32", "align 64", "sign stable"],
+                spread_rows,
+                note="Same layout of rebuilds as in the layout-control section, at a different hardware point. Spread = (max - min) / unperturbed cycles over the three layouts of one engine; "
+                     "the next three columns are the tail-call speedup over default for the matched same-alignment pairs."))
+        put(f"{pre}Runs", str(len(lcamp.planned)))
+        put(f"{pre}Accepted", str(len(lcamp.rows)))
+        put(f"{pre}Rejected", str(len(lcamp.rejected)))
+        put(f"{pre}Retried", str(len(lcamp.retried)))
+
     # ---------------- run accounting and failures
     put("BaseRuns", str(len(base.planned)))
     put("BaseAccepted", str(len(base.rows)))

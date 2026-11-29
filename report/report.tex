@@ -417,6 +417,26 @@ Each is run at the baseline hardware on all eight kernels.
 
 \input{results-g3.tex}
 
+\subsection{The layout band at other hardware points (G4, G5)}
+
+The four layout rebuilds were run at the baseline with a 128~KiB L1I (G4) and at the ITTAGE reference baseline (G5), on all eight kernels.
+The columns are those of Table~\ref{tab:layout}.
+
+\begin{table}[H]
+\centering\scriptsize
+\input{\GeneratedDir/tab-g4.tex}
+\caption{G4: layout spread and matched-pair tail-call speedup with a 128~KiB L1I.}
+\end{table}
+
+\begin{table}[H]
+\centering\scriptsize
+\input{\GeneratedDir/tab-g5.tex}
+\caption{G5: layout spread and matched-pair tail-call speedup at the ITTAGE baseline.}
+\end{table}
+
+\input{results-g45.tex}
+
+
 \subsection{Store-set predictor (F5)}
 
 The memory-dependence (store-set) predictor of the O3 core is varied in two single-field points: a 4096-entry identifier table (baseline 1024), and a clearing period of 4,000,000 memory instructions (baseline 250,000).
@@ -642,6 +662,8 @@ F4 (L2 size): \PLtwoRuns{} planned, \PLtwoAccepted{} accepted, \PLtwoRejected{} 
 G1 (ITTAGE baseline, L1I): \PGoneRuns{} planned, \PGoneAccepted{} accepted, \PGoneRejected{} rejected, \PGonePending{} pending.
 G2 (ITTAGE baseline, L1I and BTB): \PGtwoRuns{} planned, \PGtwoAccepted{} accepted, \PGtwoRejected{} rejected, \PGtwoPending{} pending.
 G3 (layout control): \LayCtlRuns{} planned, \LayCtlAccepted{} accepted, \LayCtlRejected{} rejected, \LayCtlPending{} pending.
+G4 (layout, 128~KiB L1I): \LayLargeRuns{} planned, \LayLargeAccepted{} accepted, \LayLargeRejected{} rejected.
+G5 (layout, ITTAGE baseline): \LayIttRuns{} planned, \LayIttAccepted{} accepted, \LayIttRejected{} rejected.
 F5 (store-set predictor): \PStoreRuns{} planned, \PStoreAccepted{} accepted, \PStoreRejected{} rejected, \PStorePending{} pending.
 F6 (load queue): \PLqRuns{} planned, \PLqAccepted{} accepted, \PLqRejected{} rejected, \PLqPending{} pending.
 F7 (L1D size): \PDcacheRuns{} planned, \PDcacheAccepted{} accepted, \PDcacheRejected{} rejected, \PDcachePending{} pending.

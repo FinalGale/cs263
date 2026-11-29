@@ -646,5 +646,35 @@
         }
       ]
     }
+  ],
+  "layout_extra": [
+    {
+      "prefix": "LayLarge",
+      "id": "g4",
+      "campaign": "l2-layout-l1i128k-v1",
+      "point": "l1i-128k",
+      "refs": [
+        {
+          "campaign": "p4-l1i-large-v1",
+          "point": "l1i-128k"
+        },
+        {
+          "campaign": "p4-l1i-rest-v1",
+          "point": "l1i-128k"
+        }
+      ]
+    },
+    {
+      "prefix": "LayItt",
+      "id": "g5",
+      "campaign": "l3-layout-ittage-v1",
+      "point": "baseline",
+      "refs": [
+        {
+          "campaign": "p1-indirect-v1",
+          "point": "ind-ittage"
+        }
+      ]
+    }
   ]
 }
