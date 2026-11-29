@@ -358,3 +358,7 @@ The captain decided that the research agent chooses the next sweeps and that the
 - **Result:** `p4-l1i-jitoff-fill-v1` 72/72 and `p7-l1i-prefetch-jitoff-v1` 24/24 accepted. New generator block `jit_vs_off` combines the jit-off-only campaigns with the JIT-on and default runs of the screening campaigns that hold the same points and kernels (P4 + F3 for 8, 16 and 64 KiB; F2 for 128 KiB; the baseline for 32 KiB; F1 for the prefetcher).
 - **Key numbers (measured, six kernels):** JIT-off tracks default within a few percent at every size (0.991–1.040). JIT on over its JIT-off control from 8 to 128 KiB: 3.15 0.927, 0.960, 1.051, 1.189, 1.286; 3.14 0.856, 0.853, 0.924, 0.974, 1.003; 3.13 0.742, 0.743, 0.819, 0.890, 0.928. So the JIT beats its own control only above a threshold cache size (32 KiB in 3.15, about 128 KiB in 3.14, never in 3.13 up to 128 KiB). With the Tagged prefetcher (eight kernels): 3.15 1.077 to 1.195, 3.14 0.924 to 0.976, 3.13 0.834 to 0.907.
 - Report subsection "The JIT against its own control (F8, F9)" with `results-f8.tex`/`results-f9.tex`; summary `/home/dlu/firstmate/data/cs263-gem5-sweeps/f8f9-summary/SUMMARY.md`.
+
+## 2026-11-29 03:40Z — Research queue v1.17: G8 queued last
+
+- **Instruction (inbox 034):** one campaign, last and lowest priority: G8 `b3-ittage-l1i-xver-v1` (84 runs; D22). Created, validated (`plan`, binaries, hardware), and chained behind `chainJ.sh` as `chainK.sh`. Running chains untouched. This time the PID of `chainJ.sh` was resolved with an anchored `pgrep -f '^bash …'` pattern (see the 01:35Z entry).

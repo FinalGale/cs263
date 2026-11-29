@@ -131,6 +131,11 @@ Record a date, the selected option, evidence, alternatives considered, and effec
 - **Queue:** `chainJ.sh` (replacing the idle waiter `chainI.sh`) waits for `chainH.sh`, then runs G7b, G7a with a retry pass, and then G6 if the JIT static gate passes.
 - **G6 static gate result (measured, `analysis/layout_gate.py jit-static`, 2026-11-29):** both `jit-fa32` and `jit-fa64` pass items 1, 2 and 6 and item 7 (the generated stencil headers `jit_stencils.h` and `jit_stencils-x86_64-unknown-linux-gnu.h` are byte-identical to the base `jit` build's). C0 counts and eval-loop size are identical (291 `jmp *`, 68,371 bytes). **Caveat:** for `jit-fa64` the start of `_PyEval_EvalFrameDefault` moves from 0x59c8c0 to 0x5b78c0, which is the same modulo 64 and 4096 (a shift of 108 KiB, 27 pages, caused by earlier code growing). So for the JIT build the 64-byte control repositions the rest of the code and data, but not the eval function's offset within a cache line or page; `jit-fa32` (0x5a5160, mod 64 = 32) does move it.
 
+### D22 — G8: older releases from the ITTAGE baseline (2026-11-29, research queue v1.17)
+
+- **Decision:** add one campaign, last and lowest priority (after G6): G8 `b3-ittage-l1i-xver-v1`, hardware `baseline-ittage` (D18; baseline point `p1-indirect-v1` `ind-ittage` r0), points `caches.l1i.size=64KiB` and `128KiB`, 3.13 and 3.14 with all their engines (3.13 default, jit-off, jit-on; 3.14 default, tailcall, jit-off, jit-on), richards, nbody, fannkuch, raytrace, nqueens, deltablue: 84 runs, existing builds only. It extends G1/G2 (3.15) to the older JIT releases.
+- **Queue:** `chainK.sh` waits for `chainJ.sh` (which runs G7 and then G6 after `chainH.sh`). Checked with `run_queue.py plan` (84 runs, all pending, binaries exist, hardware `baseline-ittage.json`).
+
 ### D10 — Layout perturbation as the repeat unit (2026-11-28, proposal)
 
 - **Proposal:** gem5 is deterministic, so identical repeats give identical results. Repeats instead set `CS263_PAD` in the guest environment to strings of different lengths, which shifts the initial stack layout. The spread across pads estimates sensitivity to memory layout (cf. "measurement bias" from environment size). Pad 0 is the primary run.
