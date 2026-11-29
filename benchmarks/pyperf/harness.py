@@ -189,19 +189,17 @@ def make_float(mod, size):
 
 
 def make_hexiom(mod, size):
-    # main(loops, level) loop body at level 25, repeated `size` times (the input is the repetition count);
+    # main(loops, level) loop body for one solve; the input is the level (2, 10, 20, 25, 30 or 36) whose size sets the work;
     # the upstream check against the level's expected solution is kept.
     import io
-    board, solution = mod.LEVELS[25]
+    board, solution = mod.LEVELS[size]
     board = board.strip()
     expected = solution.rstrip()
 
     def it():
-        for _ in range(size):
-            stream = io.StringIO()
-            mod.solve_file(board, mod.Done.FIRST_STRATEGY, mod.DESCENDING, stream)
-            output = stream.getvalue()
-        output = "\n".join(line.rstrip() for line in output.splitlines())
+        stream = io.StringIO()
+        mod.solve_file(board, mod.Done.FIRST_STRATEGY, mod.DESCENDING, stream)
+        output = "\n".join(line.rstrip() for line in stream.getvalue().splitlines())
         if output != expected:
             raise AssertionError("hexiom: wrong answer")
         return "ok"
@@ -237,22 +235,14 @@ def make_deepcopy(mod, size):
     return it
 
 
-def make_meteor_contest(mod, size):
-    # bench_meteor_contest loop body, `size` solves of the puzzle (the upstream check of the solutions is kept)
-    board, cti, pieces = mod.get_puzzle(mod.WIDTH, mod.HEIGHT)
-    fps = mod.get_footprints(board, cti, pieces)
-    se_nh = mod.get_senh(board, cti)
-
-    def it():
-        for _ in range(size):
-            free = frozenset(range(len(board)))
-            curr_board = [-1] * len(board)
-            pieces_left = list(range(len(pieces)))
-            solutions = []
-            mod.solve(mod.SOLVE_ARG, 0, free, curr_board, pieces_left, solutions, fps, se_nh)
-        if solutions != mod.SOLUTIONS:
-            raise ValueError("unexpected solutions")
-        return str(len(solutions))
+def make_coroutines(mod, size):
+    def it():  # bench_coroutines loop body: drive the recursive coroutine fibonacci(size) to completion
+        coro = mod.fibonacci(size)
+        try:
+            while True:
+                coro.send(None)
+        except StopIteration as e:
+            return str(e.value)
     return it
 
 

@@ -1,0 +1,50 @@
+{
+  "name": "pyperf-validation-v1",
+  "status": "v1 (validation set, D28)",
+  "note": "G18 validation kernels (research report 0.0): six pyperformance 1.14.0 kernels chosen by the report's selection rule before any simulated result existed (candidates in order chaos, float, hexiom, crypto_pyaes, generators, deepcopy; crypto_pyaes fails rule (i): third-party pyaes; the alternate meteor_contest fails rule (iii): one solve is above 1G instructions; the next alternate coroutines was taken). Same harness and iteration counts as suite v1 (16 warm-up, 1 detailed, 4 measured); size = input per iteration, chosen so one iteration is about 10M guest instructions in 3.15 default (atomic ROI counts: chaos 30 -> 9.87M, float 1200 -> 9.30M, hexiom level 10 -> 9.78M, generators 1000 -> 9.19M, deepcopy 4 -> 11.34M, coroutines 18 -> 10.89M). A separate validation set: never added to the 8-kernel geomeans.",
+  "expected_dir": "benchmarks/pyperf/expected-validation",
+  "benchmarks": {
+    "chaos": {
+      "size": 30,
+      "warmup": 16,
+      "detail": 1,
+      "measure": 4,
+      "behavior": "chaosgame fractal, float and object-heavy"
+    },
+    "float": {
+      "size": 1200,
+      "warmup": 16,
+      "detail": 1,
+      "measure": 4,
+      "behavior": "float arithmetic on slotted objects"
+    },
+    "hexiom": {
+      "size": 10,
+      "warmup": 16,
+      "detail": 1,
+      "measure": 4,
+      "behavior": "constraint solver (level 10), branchy"
+    },
+    "generators": {
+      "size": 1000,
+      "warmup": 16,
+      "detail": 1,
+      "measure": 4,
+      "behavior": "generator-based tree traversal"
+    },
+    "deepcopy": {
+      "size": 4,
+      "warmup": 16,
+      "detail": 1,
+      "measure": 4,
+      "behavior": "copy.deepcopy of small structures and dataclasses"
+    },
+    "coroutines": {
+      "size": 18,
+      "warmup": 16,
+      "detail": 1,
+      "measure": 4,
+      "behavior": "recursive coroutines"
+    }
+  }
+}
