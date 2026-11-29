@@ -702,5 +702,9 @@
         ]
       }
     }
-  ]
+  ],
+  "layout_jit": {
+    "campaign": "l4-layout-jit-v1",
+    "version": "3.15"
+  }
 }

@@ -155,7 +155,7 @@ def check_engine(plan, row):
     rep = row.get("engine_report")
     if rep is None:
         raise ReportError(f"{plan['key']}: no ENGINE_REPORT in program.stderr")
-    want_jit = plan["engine"] == "jit-on"
+    want_jit = plan["engine"] == "jit-on" or plan["engine"].endswith("-on")  # jit-on and the layout-control jit-faN-on
     if rep.get("python_jit_env") != ("1" if want_jit else "0"):
         raise ReportError(f"{plan['key']}: PYTHON_JIT={rep.get('python_jit_env')}, wrong for {plan['engine']}")
     if rep.get("jit_enabled") is not None and rep["jit_enabled"] != want_jit:
@@ -650,6 +650,85 @@ def main():
         put(f"{pre}Accepted", str(len(lcamp.rows)))
         put(f"{pre}Rejected", str(len(lcamp.rejected)))
         put(f"{pre}Retried", str(len(lcamp.retried)))
+
+    # ---------------- layout control for the JIT (G6): jit-fa32 / jit-fa64, each with the JIT off and on
+    lj = cfg.get("layout_jit")
+    if lj:
+        jcamp = Campaign(raw, lj["campaign"], checks, opts.draft)
+        ver = lj["version"]
+        lay = [("Base", None), ("FaThirtytwo", "jit-fa32"), ("FaSixtyfour", "jit-fa64")]
+
+        def jrow(key_, mode, b):
+            if key_ is None:  # the unperturbed jit build is baseline-v1 r0
+                return base.get("baseline", ver, f"jit-{mode}", b, "r0")
+            return jcamp.get("baseline", ver, f"{key_}-{mode}", b, "r0")
+
+        def drow(key_, b):  # default build with the same alignment (G3 rebuilds; the unperturbed one is baseline-v1)
+            if key_ is None:
+                return base.get("baseline", ver, "default", b, "r0")
+            return campaign_named("l1-layout-baseline-v1").get("baseline", ver, f"default-{key_.split('-')[1]}", b, "r0")
+
+        data_ = {(m_, k_[0], b): jrow(k_[1], m_, b) for m_ in ("off", "on") for k_ in lay for b in BENCHES}
+        ddata = {(k_[0], b): drow(k_[1], b) for k_ in lay for b in BENCHES}
+        if all(v is not None for v in data_.values()) and all(v is not None for v in ddata.values()):
+            put("LayJitPending", "no")
+            rows_, stable_on = [], 0
+            for i, (kk, _) in enumerate(lay):
+                put(f"LayJit{kk}OnVsOff", f2(gmean([data_[("off", kk, b)]["cycles"] / data_[("on", kk, b)]["cycles"] for b in BENCHES]), ".3f"))
+                put(f"LayJit{kk}DefVsOff", f2(gmean([ddata[(kk, b)]["cycles"] / data_[("off", kk, b)]["cycles"] for b in BENCHES]), ".3f"))
+                if i:
+                    for m_, mk in (("off", "Off"), ("on", "On")):
+                        put(f"LayJit{kk}{mk}Geo", f2(gmean([data_[(m_, kk, b)]["cycles"] / data_[(m_, "Base", b)]["cycles"] for b in BENCHES]), ".3f"))
+            for m_, mk in (("off", "Off"), ("on", "On")):
+                spans = sorted((max(data_[(m_, kk, b)]["cycles"] for kk, _ in lay) - min(data_[(m_, kk, b)]["cycles"] for kk, _ in lay))
+                               / data_[(m_, "Base", b)]["cycles"] * 100 for b in BENCHES)
+                put(f"LayJit{mk}SpreadMax", f"{spans[-1]:.1f}")
+                put(f"LayJit{mk}SpreadMin", f"{spans[0]:.1f}")
+                put(f"LayJit{mk}SpreadMedian", f"{(spans[(len(spans) - 1) // 2] + spans[len(spans) // 2]) / 2:.1f}")
+                put(f"LayJit{mk}SpreadUpperMid", f"{spans[len(spans) // 2]:.1f}")
+            inst_max = disp_max = exec_diff = 0
+            for kk, key_ in lay[1:]:
+                for m_ in ("off", "on"):
+                    for b in BENCHES:
+                        x, y = data_[(m_, kk, b)], data_[(m_, "Base", b)]
+                        inst_max = max(inst_max, abs(x["insts"] - y["insts"]) / y["insts"] * 100)
+                        disp_max = max(disp_max, abs(int(x["committed_IndirectUncond"] - y["committed_IndirectUncond"])))
+                        if m_ == "on":
+                            exec_diff = max(exec_diff, abs((x["engine_report"] or {}).get("executors", 0) - (y["engine_report"] or {}).get("executors", 0)))
+            put("LayJitInstMaxPct", f"{inst_max:.3f}")
+            put("LayJitDispMax", str(disp_max))
+            put("LayJitExecDiffMax", str(exec_diff))
+            for b in BENCHES:
+                ratios = [data_[("off", kk, b)]["cycles"] / data_[("on", kk, b)]["cycles"] for kk, _ in lay]
+                ok = min(ratios) > 1.0 or max(ratios) < 1.0
+                stable_on += ok
+                sp = []
+                for m_ in ("off", "on"):
+                    cs = [data_[(m_, kk, b)]["cycles"] for kk, _ in lay]
+                    sp.append(f"{(max(cs) - min(cs)) / data_[(m_, 'Base', b)]['cycles'] * 100:.1f}")
+                rows_.append([tex_escape(b.replace("_", " "))] + sp + [f"{r:.3f}" for r in ratios] + ["yes" if ok else "no"])
+            put("LayJitOnOffStable", str(stable_on))
+            put("LayJitOnOffFlip", str(len(BENCHES) - stable_on))
+            write(out, "tab-layout-jit.tex", table(
+                "@{}lrrrrrr@{}", ["Kernel", "JIT-off spread (\\%)", "JIT-on spread (\\%)", "on over off, unperturbed", "align 32", "align 64", "sign stable"],
+                rows_,
+                note="Spread = (max - min) / unperturbed cycles over the three layouts (unperturbed jit build, jit-fa32, jit-fa64). "
+                     "The next three columns are the JIT-on speedup over JIT off (cycles of JIT off / cycles of JIT on) on the build of that alignment; sign stable = all three on the same side of 1.0."))
+        else:
+            put("LayJitPending", "yes")
+        gate = data / "analysis/g3/gate-jit-static.json"
+        if gate.exists():
+            gj = json.loads(gate.read_text())
+            put("LayJitEvalModBase", str(gj["jit-fa32"]["item6"]["base"]["mod64"]))
+            put("LayJitEvalMoFourBase", str(gj["jit-fa32"]["item6"]["base"]["mod4096"]))
+            put("LayJitEvalModThirtytwo", str(gj["jit-fa32"]["item6"]["control"]["mod64"]))
+            put("LayJitEvalMoFourThirtytwo", str(gj["jit-fa32"]["item6"]["control"]["mod4096"]))
+            put("LayJitEvalModSixtyfour", str(gj["jit-fa64"]["item6"]["control"]["mod64"]))
+            put("LayJitEvalMoFourSixtyfour", str(gj["jit-fa64"]["item6"]["control"]["mod4096"]))
+            put("LayJitStencilsIdentical", "identical" if all(v["item7_stencils"]["identical"] for v in gj.values()) else "NOT identical")
+        put("LayJitRuns", str(len(jcamp.planned)))
+        put("LayJitAccepted", str(len(jcamp.rows)))
+        put("LayJitRejected", str(len(jcamp.rejected)))
 
     # ---------------- run accounting and failures
     put("BaseRuns", str(len(base.planned)))

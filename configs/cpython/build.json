@@ -114,7 +114,8 @@
     },
     "default-fa32": {
       "versions": [
-        "3.15"
+        "3.15",
+        "3.14"
       ],
       "base_variant": "default",
       "configure_env": {
@@ -127,7 +128,8 @@
     },
     "default-fa64": {
       "versions": [
-        "3.15"
+        "3.15",
+        "3.14"
       ],
       "base_variant": "default",
       "configure_env": {
@@ -140,7 +142,8 @@
     },
     "tailcall-fa32": {
       "versions": [
-        "3.15"
+        "3.15",
+        "3.14"
       ],
       "base_variant": "tailcall",
       "configure_env": {
@@ -153,7 +156,8 @@
     },
     "tailcall-fa64": {
       "versions": [
-        "3.15"
+        "3.15",
+        "3.14"
       ],
       "base_variant": "tailcall",
       "configure_env": {
