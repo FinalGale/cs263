@@ -19,6 +19,7 @@ The initial comparison is within one CPython release. It cannot by itself establ
 
 ## Status
 
+- 2026-11-29: Phases 3 to 5 are complete for the scope that was run. The baseline, the hardware sweeps and the control campaigns finished at 20:05Z; the run accounting is in the report's appendix. Three side entries were never run (a fetch-width point, CPython 3.11, random function-order layouts) and are listed with reasons in the report's "Not done" section. A draft of the final report (`report/report.tex`) is organised around the research question and four findings; the campaign-by-campaign record is its appendix (D31). The project owner writes the final version.
 - 2026-11-13: CPython 3.15.2 cross-built (static x86-64) as `default`, `tailcall`, and `jit` variants with clang 21.1.8 (D1, D3, D4). All four engine configurations pass the Python smoke workload in gem5 SE on the O3 baseline, and the JIT is shown executing in the hot loop. Phase 0 remaining: define the measured region (ROI markers or startup subtraction), decide whether SE is sufficient, and record per-engine feasibility notes. Next: Phase 2 benchmark selection, limited by the missing modules (D5).
 - 2026-11-06: Phase 0 started. gem5 pinned and containerized; SE smoke run of a static C workload accepted (see D2). Next: cross-compile CPython for x86-64, run a deterministic Python script in SE, then test tail-call and JIT builds.
 

@@ -4,12 +4,19 @@
 Every macro in that file carries a ``% L<n>`` comment naming the line of the
 research report (report.md, v1.40) its value was copied from. This script
 checks that the value is printed on that line, so a mistyped or re-rounded
-figure fails here instead of reaching the PDF. It also checks that no macro
-name collides with a generated one when the generated numbers are present.
+figure fails here instead of reaching the PDF. It also checks that the research
+report is the version the file was written from (its recorded SHA-256), and
+that no macro name collides with a generated one when the generated numbers
+are present.
+
+The match is a substring test on the named line. It catches a wrong or
+re-rounded value; it cannot tell which of several figures on a line was meant,
+so the meaning of each macro still has to be read against its line once.
 
 Usage: check_report_numbers.py RESEARCH_REPORT.md [GENERATED_NUMBERS.tex]
 Exit status 0 when every value is found, 1 otherwise.
 """
+import hashlib
 import pathlib
 import re
 import sys
@@ -29,12 +36,18 @@ def main() -> int:
         return 2
     here = pathlib.Path(__file__).resolve().parent.parent
     numbers = (here / "report" / "numbers-research.tex").read_text().splitlines()
-    source = pathlib.Path(sys.argv[1]).read_text().splitlines()
+    raw = pathlib.Path(sys.argv[1]).read_bytes()
+    source = raw.decode().splitlines()
     generated = set()
     if len(sys.argv) > 2:
         generated = set(re.findall(r"\\newcommand\{\\([A-Za-z]+)\}", pathlib.Path(sys.argv[2]).read_text()))
 
     seen, bad = set(), 0
+    recorded = [line.split()[-1] for line in numbers if line.startswith("% SHA-256:")]
+    actual = hashlib.sha256(raw).hexdigest()
+    if recorded != [actual]:
+        print(f"research report SHA-256 is {actual}, numbers-research.tex records {recorded}")
+        bad += 1
     for lineno, line in enumerate(numbers, 1):
         if not line.startswith("\\newcommand"):
             continue

@@ -8,6 +8,14 @@
 \section{Baseline detail}
 \label{sec:baseline}
 
+\paragraph{How to read Appendices~\ref{sec:baseline} to~\ref{sec:validation}.}
+These appendices are the campaign-by-campaign record: one subsection per campaign, written when that campaign finished and kept as written.
+The main text supersedes them where the two differ.
+In particular, statements here about the tail-call build on single kernels, and about differences of a few percent between two builds, predate the layout controls and are properties of one binary (Section~\ref{sec:f-layout}); numbers in these appendices are speedups (above 1 is faster) unless they are called sensitivities.
+Campaign identifiers are the run queue's own labels, in roughly chronological order: P1 to P5 are the first screening sweeps, F1 to F13 the follow-up and fill campaigns, G1 to G18 the campaigns from the second baseline on (layout controls, control builds, validation kernels), and R1 to R7 the reruns after the workload drift (Section~\ref{sec:drift}).
+Decisions are cited as D$n$ (\texttt{docs/decisions.md}).
+A table or figure that now appears in the main text is replaced here by a pointer to it.
+
 \begin{table}[H]
 \centering\scriptsize
 \input{\GeneratedDir/tab-baseline-counters.tex}

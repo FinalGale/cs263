@@ -199,7 +199,7 @@ Rejected runs are kept and counted (Appendix~\ref{sec:accounting}); none is trea
 \subsection{Hardware points}
 
 Single-parameter campaigns change one field of the baseline and rerun the engine matrix: the indirect predictor and its capacity, the conditional predictor, the BTB, L1I size, associativity and prefetcher, L1D size, L2 size, the load queue and the store-set predictor.
-Early campaigns were screening sweeps on four kernels and three engines per release; later \emph{fill} campaigns added the missing kernels and the JIT-off control.
+Several early campaigns (P3 to P5 and the first instruction-cache sweeps) were screening sweeps on a subset of the kernels and three engines per release; later \emph{fill} campaigns added the missing kernels and the JIT-off control.
 
 Because the JIT's two largest effects oppose each other, the project owner approved exactly one second named baseline, \texttt{baseline-ittage}: the baseline with gem5's ITTAGE as its indirect predictor (decision D18). A run from the new specification reproduced the cycle and instruction counts of the existing ITTAGE sweep point exactly.
 The findings are stated at the resulting four \emph{corners}: the small or the ITTAGE indirect predictor, each with a 32~KiB or a 128~KiB L1I.
@@ -226,9 +226,9 @@ Section~\ref{sec:f-layout} gives the result.
 The simulations and the analysis were carried out by two automated agents working in parallel and supervised by the project owner: one built the engines, ran the campaigns and maintained the report generator; the other read the raw output independently, decided which campaign to run next, and kept a research report.
 Three practices from that arrangement shaped the results.
 \begin{itemize}
-  \item \textbf{Two readings of every campaign.} The analysis recomputed each campaign's figures from the raw gem5 statistics and compared them with the report generator's; the two agree to the printed digits where they overlap.
+  \item \textbf{Two readings of every campaign.} The analysis recomputed each campaign's figures from the raw gem5 statistics and compared them with the report generator's. The two agree where they overlap, apart from differences of definition that are noted where they arise (which median, which convention for a band).
   \item \textbf{Registered predictions.} From the first complete baseline on, each new campaign was queued with a prediction, a falsifying threshold and, later, an aggregation rule. Of the predictions tested against a stated expectation, \RRHypConfirmed{} were confirmed outright, \RRHypHalfWrong{} were half wrong, \RRHypRefuted{} were refuted or narrowed, and \RRHypUntested{} were never tested.
-  \item \textbf{A decision log and a journal.} Every choice that changes the experiment is in \texttt{docs/decisions.md} (cited as D$n$), and every attempt, including dead ends, in \texttt{docs/journal.md}. Exceptions to the measurement rules (a second compiler, PGO, a different linker) were run only as labelled controls.
+  \item \textbf{A decision log and a journal.} Every choice that changes the experiment is in the decision log (\texttt{docs/decisions.md}, cited as D$n$), and every attempt is in the journal (\texttt{docs/journal.md}), dead ends included. Exceptions to the measurement rules (a second compiler, PGO, a different linker) were run only as labelled controls.
 \end{itemize}
 In total \RRTotalRuns{} runs were accepted in \RRTotalCampaigns{} campaigns, counting drifted and superseded runs.
 
@@ -429,8 +429,11 @@ Whoever compares a tail-call or computed-goto interpreter with a merged-dispatch
 We reproduced the interaction; we did not show that any published number was this effect.
 
 \begin{table}[H]
-\centering\scriptsize
+\centering
+% The generated table is wider than the text block at \scriptsize; scale it.
+\resizebox{\textwidth}{!}{\begin{minipage}{1.3\textwidth}\centering\scriptsize
 \input{\GeneratedDir/tab-g10.tex}
+\end{minipage}}
 \caption{The switch-dispatch build against 3.15 default and tail-call at the four indirect-predictor points (G10), with instruction and dispatch ratios and misprediction rates. The third column is a \emph{speedup} of the switch build over the reference (below 1: the switch build is slower).}
 \label{tab:g10}
 \end{table}
@@ -454,7 +457,7 @@ Compared like with like, the three matched pairs of 3.15 gave tail-call / defaul
 (A first draft of that analysis took the range over all nine combinations of layouts, which mixes two alignments in one comparison, and concluded that no effect was demonstrated; a review caught it.)
 
 \paragraph{Third reading: the most stable part was a simulator artifact.}
-The one kernel where tail-call won in every layout was \texttt{nbody}, by about \RRNbodyArtifactPct\%.
+The largest term in that edge was \texttt{nbody}, where tail-call won by about \RRNbodyArtifactPct\% in every combination of layouts.
 The cause was the O3 core's memory-dependence predictor: in the default build two instructions a fixed distance apart alias in the 1024-entry store-set table and cause memory-order violations that squash the pipeline (3.15 default: \PStoreMemOrdMpkiDefaultFifteenBase{} violations per 1000 instructions on the four kernels of that sweep, \PStoreMemOrdMpkiDefaultFifteenSsit{} with a 4096-entry table).
 With the larger table the \texttt{nbody} ratio of the unperturbed pair goes from \RRNbodySmall{} to \RRNbodyLarge.
 A longer clearing period did nothing (sensitivity \PStoreSensDefaultFifteenClear), so aliasing and not clearing is the cause.
@@ -525,7 +528,7 @@ Several statements in the campaign record (Appendix~\ref{sec:sweeps}) were writt
 \begin{itemize}
   \item the tail-call build's per-kernel losses on the baseline, and its extra conditional and BTB-miss mispredictions, which shrink as function alignment rises;
   \item the tail-call contrast's small movements with BTB size, L1I size and indirect-predictor capacity, and its sign with ITTAGE;
-  \item differences of a percent or two between default and JIT off;
+  \item the small difference between the default builds of 3.15 and 3.14, which is not resolved;
   \item the residual gap of the merged-dispatch control with ITTAGE.
 \end{itemize}
 They remain in the appendix as written, because the record of what was believed at each step is part of the result.
@@ -573,7 +576,7 @@ But the standard kernels' retired-instruction counts depend on that file byte fo
 % research report's audit shows the first PGO campaign, started at 09:42Z, was
 % already running the edited harness. The research report's time is used.
 Campaigns started after \RRDriftOnset{} on 2026-11-29 therefore ran a slightly different workload from the roughly \RRDriftCleanRuns{} runs before them.
-About \RRDriftRunsAffected{} runs were affected: the PGO campaigns (G13, G14), a two-kernel reference fill (G15), the JIT placement campaign at the four corners (G16) and the first part of the validation campaign (G18).
+About \RRDriftRunsAffected{} accepted runs had used the drifted workload by the time it was noticed: the PGO campaigns (G13, G14), a two-kernel reference fill (G15) and the JIT placement campaign at the four corners (G16). The validation campaign (G18) was running and was stopped.
 Two of those campaigns had already been folded into the analysis and its summary.
 
 \paragraph{How it was found.}
@@ -590,19 +593,19 @@ Why a harness edit changes the work done inside a kernel was not investigated fu
 \begin{itemize}
   \item The harness was restored byte for byte, and the validation kernels were moved to their own directory with their own harness. Atomic-CPU runs of 3.15 default and JIT off on all eight kernels reproduce the baseline instruction counts exactly, \RRRestoreProof.
   \item A hash gate now stops the queue if the harness or a kernel file differs from its recorded hash, and every campaign is checked for identical instruction counts across hardware points (Section~\ref{sec:setup}).
-  \item The affected campaigns were rerun as labelled second versions (R1 to R7): an atomic-CPU audit of the PGO builds on the restored tree (R1), the JIT placement campaign (R2), the reference fill (R3), the validation campaign from scratch on one tree (R4), the warm-up variant (R5), the two drifted kernels for the PGO builds (R6), and the two validation kernels wrongly excluded (R7).
+  \item The rest of the queue (R1 to R7) ran on the restored workload: an atomic-CPU audit of the PGO builds (R1); reruns, as labelled second versions, of the JIT placement campaign (R2), the reference fill (R3) and the validation campaign from scratch on one tree (R4); the warm-up variant (R5); a rerun of the two drifted kernels for the PGO builds (R6); and the two validation kernels that had been wrongly excluded (R7).
   \item Nothing was deleted. The drifted runs stay on disk, labelled; the \RRValPartialRuns{} of \RRValPlannedRuns{} runs of the stopped first validation attempt are kept too.
 \end{itemize}
 
 \paragraph{How large it was, and what it changed.}
-Against the canonical counts the PGO campaigns ran \RRDriftDeltaMin\% to \RRDriftDeltaMax\% more instructions on \texttt{deltablue} and up to \RRDriftRichMax\% more on \texttt{richards} in every campaign and engine; \RRDriftOverHalf{} of \RRDriftCells{} cells were more than half a percent off.
+Against the canonical counts the PGO campaigns ran \RRDriftDeltaMin\% to \RRDriftDeltaMax\% more instructions on \texttt{deltablue} in every campaign and engine, and up to \RRDriftRichMax\% more on \texttt{richards}; \RRDriftOverHalf{} of \RRDriftCells{} cells were more than half a percent off.
 % The generated macro \PgoDriftRichMax prints 2.5 for the richards maximum (the
 % simulation agent's audit figure); the research report prints 2.6 and is used
 % above. \PgoDriftOverOne (52) counts cells above ONE percent, a different
 % threshold from the 57 cells above half a percent; both are correct.
 The rule applied to the PGO tables is that a cell comes from the original campaign if its instruction count is within 0.5\% of canonical and from the rerun otherwise.
 That replaced \PgoSubCells{} cells (all \RRPgoReplacedDelta{} \texttt{deltablue} cells and \RRPgoReplacedRich{} \texttt{richards} cells) and kept \PgoKeptCells; all \PgoRerunAccepted{} rerun cells reproduce their canonical counts exactly.
-\PgoNoDataCells{} \texttt{nqueens} cells are \PgoNoDataMax\% off, just over the threshold, and were not rerun; they are kept and flagged.
+A further \PgoNoDataCells{} \texttt{nqueens} cells are up to \PgoNoDataMax\% off, just over the threshold, and were not rerun; they are kept and flagged.
 
 No conclusion changed.
 Within the PGO builds both sides of each ratio had drifted alike, and no figure moved by more than \RRPgoWithinMove{} points: the PGO row of Table~\ref{tab:corners} was first reported from the drifted runs as \RRPgoFirstWS, \RRPgoFirstWL, \RRPgoFirstIS{} and \RRPgoFirstIL.
@@ -655,9 +658,9 @@ Nov.\ 29, 00:00 & First results from the ITTAGE baseline: the JIT's two effects 
 \end{table}
 
 \paragraph{Setbacks in getting anything to run.}
-The first sessions were lost to a host restart and to repeated refusals of the analysis sessions to continue, so the first hour produced source clones and no report; the lesson drawn was to write the report early and update it often.
+The first sessions were lost to a host restart, and several analysis sessions then stopped before writing anything, so the first hour produced source clones and no report; the lesson drawn was to write the report early and update it often.
 The gem5 image did not build until a missing Docker build plugin was installed; source clones were too slow and were replaced by commit-pinned archives; the 3.12 static build failed at install on two example modules; the 3.14 tail-call manifest reported the engine as off because the macro was renamed between releases.
-The first Python run in gem5 looked stuck for 25 minutes because the wrapper buffered the simulator's output; a progress heartbeat was added and shown not to perturb the simulation.
+The first Python run in gem5 ran for 25 minutes with nothing to show progress, because the wrapper buffered the simulator's output, and why it took that long was never explained; a progress heartbeat was added and shown not to perturb the simulation.
 A cleanup command twice killed its own shell by matching its own command line.
 One finding from this phase became a rule: the path of the guest binary changes the retired-instruction count, so every interpreter runs from one fixed guest path.
 

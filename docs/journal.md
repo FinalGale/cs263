@@ -514,3 +514,12 @@ The captain decided that the research agent chooses the next sweeps and that the
 ## 2026-11-29 20:05Z — G11 complete; chain stopped; nothing queued or running
 
 - G11 `x1-nofp-v1` 32/32 accepted (it started at 19:36Z, overlapping R6; the researcher said let it finish, inbox 061). Gate: simInsts identical at both hardware points on all 16 binary+kernel cells. Frame-pointer-free default/tailcall: 0.966x/0.926x the instructions, unchanged dispatch count, 1.072x/1.071x faster at the original baseline (1.065/1.064 with SSIT 4096). Report section and summary `g11-nofp-summary` written. chainQ stopped itself at 19:57Z via `queue.stop`; G19, G12 and G20 were not run (campaign files, and for G20 the builds, remain). No gem5 container, no queue process.
+
+## 2026-11-29 20:30Z — Final report draft: restructured around the four findings (D31)
+
+- **Tried:** a writing task, separate from the simulation and research agents, restructured `report/report.tex` from the campaign log into a report on the research question and four findings. Inputs: the research report v1.40 (summary and journal), this journal, the decision log, the campaign summaries and the existing `results-*.tex` prose. The campaign sections moved to `report/appendix-campaigns.tex`.
+- **Check before any edit:** the unmodified report built in the pinned image (`make report-docker`, 49 pages, no undefined references).
+- **Finding while writing:** the lead findings are stated as cycle ratios in the research report and as speedups in the generated macros, and four of the quantities the findings need exist only in the research report (the eight-kernel validation row, the 3.13 and 3.14 corner figures on eight kernels, the placement band in points of the cycle ratio, and ranges read across campaigns). A reciprocal computed in the report would round differently from either source (1/1.077 is 0.929, the analysis prints 0.928), so none is computed: the research figures are copied into `report/numbers-research.tex` with their source lines and checked by `analysis/check_report_numbers.py` (162 values, all found on their lines).
+- **Stale text found:** eight sentences in the campaign prose still said a later campaign was "queued" or "not yet analysed"; each now names the campaign that ran. `README.md` named a file that does not exist (`analysis/report_runs.json`); it is `analysis/report_config.json`.
+- **Result:** the restructured report builds in the pinned image with no undefined or multiply defined references. The simulations, the generator and the results data were not touched.
+
