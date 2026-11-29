@@ -111,6 +111,7 @@ def load(run_dir):
     row["btb_miss_mispred_total"] = num(st.get(bp + "mispredictDueToBTBMiss_0::total"))
     _btb = [num(st.get(bp + f"mispredictDueToBTBMiss_0::{t}")) for t in ("DirectCond", "DirectUncond", "CallDirect")]
     row["btb_miss_mispred"] = None if any(v is None for v in _btb) else sum(_btb)
+    row["memorder_violations"] = num(st.get(c + "iew.memOrderViolationEvents"))
     row["btb_lookups"] = num(st.get(bp + "BTBLookups"))
     row["btb_hits"] = num(st.get(bp + "BTBHits"))
     for k, name in CACHES.items():
@@ -132,6 +133,7 @@ def load(run_dir):
     row["indirect_mpki"] = per_k(row["mispred_indirect"])
     row["return_mpki"] = per_k(row["mispred_Return"])
     row["btb_mpki"] = per_k(row["btb_miss_mispred"])
+    row["memorder_mpki"] = per_k(row["memorder_violations"])
     for k in CACHES:
         row[f"{k}_mpki"] = per_k(row[f"{k}_misses"])
     row["engine_report"] = engine_report(run_dir)

@@ -383,7 +383,7 @@ def main():
                 if all(r is not None for r in ind):
                     for mk, mname, fmt in (("ipc", "Ipc", ".3f"), ("direct_mpki", "DirMpki", ".2f"),
                                            ("l1i_mpki", "IcacheMpki", ".1f"), ("l1d_mpki", "DcacheMpki", ".2f"),
-                                           ("btb_mpki", "BtbMpki", ".2f")):
+                                           ("btb_mpki", "BtbMpki", ".2f"), ("memorder_mpki", "MemOrdMpki", ".2f")):
                         vals = [r.get(mk) for r in ind]
                         if all(v is not None for v in vals):
                             put(f"{key}{mname}{k}{pt['key']}", format(sum(vals) / len(vals), fmt))

@@ -417,6 +417,32 @@ Each is run at the baseline hardware on all eight kernels.
 
 \input{results-g3.tex}
 
+\subsection{Store-set predictor (F5)}
+
+The memory-dependence (store-set) predictor of the O3 core is varied in two single-field points: a 4096-entry identifier table (baseline 1024), and a clearing period of 4,000,000 memory instructions (baseline 250,000).
+All twelve engine configurations run on four kernels (nbody, nqueens, richards, deltablue).
+Mem-order MPKI is the mean number of memory-order violations (each squashes the pipeline) per 1000 retired instructions.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{\GeneratedDir/fig-f5.pdf}
+\caption{F5, CPython 3.15.2. Left: each engine's cycles relative to its own baseline. Right: speedup over 3.15 default.}
+\end{figure}
+
+\begin{table}[H]
+\centering\scriptsize
+\input{\GeneratedDir/tab-f5-sens.tex}
+\caption{Store-set predictor sensitivity, all releases and engines.}
+\end{table}
+
+\begin{table}[H]
+\centering\scriptsize
+\input{\GeneratedDir/tab-f5-speedup.tex}
+\caption{Store-set predictor: speedup over the same release's default.}
+\end{table}
+
+\input{results-f5.tex}
+
 \section{Across releases (context)}
 
 \begin{table}[H]
@@ -460,6 +486,7 @@ F4 (L2 size): \PLtwoRuns{} planned, \PLtwoAccepted{} accepted, \PLtwoRejected{} 
 G1 (ITTAGE baseline, L1I): \PGoneRuns{} planned, \PGoneAccepted{} accepted, \PGoneRejected{} rejected, \PGonePending{} pending.
 G2 (ITTAGE baseline, L1I and BTB): \PGtwoRuns{} planned, \PGtwoAccepted{} accepted, \PGtwoRejected{} rejected, \PGtwoPending{} pending.
 G3 (layout control): \LayCtlRuns{} planned, \LayCtlAccepted{} accepted, \LayCtlRejected{} rejected, \LayCtlPending{} pending.
+F5 (store-set predictor): \PStoreRuns{} planned, \PStoreAccepted{} accepted, \PStoreRejected{} rejected, \PStorePending{} pending.
 Raw output and manifests are under \texttt{\$CS263\_DATA/results/raw/<campaign>/} (not committed); the median run took \HostMinMedian{} host minutes.
 
 \begin{table}[H]

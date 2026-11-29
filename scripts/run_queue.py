@@ -57,6 +57,10 @@ ENGINE_RUNTIME = {  # engine config -> (build variant, PYTHON_JIT)
     "default-fa64": ("default-fa64", "0"),
     "tailcall-fa32": ("tailcall-fa32", "0"),
     "tailcall-fa64": ("tailcall-fa64", "0"),
+    "jit-fa32-off": ("jit-fa32", "0"),
+    "jit-fa32-on": ("jit-fa32", "1"),
+    "jit-fa64-off": ("jit-fa64", "0"),
+    "jit-fa64-on": ("jit-fa64", "1"),
 }
 VARIANT_ENGINES = {"default": ["default"], "tailcall": ["tailcall"], "jit": ["jit-off", "jit-on"]}
 
@@ -86,7 +90,9 @@ def engines(build_cfg, camp):
                 out.append((ver, eng))
         for ctrl in camp.get("controls", []):
             if ver in build_cfg["controls"][ctrl]["versions"]:
-                out.append((ver, ctrl))
+                # a control may run under several engine configs (the JIT builds: off and on)
+                for eng in build_cfg["controls"][ctrl].get("engine_names", [ctrl]):
+                    out.append((ver, eng))
     return out
 
 

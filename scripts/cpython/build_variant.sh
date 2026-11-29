@@ -103,7 +103,7 @@ failed="$(sed -n '/Following modules built successfully but were removed\|Failed
 
 # The JIT stencil compiler: the clang that Tools/jit actually ran, from make.log.
 jit_clang=""
-if [ "$variant" = jit ]; then
+if [ "$base_variant" = jit ]; then
   case "$jit_llvm" in
     21) jit_clang="$(clang --version | head -n 1)" ;;
     *) jit_clang="$(clang-"$jit_llvm" --version | head -n 1)" ;;

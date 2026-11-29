@@ -316,6 +316,30 @@
           "key": "FourWay"
         }
       ]
+    },
+    {
+      "key": "PStore",
+      "id": "f5",
+      "campaign": "p11-storeset-v1",
+      "title": "Store-set predictor (F5)",
+      "short": "store-set predictor",
+      "points": [
+        {
+          "id": "baseline",
+          "label": "SSIT 1024, clear 250k (baseline)",
+          "key": "Base"
+        },
+        {
+          "id": "ss-ssit4096",
+          "label": "SSIT 4096",
+          "key": "Ssit"
+        },
+        {
+          "id": "ss-clear4m",
+          "label": "clear period 4M",
+          "key": "Clear"
+        }
+      ]
     }
   ],
   "layout_control": {
