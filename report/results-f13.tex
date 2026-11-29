@@ -1,0 +1,9 @@
+% Findings prose for this section; numbers only through generated macros.
+\paragraph{Associativity is not the L1I's limit.}
+Going from 8 to 16 ways changes cycles by at most about three percent in the interpreters (3.15 default \PAssocSensDefaultFifteenSixteen, 3.15 tail-call \PAssocSensTailCallFifteenSixteen, 3.13 default \PAssocSensDefaultThirteenSixteen) and 64 ways (8 sets at 32~KiB) changes them as little (\PAssocSensDefaultFifteenSixtyfour{} for 3.15 default). Mean L1I MPKI hardly moves (3.15 default \PAssocIcacheMpkiDefaultFifteenBase{} to \PAssocIcacheMpkiDefaultFifteenSixtyfour). The L1I's misses are capacity misses, in line with the size sweeps.
+
+\paragraph{The JIT-on builds are a little more conflict-sensitive.}
+With 64 ways 3.15 JIT on needs \PAssocSensJitOnFifteenSixtyfour{} and 3.13 JIT on \PAssocSensJitOnThirteenSixtyfour{} of their baseline cycles, and their L1I MPKI falls by a few points (3.15: \PAssocIcacheMpkiJitOnFifteenBase{} to \PAssocIcacheMpkiJitOnFifteenSixtyfour). Over its JIT-off control the 3.15 JIT goes from \PAssocJitVsOffFifteenBase{} to \PAssocJitVsOffFifteenSixtyfour{} (3.14: \PAssocJitVsOffFourteenBase{} to \PAssocJitVsOffFourteenSixtyfour; 3.13: \PAssocJitVsOffThirteenBase{} to \PAssocJitVsOffThirteenSixtyfour). Even 64 ways leave the JIT well below its control; capacity closes the gap and associativity does not (Section~\ref{sec:sweeps}).
+
+\paragraph{Limits.}
+Four kernels (fannkuch, nqueens, richards, raytrace), all twelve engine configurations, pad r0, 32~KiB at 8, 16 and 64 ways. gem5 accepted the 64-way configuration, so no fallback to 32 ways was needed.

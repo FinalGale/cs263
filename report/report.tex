@@ -550,6 +550,54 @@ BTB-miss MPKI is as defined for P3.
 
 \input{results-f11.tex}
 
+\subsection{L1I size on spectral\_norm and go (F12)}
+
+The L1I sizes 16, 64 and 128~KiB for all twelve engine configurations (including the JIT-off control) on the two kernels the screening L1I sweeps left out.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{\GeneratedDir/fig-f12.pdf}
+\caption{F12, CPython 3.15.2. Left: cycles relative to each engine's own 32~KiB baseline. Right: speedup over 3.15 default.}
+\end{figure}
+
+\begin{table}[H]
+\centering\scriptsize
+\input{\GeneratedDir/tab-f12-sens.tex}
+\caption{L1I size on spectral\_norm and go (F12): sens.}
+\end{table}
+
+\begin{table}[H]
+\centering\scriptsize
+\input{\GeneratedDir/tab-f12-speedup.tex}
+\caption{L1I size on spectral\_norm and go (F12): speedup.}
+\end{table}
+
+\input{results-f12.tex}
+
+\subsection{L1I associativity (F13)}
+
+L1I associativity of 16 and 64 ways at 32~KiB (baseline 8) for all twelve engine configurations on fannkuch, nqueens, richards and raytrace.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{\GeneratedDir/fig-f13.pdf}
+\caption{F13, CPython 3.15.2. Left: cycles relative to each engine's own 8-way baseline. Right: speedup over 3.15 default.}
+\end{figure}
+
+\begin{table}[H]
+\centering\scriptsize
+\input{\GeneratedDir/tab-f13-sens.tex}
+\caption{L1I associativity (F13): sens.}
+\end{table}
+
+\begin{table}[H]
+\centering\scriptsize
+\input{\GeneratedDir/tab-f13-speedup.tex}
+\caption{L1I associativity (F13): speedup.}
+\end{table}
+
+\input{results-f13.tex}
+
 \section{Across releases (context)}
 
 \begin{table}[H]
@@ -601,6 +649,8 @@ F8 (JIT-off L1I sizes): \JitFillRuns{} planned, \JitFillAccepted{} accepted, \Ji
 F9 (JIT-off prefetcher): \JitPfRuns{} planned, \JitPfAccepted{} accepted, \JitPfRejected{} rejected, \JitPfPending{} pending.
 F10 (BTB, nqueens and deltablue): \PBtbfillRuns{} planned, \PBtbfillAccepted{} accepted, \PBtbfillRejected{} rejected, \PBtbfillPending{} pending.
 F11 (JIT-off BTB): \JitBtbRuns{} planned, \JitBtbAccepted{} accepted, \JitBtbRejected{} rejected, \JitBtbPending{} pending.
+F12 (L1I size, two kernels): \PRestRuns{} planned, \PRestAccepted{} accepted, \PRestRejected{} rejected, \PRestPending{} pending.
+F13 (L1I associativity): \PAssocRuns{} planned, \PAssocAccepted{} accepted, \PAssocRejected{} rejected, \PAssocPending{} pending.
 Raw output and manifests are under \texttt{\$CS263\_DATA/results/raw/<campaign>/} (not committed); the median run took \HostMinMedian{} host minutes.
 
 \begin{table}[H]

@@ -417,6 +417,59 @@
           "key": "FourWay"
         }
       ]
+    },
+    {
+      "key": "PRest",
+      "id": "f12",
+      "campaign": "p4-l1i-rest-v1",
+      "title": "L1I size on spectral_norm and go, all engines (F12)",
+      "short": "L1I size",
+      "points": [
+        {
+          "id": "l1i-16k",
+          "label": "16 KiB",
+          "key": "Sixteen"
+        },
+        {
+          "id": "baseline",
+          "label": "32 KiB (baseline)",
+          "key": "Base"
+        },
+        {
+          "id": "l1i-64k",
+          "label": "64 KiB",
+          "key": "Sixtyfour"
+        },
+        {
+          "id": "l1i-128k",
+          "label": "128 KiB",
+          "key": "Big"
+        }
+      ]
+    },
+    {
+      "key": "PAssoc",
+      "id": "f13",
+      "campaign": "p13-l1i-assoc-v1",
+      "title": "L1I associativity (F13)",
+      "short": "L1I associativity",
+      "points": [
+        {
+          "id": "baseline",
+          "label": "8-way (baseline)",
+          "key": "Base"
+        },
+        {
+          "id": "l1i-assoc16",
+          "label": "16-way",
+          "key": "Sixteen"
+        },
+        {
+          "id": "l1i-assoc64",
+          "label": "64-way",
+          "key": "Sixtyfour"
+        }
+      ]
     }
   ],
   "layout_control": {
