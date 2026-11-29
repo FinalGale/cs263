@@ -82,6 +82,7 @@ echo "== configure ${ver}/${variant}: ${configure_args[*]}"
 # The added module is linked in as a builtin through the build tree's
 # Modules/Setup.local (makesetup resolves its source to $(srcdir)/Modules/).
 jq -r '.setup_local[]' "$cfg" > Modules/Setup.local
+jq -r --arg v "$ver" '.versions[$v].setup_local_extra // [] | .[]' "$cfg" >> Modules/Setup.local
 echo "== make ${ver}/${variant}"
 make -j"$jobs" "${extra_make[@]}" > make.log 2>&1 \
   || { echo "make failed; see ${out}/obj/make.log" >&2; tail -30 make.log >&2; exit 1; }

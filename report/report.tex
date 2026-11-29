@@ -639,6 +639,24 @@ L1I associativity of 16 and 64 ways at 32~KiB (baseline 8) for all twelve engine
 
 \input{results-f13.tex}
 
+\subsection{Older releases from the ITTAGE baseline (G8)}
+
+G1 and G2 for 3.15 are extended to 3.13 and 3.14: L1I 64 and 128~KiB from the ITTAGE reference baseline, all engines of those releases, six kernels.
+
+\begin{table}[H]
+\centering\scriptsize
+\input{\GeneratedDir/tab-g8-sens.tex}
+\caption{G8 sensitivity (cycles relative to the ITTAGE baseline).}
+\end{table}
+
+\begin{table}[H]
+\centering\scriptsize
+\input{\GeneratedDir/tab-g8-speedup.tex}
+\caption{G8: speedup over the same release's default.}
+\end{table}
+
+\input{results-g8.tex}
+
 \section{Across releases (context)}
 
 \begin{table}[H]
@@ -687,6 +705,7 @@ G4 (layout, 128~KiB L1I): \LayLargeRuns{} planned, \LayLargeAccepted{} accepted,
 G5 (layout, ITTAGE baseline): \LayIttRuns{} planned, \LayIttAccepted{} accepted, \LayIttRejected{} rejected.
 G7a (layout, store-set table 4096): \LaySsitRuns{} planned, \LaySsitAccepted{} accepted, \LaySsitRejected{} rejected.
 G6 (layout, JIT builds): \LayJitRuns{} planned, \LayJitAccepted{} accepted, \LayJitRejected{} rejected.
+G8 (ITTAGE baseline, 3.13 and 3.14): \PGeightRuns{} planned, \PGeightAccepted{} accepted, \PGeightRejected{} rejected, \PGeightPending{} pending.
 F5 (store-set predictor): \PStoreRuns{} planned, \PStoreAccepted{} accepted, \PStoreRejected{} rejected, \PStorePending{} pending.
 F6 (load queue): \PLqRuns{} planned, \PLqAccepted{} accepted, \PLqRejected{} rejected, \PLqPending{} pending.
 F7 (L1D size): \PDcacheRuns{} planned, \PDcacheAccepted{} accepted, \PDcacheRejected{} rejected, \PDcachePending{} pending.

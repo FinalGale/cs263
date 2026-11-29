@@ -43,7 +43,14 @@
         "default"
       ],
       "jit_llvm": null,
-      "engines_note": "First specializing-interpreter release (PEP 659); no experimental JIT and no tail-call interpreter. v3.11.18 is the latest 3.11 patch tag (git ls-remote, 2026-11-29); commit is the tag's dereferenced commit."
+      "engines_note": "First specializing-interpreter release (PEP 659); no experimental JIT and no tail-call interpreter. v3.11.18 is the latest 3.11 patch tag (git ls-remote, 2026-11-29); commit is the tag's dereferenced commit. 3.11 builds its extension modules with setup.py (shared objects), which a static executable cannot load, so the standard-library extension modules the kernels need (math, array, _random, _bisect, _sha512) are linked in statically through Modules/Setup.local (the first build without them ran 6 of 8 kernels; raytrace and go failed on 'array' and 'math').",
+      "setup_local_extra": [
+        "math mathmodule.c",
+        "array arraymodule.c",
+        "_random _randommodule.c",
+        "_bisect _bisectmodule.c",
+        "_sha512 sha512module.c"
+      ]
     },
     "3.12": {
       "tag": "v3.12.16",
