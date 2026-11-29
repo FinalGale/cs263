@@ -393,5 +393,112 @@
   "layout_control": {
     "campaign": "l1-layout-baseline-v1",
     "version": "3.15"
-  }
+  },
+  "jit_vs_off": [
+    {
+      "key": "JitFill",
+      "id": "f8",
+      "campaign": "p4-l1i-jitoff-fill-v1",
+      "title": "JIT against its control across L1I sizes (F8)",
+      "points": [
+        {
+          "id": "l1i-8k",
+          "label": "8 KiB",
+          "key": "Eight",
+          "sources": [
+            {
+              "campaign": "p4-l1i-v1",
+              "point": "l1i-8k"
+            },
+            {
+              "campaign": "p4-l1i-fill-v1",
+              "point": "l1i-8k"
+            }
+          ]
+        },
+        {
+          "id": "l1i-16k",
+          "label": "16 KiB",
+          "key": "Sixteen",
+          "sources": [
+            {
+              "campaign": "p4-l1i-v1",
+              "point": "l1i-16k"
+            },
+            {
+              "campaign": "p4-l1i-fill-v1",
+              "point": "l1i-16k"
+            }
+          ]
+        },
+        {
+          "id": "baseline",
+          "label": "32 KiB (baseline)",
+          "key": "Base",
+          "sources": [
+            {
+              "campaign": "baseline-v1",
+              "point": "baseline"
+            }
+          ]
+        },
+        {
+          "id": "l1i-64k",
+          "label": "64 KiB",
+          "key": "Sixtyfour",
+          "sources": [
+            {
+              "campaign": "p4-l1i-v1",
+              "point": "l1i-64k"
+            },
+            {
+              "campaign": "p4-l1i-fill-v1",
+              "point": "l1i-64k"
+            }
+          ]
+        },
+        {
+          "id": "l1i-128k",
+          "label": "128 KiB",
+          "key": "Big",
+          "sources": [
+            {
+              "campaign": "p4-l1i-large-v1",
+              "point": "l1i-128k"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "key": "JitPf",
+      "id": "f9",
+      "campaign": "p7-l1i-prefetch-jitoff-v1",
+      "title": "JIT against its control with the L1I prefetcher (F9)",
+      "points": [
+        {
+          "id": "baseline",
+          "label": "no prefetcher (baseline)",
+          "key": "Base",
+          "sources": [
+            {
+              "campaign": "baseline-v1",
+              "point": "baseline"
+            }
+          ]
+        },
+        {
+          "id": "l1i-pf-tagged",
+          "label": "Tagged prefetcher",
+          "key": "Tagged",
+          "sources": [
+            {
+              "campaign": "p7-l1i-prefetch-v1",
+              "point": "l1i-pf-tagged"
+            }
+          ]
+        }
+      ]
+    }
+  ]
 }

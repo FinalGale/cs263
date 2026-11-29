@@ -426,6 +426,59 @@ def main():
         put(f"{key}Pending", str(len(camp.missing)))
         put(f"{key}Retried", str(len(camp.retried)))
 
+    # ---------------- JIT against its control, from jit-off-only campaigns (F8, F9): jit-on and default come from
+    # the screening campaigns that hold the same point and kernels.
+    for jc in cfg.get("jit_vs_off", []):
+        joff = Campaign(raw, jc["campaign"], checks, opts.draft)
+        benches = joff.spec["benchmarks"]
+        key = jc["key"]
+        srcs = {c.name: c for _, c in sweeps}
+        srcs[base.name] = base
+
+        def pick(pt, ver, eng, b):
+            for sc in pt["sources"]:
+                r = srcs[sc["campaign"]].get(sc["point"], ver, eng, b, "r0")
+                if r is not None:
+                    return r
+            return None
+
+        def own(ptid, ver, b):
+            r = joff.get(ptid, ver, "jit-off", b, "r0")
+            return r if r is not None else (base.get("baseline", ver, "jit-off", b, "r0") if ptid == "baseline" else None)
+
+        rows_on, rows_def, rows_sens = [], [], []
+        for ver in VERSIONS[1:]:
+            if not any(r["version"] == ver for r in joff.planned):
+                continue
+            on_cells, def_cells, sens_cells = [], [], []
+            for pt in jc["points"]:
+                offs = [own(pt["id"], ver, b) for b in benches]
+                ons = [pick(pt, ver, "jit-on", b) for b in benches]
+                defs = [pick(pt, ver, "default", b) for b in benches]
+                base_offs = [own("baseline", ver, b) for b in benches]
+                ok = lambda xs: all(x is not None for x in xs)
+                v_on = gmean([o["cycles"] / n["cycles"] for o, n in zip(offs, ons)]) if ok(offs) and ok(ons) else None
+                v_def = gmean([d["cycles"] / o["cycles"] for o, d in zip(offs, defs)]) if ok(offs) and ok(defs) else None
+                v_sens = gmean([o["cycles"] / b0["cycles"] for o, b0 in zip(offs, base_offs)]) if ok(offs) and ok(base_offs) else None
+                put(f"{key}OnVsOff{VKEY[ver]}{pt['key']}", f2(v_on, ".3f"))
+                put(f"{key}DefVsOff{VKEY[ver]}{pt['key']}", f2(v_def, ".3f"))
+                put(f"{key}OffSens{VKEY[ver]}{pt['key']}", f2(v_sens, ".3f"))
+                for lab, cells, v in (("on", on_cells, v_on), ("def", def_cells, v_def), ("sens", sens_cells, v_sens)):
+                    cells.append(f2(v, ".3f"))
+            rows_on.append([tex_escape(f"{ver} JIT on over JIT off")] + on_cells)
+            rows_def.append([tex_escape(f"{ver} default over JIT off")] + def_cells)
+            rows_sens.append([tex_escape(f"{ver} JIT off, cycles vs its baseline")] + sens_cells)
+        hdr = ["Contrast"] + [tex_escape(pt["label"]) for pt in jc["points"]]
+        write(out, f"tab-{jc['id']}.tex", table("@{}l" + "r" * len(jc["points"]) + "@{}", hdr, rows_sens + rows_on + rows_def,
+              note=f"Geomean over {len(benches)} kernels ({tex_escape(', '.join(b.replace(chr(95), ' ') for b in benches))}). "
+                   "JIT on over JIT off = cycles(JIT off) / cycles(JIT on) on the same build; default over JIT off = cycles(default) / cycles(JIT off); "
+                   "JIT-on and default runs come from the screening campaigns with the same point and kernels."))
+        put(f"{key}Runs", str(len(joff.planned)))
+        put(f"{key}Accepted", str(len(joff.rows)))
+        put(f"{key}Rejected", str(len(joff.rejected)))
+        put(f"{key}Pending", str(len(joff.missing)))
+        put(f"{key}Retried", str(len(joff.retried)))
+
     # ---------------- layout control (G3): rebuilds with -falign-functions=32 and 64
     lc = cfg.get("layout_control")
     if lc:

@@ -352,3 +352,9 @@ The captain decided that the research agent chooses the next sweeps and that the
 ## 2026-11-29 02:50Z — F7 complete: L1D size is a weak knob
 
 - **Result:** `p6-l1d-v1` 72/72 accepted. L1D 16 KiB costs every engine 4.5–7.4% (3.15 default 1.051, tail-call 1.049, JIT on 1.045; 3.13 default 1.074) and 64 KiB gains about 2%. The JIT-on builds do have more L1D misses than the interpreters (3.13: 11.57 against 5.29 MPKI at 32 KiB), but a 64 KiB L1D cuts the 3.13 JIT's MPKI to 3.13 without moving its speedup over default (0.779 to 0.781), so the extra data misses do not explain the JIT deficit (the opposite of H5's expectation). 3.15 JIT-on and tail-call speedups move by under a point. Added to the report (`results-f7.tex`); summary: `/home/dlu/firstmate/data/cs263-gem5-sweeps/f7-summary/SUMMARY.md`.
+
+## 2026-11-29 03:30Z — F8 and F9 complete: the JIT against its own control
+
+- **Result:** `p4-l1i-jitoff-fill-v1` 72/72 and `p7-l1i-prefetch-jitoff-v1` 24/24 accepted. New generator block `jit_vs_off` combines the jit-off-only campaigns with the JIT-on and default runs of the screening campaigns that hold the same points and kernels (P4 + F3 for 8, 16 and 64 KiB; F2 for 128 KiB; the baseline for 32 KiB; F1 for the prefetcher).
+- **Key numbers (measured, six kernels):** JIT-off tracks default within a few percent at every size (0.991–1.040). JIT on over its JIT-off control from 8 to 128 KiB: 3.15 0.927, 0.960, 1.051, 1.189, 1.286; 3.14 0.856, 0.853, 0.924, 0.974, 1.003; 3.13 0.742, 0.743, 0.819, 0.890, 0.928. So the JIT beats its own control only above a threshold cache size (32 KiB in 3.15, about 128 KiB in 3.14, never in 3.13 up to 128 KiB). With the Tagged prefetcher (eight kernels): 3.15 1.077 to 1.195, 3.14 0.924 to 0.976, 3.13 0.834 to 0.907.
+- Report subsection "The JIT against its own control (F8, F9)" with `results-f8.tex`/`results-f9.tex`; summary `/home/dlu/firstmate/data/cs263-gem5-sweeps/f8f9-summary/SUMMARY.md`.

@@ -495,6 +495,28 @@ L1D MPKI is the mean number of L1D misses per 1000 retired instructions.
 
 \input{results-f7.tex}
 
+\subsection{The JIT against its own control (F8, F9)}
+
+The L1I campaigns above use the default engine as the JIT's reference.
+The JIT-enabled build with the JIT switched off (JIT off) is the closer control, because it is the same executable.
+F8 runs the JIT-off builds of 3.13, 3.14 and 3.15 at L1I sizes of 8, 16, 64 and 128~KiB, and F9 with the Tagged prefetcher; the JIT-on and default numbers at each point come from the screening campaigns that ran the same points and kernels.
+
+\begin{table}[H]
+\centering\scriptsize
+\input{\GeneratedDir/tab-f8.tex}
+\caption{F8: JIT on, default and JIT off across L1I sizes (six kernels).}
+\end{table}
+
+\input{results-f8.tex}
+
+\begin{table}[H]
+\centering\scriptsize
+\input{\GeneratedDir/tab-f9.tex}
+\caption{F9: JIT on, default and JIT off with the Tagged L1I prefetcher (eight kernels).}
+\end{table}
+
+\input{results-f9.tex}
+
 \section{Across releases (context)}
 
 \begin{table}[H]
@@ -542,6 +564,8 @@ G3 (layout control): \LayCtlRuns{} planned, \LayCtlAccepted{} accepted, \LayCtlR
 F5 (store-set predictor): \PStoreRuns{} planned, \PStoreAccepted{} accepted, \PStoreRejected{} rejected, \PStorePending{} pending.
 F6 (load queue): \PLqRuns{} planned, \PLqAccepted{} accepted, \PLqRejected{} rejected, \PLqPending{} pending.
 F7 (L1D size): \PDcacheRuns{} planned, \PDcacheAccepted{} accepted, \PDcacheRejected{} rejected, \PDcachePending{} pending.
+F8 (JIT-off L1I sizes): \JitFillRuns{} planned, \JitFillAccepted{} accepted, \JitFillRejected{} rejected, \JitFillPending{} pending.
+F9 (JIT-off prefetcher): \JitPfRuns{} planned, \JitPfAccepted{} accepted, \JitPfRejected{} rejected, \JitPfPending{} pending.
 Raw output and manifests are under \texttt{\$CS263\_DATA/results/raw/<campaign>/} (not committed); the median run took \HostMinMedian{} host minutes.
 
 \begin{table}[H]
