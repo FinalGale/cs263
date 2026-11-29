@@ -457,6 +457,17 @@ The two layout rebuilds of the 3.15 JIT-capable build, each run with the JIT off
 
 \input{results-g6.tex}
 
+\subsection{The placement band of the JIT at the headline points (G16)}
+
+\begin{table}[H]
+\centering\scriptsize
+\input{\GeneratedDir/tab-layout-jit-points.tex}
+\caption{G16: JIT-on speedup over JIT off on the unperturbed JIT build and on three layout rebuilds at four hardware points.}
+\label{tab:layoutjitpoints}
+\end{table}
+
+\input{results-g16.tex}
+
 \subsection{Layout rebuilds of CPython 3.14 (G9)}
 
 \begin{table}[H]
@@ -764,6 +775,7 @@ G4 (layout, 128~KiB L1I): \LayLargeRuns{} planned, \LayLargeAccepted{} accepted,
 G5 (layout, ITTAGE baseline): \LayIttRuns{} planned, \LayIttAccepted{} accepted, \LayIttRejected{} rejected.
 G7a (layout, store-set table 4096): \LaySsitRuns{} planned, \LaySsitAccepted{} accepted, \LaySsitRejected{} rejected.
 G6 (layout, JIT builds): \LayJitRuns{} planned, \LayJitAccepted{} accepted, \LayJitRejected{} rejected.
+G16 v2 (JIT layout at four points, rerun on the restored workload): \LayJpRuns{} planned, \LayJpAccepted{} accepted, \LayJpRejected{} rejected.
 G8 (ITTAGE baseline, 3.13 and 3.14): \PGeightRuns{} planned, \PGeightAccepted{} accepted, \PGeightRejected{} rejected, \PGeightPending{} pending.
 G9a (3.14 layout, baseline): \LayFourRuns{} planned, \LayFourAccepted{} accepted, \LayFourRejected{} rejected.
 G9b (3.14 layout, store-set 4096): \LayFourSsitRuns{} planned, \LayFourSsitAccepted{} accepted, \LayFourSsitRejected{} rejected.
