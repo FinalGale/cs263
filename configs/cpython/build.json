@@ -321,6 +321,118 @@
       "sweeps": [
         "G16"
       ]
+    },
+    "default-lld": {
+      "versions": [
+        "3.15"
+      ],
+      "base_variant": "default",
+      "configure_env": {
+        "CFLAGS": "-ffunction-sections",
+        "LDFLAGS": "-static -fuse-ld=lld"
+      },
+      "description": "Link-order control (SIDE EXPERIMENT, a different linker; D29, research report 0.0 G20): 3.15.2 default compiled with -ffunction-sections and linked with ld.lld (LLD 21.1.8, -fuse-ld=lld) without shuffling (the reference that shows what the linker change alone does). Everything else as the standard build. Used only in l9-layout-shuffle-v1; never substituted for a standard result.",
+      "sweeps": [
+        "G20"
+      ]
+    },
+    "default-shuf1": {
+      "versions": [
+        "3.15"
+      ],
+      "base_variant": "default",
+      "configure_env": {
+        "CFLAGS": "-ffunction-sections",
+        "LDFLAGS": "-static -fuse-ld=lld -Wl,--shuffle-sections=.text*=1"
+      },
+      "description": "Link-order control (SIDE EXPERIMENT, a different linker; D29, research report 0.0 G20): 3.15.2 default compiled with -ffunction-sections and linked with ld.lld (LLD 21.1.8, -fuse-ld=lld) with --shuffle-sections=.text*=1, a random function order from seed 1. Everything else as the standard build. Used only in l9-layout-shuffle-v1; never substituted for a standard result.",
+      "sweeps": [
+        "G20"
+      ]
+    },
+    "default-shuf2": {
+      "versions": [
+        "3.15"
+      ],
+      "base_variant": "default",
+      "configure_env": {
+        "CFLAGS": "-ffunction-sections",
+        "LDFLAGS": "-static -fuse-ld=lld -Wl,--shuffle-sections=.text*=2"
+      },
+      "description": "Link-order control (SIDE EXPERIMENT, a different linker; D29, research report 0.0 G20): 3.15.2 default compiled with -ffunction-sections and linked with ld.lld (LLD 21.1.8, -fuse-ld=lld) with --shuffle-sections=.text*=2, a random function order from seed 2. Everything else as the standard build. Used only in l9-layout-shuffle-v1; never substituted for a standard result.",
+      "sweeps": [
+        "G20"
+      ]
+    },
+    "default-shuf3": {
+      "versions": [
+        "3.15"
+      ],
+      "base_variant": "default",
+      "configure_env": {
+        "CFLAGS": "-ffunction-sections",
+        "LDFLAGS": "-static -fuse-ld=lld -Wl,--shuffle-sections=.text*=3"
+      },
+      "description": "Link-order control (SIDE EXPERIMENT, a different linker; D29, research report 0.0 G20): 3.15.2 default compiled with -ffunction-sections and linked with ld.lld (LLD 21.1.8, -fuse-ld=lld) with --shuffle-sections=.text*=3, a random function order from seed 3. Everything else as the standard build. Used only in l9-layout-shuffle-v1; never substituted for a standard result.",
+      "sweeps": [
+        "G20"
+      ]
+    },
+    "tailcall-lld": {
+      "versions": [
+        "3.15"
+      ],
+      "base_variant": "tailcall",
+      "configure_env": {
+        "CFLAGS": "-ffunction-sections",
+        "LDFLAGS": "-static -fuse-ld=lld"
+      },
+      "description": "Link-order control (SIDE EXPERIMENT, a different linker; D29, research report 0.0 G20): 3.15.2 tailcall compiled with -ffunction-sections and linked with ld.lld (LLD 21.1.8, -fuse-ld=lld) without shuffling (the reference that shows what the linker change alone does). Everything else as the standard build. Used only in l9-layout-shuffle-v1; never substituted for a standard result.",
+      "sweeps": [
+        "G20"
+      ]
+    },
+    "tailcall-shuf1": {
+      "versions": [
+        "3.15"
+      ],
+      "base_variant": "tailcall",
+      "configure_env": {
+        "CFLAGS": "-ffunction-sections",
+        "LDFLAGS": "-static -fuse-ld=lld -Wl,--shuffle-sections=.text*=1"
+      },
+      "description": "Link-order control (SIDE EXPERIMENT, a different linker; D29, research report 0.0 G20): 3.15.2 tailcall compiled with -ffunction-sections and linked with ld.lld (LLD 21.1.8, -fuse-ld=lld) with --shuffle-sections=.text*=1, a random function order from seed 1. Everything else as the standard build. Used only in l9-layout-shuffle-v1; never substituted for a standard result.",
+      "sweeps": [
+        "G20"
+      ]
+    },
+    "tailcall-shuf2": {
+      "versions": [
+        "3.15"
+      ],
+      "base_variant": "tailcall",
+      "configure_env": {
+        "CFLAGS": "-ffunction-sections",
+        "LDFLAGS": "-static -fuse-ld=lld -Wl,--shuffle-sections=.text*=2"
+      },
+      "description": "Link-order control (SIDE EXPERIMENT, a different linker; D29, research report 0.0 G20): 3.15.2 tailcall compiled with -ffunction-sections and linked with ld.lld (LLD 21.1.8, -fuse-ld=lld) with --shuffle-sections=.text*=2, a random function order from seed 2. Everything else as the standard build. Used only in l9-layout-shuffle-v1; never substituted for a standard result.",
+      "sweeps": [
+        "G20"
+      ]
+    },
+    "tailcall-shuf3": {
+      "versions": [
+        "3.15"
+      ],
+      "base_variant": "tailcall",
+      "configure_env": {
+        "CFLAGS": "-ffunction-sections",
+        "LDFLAGS": "-static -fuse-ld=lld -Wl,--shuffle-sections=.text*=3"
+      },
+      "description": "Link-order control (SIDE EXPERIMENT, a different linker; D29, research report 0.0 G20): 3.15.2 tailcall compiled with -ffunction-sections and linked with ld.lld (LLD 21.1.8, -fuse-ld=lld) with --shuffle-sections=.text*=3, a random function order from seed 3. Everything else as the standard build. Used only in l9-layout-shuffle-v1; never substituted for a standard result.",
+      "sweeps": [
+        "G20"
+      ]
     }
   }
 }

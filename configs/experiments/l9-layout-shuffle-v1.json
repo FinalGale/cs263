@@ -1,0 +1,44 @@
+{
+  "name": "l9-layout-shuffle-v1",
+  "description": "G20 (research report 0.0; SIDE EXPERIMENT: it uses a different linker, D29): 3.15 default and tail-call, each as a reference build compiled with -ffunction-sections and linked with ld.lld without shuffling (default-lld, tailcall-lld) and as three builds with --shuffle-sections=.text*=<seed> for seeds 1, 2 and 3 (default-shuf1..3, tailcall-shuf1..3): 8 builds x 8 kernels x 2 points (the original baseline and SSITSize=4096) = 128 runs. Randomising function order at link time samples code layouts; GNU ld cannot do it. Never substituted for a standard result; appears only in the section on the tail-call comparison's uncertainty. Start only if it can finish by 19:30Z.",
+  "hardware": "configs/hardware/baseline.json",
+  "suite": "benchmarks/pyperf/suite.json",
+  "baseline_campaign": "baseline-v1",
+  "versions": [
+    "3.15"
+  ],
+  "controls_only": true,
+  "controls": [
+    "default-lld",
+    "default-shuf1",
+    "default-shuf2",
+    "default-shuf3",
+    "tailcall-lld",
+    "tailcall-shuf1",
+    "tailcall-shuf2",
+    "tailcall-shuf3"
+  ],
+  "points": [
+    {
+      "id": "baseline",
+      "parameter": "none",
+      "value": "baseline hardware",
+      "set": []
+    },
+    {
+      "id": "ss-ssit4096",
+      "parameter": "store-set SSIT size",
+      "value": "4096 (baseline 1024)",
+      "set": [
+        "cpu.o3_params.SSITSize=\"4096\""
+      ],
+      "hardware": "configs/hardware/baseline-storeset.json"
+    }
+  ],
+  "repeats": [
+    {
+      "id": "r0",
+      "pad": 0
+    }
+  ]
+}
