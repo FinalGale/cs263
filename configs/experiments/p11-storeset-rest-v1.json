@@ -1,0 +1,36 @@
+{
+  "name": "p11-storeset-rest-v1",
+  "description": "G7b: the F5 SSIT 4096 point for 3.15 default and tailcall on the four kernels F5 left out (spectral_norm, fannkuch, raytrace, go); completes the unperturbed SSIT-4096 reference for G7a. One-field point from the standard baseline exactly as in F5 (hardware spec configs/hardware/baseline-storeset.json = baseline.json plus the two store-set fields at their gem5 defaults; neutral, D13). No new named baseline (only baseline-ittage is approved). Queued from the research report's Next sweep queue v1.14 (section 0.0). Existing builds only.",
+  "hardware": "configs/hardware/baseline-storeset.json",
+  "suite": "benchmarks/pyperf/suite.json",
+  "baseline_campaign": "baseline-v1",
+  "versions": [
+    "3.15"
+  ],
+  "engines": [
+    "default",
+    "tailcall"
+  ],
+  "benchmarks": [
+    "spectral_norm",
+    "fannkuch",
+    "raytrace",
+    "go"
+  ],
+  "points": [
+    {
+      "id": "ss-ssit4096",
+      "parameter": "store-set SSIT size",
+      "value": "4096 (baseline 1024)",
+      "set": [
+        "cpu.o3_params.SSITSize=\"4096\""
+      ]
+    }
+  ],
+  "repeats": [
+    {
+      "id": "r0",
+      "pad": 0
+    }
+  ]
+}
