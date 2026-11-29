@@ -562,7 +562,7 @@ def main():
 
     def campaign_named(name):
         if name not in pool:
-            pool[name] = Campaign(raw, name, checks, opts.draft)
+            pool[name] = Campaign(raw, name, checks, True)  # pending runs are tolerated here; run accounting prints the pending count
         return pool[name]
 
     for lx in cfg.get("layout_extra", []):
@@ -779,6 +779,100 @@ def main():
         sj = json.loads(swj.read_text())
         put("CzSwitchSites", str(sj["default-switch"]["eval_jmp_indirect"]))
         put("CzSwitchBytes", thousands(sj["default-switch"]["eval_bytes"]))
+
+    # ---------------- PGO control builds (G13, G14; D25): labelled controls, one more placement of each engine's code
+    pg = cfg.get("pgo")
+    if pg:
+        PK = {"15": ("3.15", [("Default", "default-pgo", "default"), ("TailCall", "tailcall-pgo", "tailcall"), ("JitOff", "jit-pgo-off", "jit-off"), ("JitOn", "jit-pgo-on", "jit-on")]),
+              "14": ("3.14", [("Default", "default-pgo", "default"), ("TailCall", "tailcall-pgo", "tailcall")])}
+
+        def src_row(sources, ver, eng, b):
+            for sc in sources:
+                r = campaign_named(sc["campaign"]).get(sc["point"], ver, eng, b, "r0")
+                if r is not None:
+                    return r
+            return None
+
+        def collect(points):
+            """{(pt, ver_key, eng_key, kernel): (pgo_row, ref_row)} for the points whose campaign runs exist."""
+            out_ = {}
+            for pt in points:
+                try:
+                    pc = campaign_named(pt["campaign"])
+                except Exception:
+                    continue
+                for vk, (ver, engs) in PK.items():
+                    for ek, peng, seng in engs:
+                        for b in BENCHES:
+                            x = pc.get(pt["point"], ver, peng, b, "r0")
+                            if x is not None:
+                                out_[(pt["key"], vk, ek, b)] = (x, src_row(pt["ref"], ver, seng, b))
+            return out_
+
+        data_ = collect(pg["points"])
+
+        def full(ptk, vk, ek, ref=True):
+            rows = [data_.get((ptk, vk, ek, b)) for b in BENCHES]
+            return all(r is not None and (r[1] is not None or not ref) for r in rows), rows
+
+        tabA = []
+        for vk, (ver, engs) in PK.items():
+            for ek, peng, seng in engs:
+                for ptk in [p["key"] for p in pg["points"]]:
+                    ok, rows = full(ptk, vk, ek)
+                    if not ok:
+                        continue
+                    k = f"Pgo{VKEY[ver]}{ek}{ptk}"
+                    put(f"{k}Speedup", f2(gmean([r["cycles"] / x["cycles"] for x, r in rows]), ".3f"))
+                    put(f"{k}Insts", f2(gmean([x["insts"] / r["insts"] for x, r in rows]), ".3f"))
+                    put(f"{k}Disp", f2(gmean([x["committed_IndirectUncond"] / r["committed_IndirectUncond"] for x, r in rows]), ".3f"))
+                    if peng.endswith("-on"):
+                        put(f"{k}Exec", f"{min((x['engine_report'] or {}).get('executors', 0) for x, _ in rows)}--{max((x['engine_report'] or {}).get('executors', 0) for x, _ in rows)}")
+                    if ptk == pg["points"][0]["key"]:
+                        tabA.append([f"{ver} {peng}", f2(gmean([r["cycles"] / x["cycles"] for x, r in rows]), ".3f"), f2(gmean([x["insts"] / r["insts"] for x, r in rows]), ".3f"),
+                                     f2(gmean([x["committed_IndirectUncond"] / r["committed_IndirectUncond"] for x, r in rows]), ".3f")])
+        if tabA:
+            write(out, "tab-pgo-a.tex", table("@{}lrrr@{}", ["PGO build", "Speedup over the standard build", "Instruction ratio", "Indirect-jump ratio"], tabA,
+                  note="Original baseline, eight-kernel geomean, PGO build against the standard build of the same engine (one more placement of the code: read cross-build differences below about 5 points as noise)."))
+        # revised check 2 (research report v1.30): the change in (IndirectUncond + CallIndirect) against the standard build agrees across the PGO engines of a version
+        first = pg["points"][0]["key"]
+        for vk, (ver, engs) in PK.items():
+            worst, okk = 0, True
+            for b in BENCHES:
+                ds = []
+                for ek, peng, seng in engs:
+                    if peng.endswith("-on"):
+                        continue
+                    t = data_.get((first, vk, ek, b))
+                    if t is None or t[1] is None:
+                        okk = False
+                        break
+                    ds.append(int((t[0]["committed_IndirectUncond"] + t[0]["committed_CallIndirect"]) - (t[1]["committed_IndirectUncond"] + t[1]["committed_CallIndirect"])))
+                if not okk:
+                    break
+                worst = max(worst, max(ds) - min(ds))
+            if okk:
+                put(f"Pgo{VKEY[ver]}CheckSpread", str(worst))
+        # within-executable contrasts: JIT on over JIT off, PGO against standard, at each point
+        for ptk in [p["key"] for p in pg["points"]]:
+            offs = full(ptk, "15", "JitOff")
+            ons = full(ptk, "15", "JitOn")
+            if offs[0] and ons[0]:
+                put(f"Pgo{ptk}OnVsOff", f2(gmean([o[0]["cycles"] / n[0]["cycles"] for o, n in zip(offs[1], ons[1])]), ".3f"))
+                put(f"Pgo{ptk}StdOnVsOff", f2(gmean([o[1]["cycles"] / n[1]["cycles"] for o, n in zip(offs[1], ons[1])]), ".3f"))
+        # sensitivity of each PGO engine to a hardware change, against the same change on the standard build
+        for sens in pg.get("sensitivity", []):
+            for vk, (ver, engs) in PK.items():
+                for ek, peng, seng in engs:
+                    a_ok, a_rows = full(sens["from"], vk, ek)
+                    b_ok, b_rows = full(sens["to"], vk, ek)
+                    if a_ok and b_ok:
+                        put(f"Pgo{VKEY[ver]}{ek}{sens['key']}Sens", f2(gmean([b[0]["cycles"] / a[0]["cycles"] for a, b in zip(a_rows, b_rows)]), ".3f"))
+                        put(f"Pgo{VKEY[ver]}{ek}{sens['key']}StdSens", f2(gmean([b[1]["cycles"] / a[1]["cycles"] for a, b in zip(a_rows, b_rows)]), ".3f"))
+        for ek_ in ("A",):
+            pass
+        for pt in pg["points"]:
+            put(f"Pgo{pt['key']}Accepted", str(len(campaign_named(pt["campaign"]).rows)) if pt["campaign"] in {c.name for _, c in sweeps} or True else "0")
 
     # ---------------- run accounting and failures
     put("BaseRuns", str(len(base.planned)))

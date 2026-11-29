@@ -246,6 +246,59 @@ def make_coroutines(mod, size):
     return it
 
 
+def make_mdp(mod, size):
+    def it():  # bench_mdp loop body, `size` evaluations; the upstream result check is kept
+        for _ in range(size):
+            result = mod.Battle().evaluate(0.192)
+        if abs(result - 0.89873589887) > 1e-6:
+            raise Exception("mdp: invalid result")
+        return repr(result)
+    return it
+
+
+def make_scimark(mod, size):
+    # scimark_fft (the first benchmark in pyperformance's own sorted order of the scimark family): bench_FFT body, N = 1024
+    N = 1024
+    twoN = 2 * N
+    init_vec = mod.Random(7).RandomVector(twoN)
+
+    def it():
+        x = mod.copy_vector(init_vec)
+        for _ in range(size):
+            mod.FFT_transform(twoN, x)
+            mod.FFT_inverse(twoN, x)
+        return repr(sum(x))
+    return it
+
+
+def make_unpack_sequence(mod, size):
+    import types
+    mod.pyperf = types.SimpleNamespace(perf_counter=lambda: 0.0)  # the upstream function times itself; no clock in the guest
+    tup = tuple(range(10))
+
+    def it():  # bench_tuple_unpacking loop body: `size` rounds of 400 unpackings
+        mod.do_unpacking(size, tup)
+        return str(size)
+    return it
+
+
+def make_comprehensions(mod, size):
+    widgets = mod.make_some_widgets()
+
+    def it():  # bench_comprehensions loop body, `size` rounds
+        for _ in range(size):
+            tray = mod.WidgetTray(1, widgets)
+            assert len(tray.sorted_widgets) == 18
+        return str(size)
+    return it
+
+
+def make_pidigits(mod, size):
+    def it():  # calc_ndigits(size)
+        return "".join(map(str, mod.calc_ndigits(size)))
+    return it
+
+
 MAKERS = {name[len("make_"):]: fn for name, fn in globals().items() if name.startswith("make_")}
 
 

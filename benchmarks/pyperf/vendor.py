@@ -26,7 +26,7 @@ TARBALL_SHA256 = "2eb90812292522297bb046e589e0876c00ec5b5f49e8653eca39f8fd942840
 PREFIX = "pyperformance-1.14.0/pyperformance/data-files/benchmarks"
 KERNELS = ["nbody", "spectral_norm", "fannkuch", "nqueens", "richards", "deltablue", "raytrace", "go"]
 # G18 validation kernels (research report 0.0; D28): chosen by the rule there before any simulated result existed.
-VALIDATION_KERNELS = ["chaos", "float", "hexiom", "generators", "deepcopy", "coroutines"]
+VALIDATION_KERNELS = ["chaos", "float", "hexiom", "generators", "deepcopy", "coroutines", "mdp", "scimark", "unpack_sequence", "comprehensions", "pidigits"]
 # Selection record: crypto_pyaes fails rule (i) (third-party module pyaes) and meteor_contest fails rule (iii) (one upstream solve is far above
 # 10M instructions and cannot be shortened without changing the workload), so the alternates meteor_contest (rejected) and coroutines were taken in order.
 OUT = Path(__file__).resolve().parent / "kernels"
