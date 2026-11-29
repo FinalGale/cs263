@@ -331,7 +331,7 @@ def main():
     if spreads:
         put("LayoutSpreadMaxPct", f"{spreads[-1][0]:.2f}")
         put("LayoutSpreadMaxWhat", tex_escape(spreads[-1][1]))
-        put("LayoutSpreadMedianPct", f"{spreads[len(spreads) // 2][0]:.2f}")
+        put("LayoutSpreadMedianPct", f"{(spreads[(len(spreads) - 1) // 2][0] + spreads[len(spreads) // 2][0]) / 2:.2f}")
         put("LayoutRuns", str(len(spreads)))
     put("LayoutPads", ", ".join(str(r["pad"]) for r in base.spec.get("repeats", [])))
 
@@ -531,7 +531,8 @@ def main():
                                   / cyc[(eng, b)]["cycles"] * 100 for b in BENCHES)
                 put(f"LayCtl{ek}SpreadMax", f"{allspans[-1]:.1f}")
                 put(f"LayCtl{ek}SpreadMin", f"{allspans[0]:.1f}")
-                put(f"LayCtl{ek}SpreadMedian", f"{allspans[len(allspans) // 2]:.1f}")
+                put(f"LayCtl{ek}SpreadMedian", f"{(allspans[(len(allspans) - 1) // 2] + allspans[len(allspans) // 2]) / 2:.1f}")
+                put(f"LayCtl{ek}SpreadUpperMid", f"{allspans[len(allspans) // 2]:.1f}")
             for lk, d, t in pairs:
                 put(f"LayCtlTail{lk}", f2(gmean([cyc[(d, b)]["cycles"] / cyc[(t, b)]["cycles"] for b in BENCHES]), ".3f"))
             put("LayCtlTailStable", str(stable))
@@ -604,7 +605,8 @@ def main():
                 spans.sort()
                 put(f"{pre}{ek}SpreadMax", f"{spans[-1]:.1f}")
                 put(f"{pre}{ek}SpreadMin", f"{spans[0]:.1f}")
-                put(f"{pre}{ek}SpreadMedian", f"{spans[len(spans) // 2]:.1f}")
+                put(f"{pre}{ek}SpreadMedian", f"{(spans[(len(spans) - 1) // 2] + spans[len(spans) // 2]) / 2:.1f}")
+                put(f"{pre}{ek}SpreadUpperMid", f"{spans[len(spans) // 2]:.1f}")
             put(f"{pre}InstMaxPct", f"{inst_max:.3f}")
             put(f"{pre}DispMax", str(disp_max))
             dn, tn = eng_builds["Default"][1], eng_builds["TailCall"][1]
