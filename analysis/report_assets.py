@@ -913,6 +913,70 @@ def main():
         for pt in pg["points"]:
             put(f"Pgo{pt['key']}Accepted", str(len(campaign_named(pt["campaign"]).rows)) if pt["campaign"] in {c.name for _, c in sweeps} or True else "0")
 
+    # ---------------- JIT layout band at the points the report leads with (G16): jit-fa32, jit-fa64, jit-fa128 at several points
+    ljp = cfg.get("layout_jit_points")
+    if ljp:
+        jc16 = campaign_named(ljp["campaign"])
+        builds_ = [("Base", None), ("FaThirtytwo", "jit-fa32"), ("FaSixtyfour", "jit-fa64"), ("FaHundred", "jit-fa128")]
+        tab_rows = []
+        gq = {}
+        for pt in ljp["points"]:
+            def jr(mode, key_, b, pt=pt):
+                if key_ is None:
+                    for sc in pt["ref"]:
+                        r = campaign_named(sc["campaign"]).get(sc["point"], "3.15", f"jit-{mode}", b, "r0")
+                        if r is not None:
+                            return r
+                    return None
+                for cname, pid in pt.get("own", [(ljp["campaign"], pt["id"])]):
+                    r = campaign_named(cname).get(pid, "3.15", f"{key_}-{mode}", b, "r0")
+                    if r is not None:
+                        return r
+                return None
+            ratios, avail = {}, []
+            for bk, key_ in builds_[1:]:  # acceptance figures against the unperturbed jit build at the same point
+                for mode in ("off", "on"):
+                    for b in BENCHES:
+                        x, y = jr(mode, key_, b), jr(mode, None, b)
+                        if x is None or y is None:
+                            continue
+                        gq["inst"] = max(gq.get("inst", 0.0), abs(x["insts"] - y["insts"]) / y["insts"] * 100)
+                        gq["disp"] = max(gq.get("disp", 0), abs(int(x["committed_IndirectUncond"] - y["committed_IndirectUncond"])))
+                        if mode == "on":
+                            gq["exec"] = max(gq.get("exec", 0), abs((x["engine_report"] or {}).get("executors", 0) - (y["engine_report"] or {}).get("executors", 0)))
+            for bk, key_ in builds_:
+                offs = [jr("off", key_, b) for b in BENCHES]
+                ons = [jr("on", key_, b) for b in BENCHES]
+                if all(x is not None for x in offs + ons):
+                    ratios[bk] = [o["cycles"] / n["cycles"] for o, n in zip(offs, ons)]
+                    avail.append(bk)
+                    put(f"LayJp{pt['key']}{bk}OnVsOff", f2(gmean(ratios[bk]), ".3f"))
+            if len(avail) >= 2:
+                gm = [gmean(ratios[bk]) for bk in avail]
+                put(f"LayJp{pt['key']}Min", f2(min(gm), ".3f"))
+                put(f"LayJp{pt['key']}Max", f2(max(gm), ".3f"))
+                put(f"LayJp{pt['key']}Band", f"{(max(gm) - min(gm)) * 100:.1f}")
+                stable = sum(1 for i in range(len(BENCHES)) if all(ratios[bk][i] > 1 for bk in avail) or all(ratios[bk][i] < 1 for bk in avail))
+                put(f"LayJp{pt['key']}Stable", str(stable))
+                put(f"LayJp{pt['key']}NBuilds", str(len(avail)))
+                tab_rows.append([tex_escape(pt["label"])] + [f2(gmean(ratios[bk]), ".3f") if bk in ratios else "---" for bk, _ in builds_] + [f"{min(gm):.3f}--{max(gm):.3f}", f"{stable}/8"])
+        if tab_rows:
+            write(out, "tab-layout-jit-points.tex", table("@{}lrrrrrr@{}", ["Hardware point", "unperturbed", "align 32", "align 64", "align 128", "range", "kernel signs stable"], tab_rows,
+                  note="3.15, eight-kernel geomean of the JIT-on speedup over JIT off on each build (unperturbed jit build, then the three layout rebuilds); range = min--max over the builds; kernel signs stable = kernels whose JIT-on over JIT-off sign is the same on all builds."))
+        gate = data / "analysis/g3/gate-jit-static.json"
+        if gate.exists():
+            gj = json.loads(gate.read_text())
+            if "jit-fa128" in gj:
+                put("LayJpHundredMod", str(gj["jit-fa128"]["item6"]["control"]["mod64"]))
+                put("LayJpHundredMoFour", str(gj["jit-fa128"]["item6"]["control"]["mod4096"]))
+                put("LayJpHundredDiffers", "differs" if gj["jit-fa128"]["item6"]["control"]["mod4096"] != gj["jit-fa128"]["item6"]["base"]["mod4096"] else "equals")
+        put("LayJpInstMaxPct", f"{gq.get('inst', 0):.3f}")
+        put("LayJpDispMax", str(gq.get("disp", 0)))
+        put("LayJpExecDiffMax", str(gq.get("exec", 0)))
+        put("LayJpRuns", str(len(jc16.planned)))
+        put("LayJpAccepted", str(len(jc16.rows)))
+        put("LayJpRejected", str(len(jc16.rejected)))
+
     # ---------------- run accounting and failures
     put("BaseRuns", str(len(base.planned)))
     put("BaseAccepted", str(len(base.rows)))

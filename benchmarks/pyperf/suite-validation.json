@@ -46,5 +46,6 @@
       "measure": 4,
       "behavior": "big-integer spigot for pi digits"
     }
-  }
+  },
+  "harness": "benchmarks/pyperf/harness_validation.py"
 }

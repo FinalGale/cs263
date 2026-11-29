@@ -25,5 +25,6 @@
       "measure": 4,
       "behavior": "recursive coroutines"
     }
-  }
+  },
+  "harness": "benchmarks/pyperf/harness_validation.py"
 }

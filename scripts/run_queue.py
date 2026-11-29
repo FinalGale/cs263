@@ -34,6 +34,7 @@ $CS263_DATA/results/raw/<campaign>/queue.json; "run" plans first.
 import argparse
 import concurrent.futures as cf
 import datetime as dt
+import hashlib
 import json
 import os
 import shutil
@@ -141,7 +142,7 @@ def plan(camp_path):
                         "binary": str(install / "bin" / f"python{ver}"),
                         "expected": f"{suite.get('expected_dir', 'benchmarks/pyperf/expected')}/{ver}/{bench}.txt",
                         "env": env,
-                        "args": ["-S", "-s", "-B", "-P", GUEST_HARNESS, bench, str(b["size"]),
+                        "args": ["-S", "-s", "-B", "-P", "/work/" + suite.get("harness", "benchmarks/pyperf/harness.py"), bench, str(b["size"]),
                                  str(b["warmup"]), str(b["detail"]), str(b["measure"])],
                     })
     out = data / "results/raw" / camp["name"]
@@ -262,6 +263,12 @@ def main():
                     help="heartbeat interval in simulated ticks (10 ms); progress is in each run's gem5.stdout")
     opts = ap.parse_args()
     camp, runs, out = plan(opts.campaign)
+    if opts.action == "run":
+        canon = json.loads((REPO / "configs/canonical-workload.json").read_text())
+        for rel, want in canon["files"].items():
+            got = hashlib.sha256((REPO / rel).read_bytes()).hexdigest()
+            if got != want:
+                raise SystemExit(f"canonical workload gate: {rel} differs from configs/canonical-workload.json (D30); refusing to run {camp['name']}")
     states = {r["key"]: state(out, r) for r in runs}
     counts = {}
     for s in states.values():

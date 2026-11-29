@@ -56,7 +56,7 @@ def main():
             for eng in engs:
                 variant, jit = ENGINE_RUNTIME[eng]
                 exe = data / "build/cpython" / ver / variant / "install/bin" / f"python{ver}"
-                args = [str(exe), "-S", "-s", "-B", "-P", str(REPO / "benchmarks/pyperf/harness.py"), bench,
+                args = [str(exe), "-S", "-s", "-B", "-P", str(REPO / suite_doc.get("harness", "benchmarks/pyperf/harness.py")), bench,
                         str(b["size"]), str(b["warmup"]), str(b["detail"]), str(b["measure"])]
                 t0 = time.monotonic()
                 p = subprocess.run(args, capture_output=True, text=True,

@@ -42,6 +42,8 @@ def main():
         license_text = tar.extractfile("pyperformance-1.14.0/COPYING").read()
         (OUT.parent / "LICENSE.pyperformance").write_bytes(license_text)
         for name in KERNELS + VALIDATION_KERNELS:
+            out_dir = OUT if name in KERNELS else OUT.parent / "kernels-validation"  # the standard kernel directory must stay untouched (D30)
+            out_dir.mkdir(exist_ok=True)
             member = f"{PREFIX}/bm_{name}/run_benchmark.py"
             raw = tar.extractfile(member).read()
             src = raw.decode()
@@ -59,7 +61,7 @@ def main():
                 f"# ({member}, sha256 {hashlib.sha256(raw).hexdigest()}).\n"
                 f"# Changes: removed 'import pyperf' and the __main__ block. MIT license.\n"
             )
-            (OUT / f"{name}.py").write_text(header + "".join(kept).rstrip() + "\n")
+            (out_dir / f"{name}.py").write_text(header + "".join(kept).rstrip() + "\n")
             print(f"wrote kernels/{name}.py")
 
 
