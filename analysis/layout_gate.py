@@ -32,6 +32,8 @@ CONTROLS = {"default-fa32": ("default", 32), "default-fa64": ("default", 64),
 JIT_CONTROLS = {"jit-fa32": ("jit", 32), "jit-fa64": ("jit", 64)}  # G6: engines <control>-off / <control>-on
 BENCHES = ["nbody", "spectral_norm", "fannkuch", "nqueens", "richards", "deltablue", "raytrace", "go"]
 VER = "3.15"
+DYN_CAMPAIGN = "l1-layout-baseline-v1"  # the layout campaign the dynamic gate reads (set by --campaign)
+DYN_POINT = "baseline"
 
 
 def data_root():
@@ -158,9 +160,9 @@ def dynamic():
     for ctrl, (base, n) in CONTROLS.items():
         rows = {}
         for b in BENCHES:
-            c = cs263stats.load(raw / "l1-layout-baseline-v1" / f"baseline__{VER}-{ctrl}__{b}__r0")
+            c = cs263stats.load(raw / DYN_CAMPAIGN / f"{DYN_POINT}__{VER}-{ctrl}__{b}__r0")
             r0 = cs263stats.load(raw / "baseline-v1" / f"baseline__{VER}-{base}__{b}__r0")
-            m = json.loads((raw / "l1-layout-baseline-v1" / f"baseline__{VER}-{ctrl}__{b}__r0" / "manifest.json").read_text())
+            m = json.loads((raw / DYN_CAMPAIGN / f"{DYN_POINT}__{VER}-{ctrl}__{b}__r0" / "manifest.json").read_text())
             item3 = bool(m["checks"].get("stdout_matches_expected")) and c["status"] == "accepted"
             if c["status"] != "accepted" or r0["status"] != "accepted":
                 rows[b] = {"item3": False, "status": c["status"]}
@@ -183,9 +185,14 @@ def dynamic():
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("mode", choices=["static", "dynamic", "jit-static", "jit-dynamic"])
+    ap.add_argument("--version", default="3.15", help="CPython version of the builds (default 3.15)")
+    ap.add_argument("--campaign", default="l1-layout-baseline-v1", help="layout campaign read by the dynamic gate")
+    ap.add_argument("--point", default="baseline", help="hardware point id of that campaign's runs")
     opts = ap.parse_args()
+    global VER, DYN_CAMPAIGN, DYN_POINT
+    VER, DYN_CAMPAIGN, DYN_POINT = opts.version, opts.campaign, opts.point
     res = {"static": static, "dynamic": dynamic, "jit-static": lambda: static(jit=True), "jit-dynamic": dynamic_jit}[opts.mode]()
-    out = data_root() / "analysis/g3"
+    out = data_root() / ("analysis/g3" if VER == "3.15" else f"analysis/g3-{VER}")
     out.mkdir(parents=True, exist_ok=True)
     (out / f"gate-{opts.mode}.json").write_text(json.dumps(res, indent=2) + "\n")
     return 0

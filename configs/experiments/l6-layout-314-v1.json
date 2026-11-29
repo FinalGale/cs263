@@ -1,0 +1,31 @@
+{
+  "suite": "benchmarks/pyperf/suite.json",
+  "versions": [
+    "3.14"
+  ],
+  "repeats": [
+    {
+      "id": "r0",
+      "pad": 0
+    }
+  ],
+  "name": "l6-layout-314-v1",
+  "description": "G9a: the four 3.14 layout-control builds at the baseline hardware, all 8 kernels, pad r0. Unperturbed references: 3.14 default and tailcall in baseline-v1 r0. Captain approval 2026-11-29 (inbox 040): four 3.14 layout builds (3.14 default and tailcall with CFLAGS=-falign-functions=32 and 64; same clang 21.1.8, D18 gates). Existing 3.14 builds otherwise.",
+  "hardware": "configs/hardware/baseline.json",
+  "baseline_campaign": "baseline-v1",
+  "controls_only": true,
+  "controls": [
+    "default-fa32",
+    "default-fa64",
+    "tailcall-fa32",
+    "tailcall-fa64"
+  ],
+  "points": [
+    {
+      "id": "baseline",
+      "parameter": "none",
+      "value": "baseline hardware",
+      "set": []
+    }
+  ]
+}

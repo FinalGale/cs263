@@ -1,0 +1,36 @@
+{
+  "suite": "benchmarks/pyperf/suite.json",
+  "versions": [
+    "3.14"
+  ],
+  "repeats": [
+    {
+      "id": "r0",
+      "pad": 0
+    }
+  ],
+  "name": "p11-storeset-314-v1",
+  "description": "G9c: the F5 SSIT 4096 point for the unperturbed 3.14 default and tailcall on spectral_norm, fannkuch, raytrace, go (F5 has the other four kernels); completes the unperturbed 3.14 SSIT-4096 reference for G9b. Captain approval 2026-11-29 (inbox 040): four 3.14 layout builds (3.14 default and tailcall with CFLAGS=-falign-functions=32 and 64; same clang 21.1.8, D18 gates). Existing 3.14 builds otherwise.",
+  "hardware": "configs/hardware/baseline-storeset.json",
+  "baseline_campaign": "baseline-v1",
+  "engines": [
+    "default",
+    "tailcall"
+  ],
+  "benchmarks": [
+    "spectral_norm",
+    "fannkuch",
+    "raytrace",
+    "go"
+  ],
+  "points": [
+    {
+      "id": "ss-ssit4096",
+      "parameter": "store-set SSIT size",
+      "value": "4096 (baseline 1024)",
+      "set": [
+        "cpu.o3_params.SSITSize=\"4096\""
+      ]
+    }
+  ]
+}
