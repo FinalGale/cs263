@@ -1,4 +1,4 @@
 % Findings prose for this section; numbers only through generated macros.
-Against 3.12, the default engine of 3.13 is \CrossGeoThirteen{}, of 3.14 \CrossGeoFourteen{} and of 3.15 \CrossGeoFifteen{} (geomean). The gain is concentrated in a few kernels (see the table), and some kernels are slower than in 3.12. The release-to-release change is therefore not a uniform engine improvement.
+Against 3.12, the default engine of 3.13 is \CrossGeoThirteen{}, of 3.14 \CrossGeoFourteen{} and of 3.15 \CrossGeoFifteen{} (geomean speedup; above 1 is faster). The gain is concentrated in a few kernels (see the table), and some kernels are slower than in 3.12. The release-to-release change is therefore not a uniform engine improvement.
 
 One kernel-level difference is a memory effect and not an engine one. The 3.12 default build has a mean L2 MPKI of \MeanLtwoMpkiDefaultTwelve{} against \MeanLtwoMpkiDefaultThirteen{} for 3.13 default. Part of the 3.12 to 3.13 gain on the memory-heavy kernels may reflect a smaller memory footprint and not the engine. The L2-size campaign (F4, Appendix~\ref{sec:sweeps}) tests this directly.

@@ -13,7 +13,9 @@ Refuses to write anything unless every listed run exists, every accepted run
 passed the required checks and reports the requested engine mode. With
 --draft, missing (pending) runs are allowed and the report is marked DRAFT.
 Rejected runs never enter ratios; they are counted and listed. Every number
-the report prints comes from a macro written here; report.tex types none.
+in the report's tables and figures comes from a macro written here, and
+report.tex types none. The main text also quotes cycle ratios from
+report/numbers-research.tex, which this script does not write (decision D31).
 
 Definitions (all on the measured region, the first stats dump):
   cycles             O3 core numCycles

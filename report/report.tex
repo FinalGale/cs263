@@ -392,7 +392,7 @@ Every 3.14 JIT figure in this report is for the standard warm-up and would be wo
 \label{sec:f-dispatch}
 
 A reported interpreter speedup can be a compiler-and-predictor interaction, and this project reproduced one in simulated hardware.
-The published 3.14 tail-call speedup was first reported as \RRTailReportedFirst\% and later corrected, after it was found that the comparison build had been compiled by a clang release that merges computed-goto dispatch into very few indirect jumps.
+The published 3.14 tail-call speedup was first reported as \RRTailReportedFirst\% and later corrected, after Elhage (2025) found that the comparison build had been compiled by a clang release that merges computed-goto dispatch into very few indirect jumps.
 We built that situation twice.
 The clang-19 control build of 3.15 default has \CzDefaultClangNineteenFifteen{} dispatch site in its eval loop, against \CzDefaultFifteen{} for the standard build.
 Because that control differs by a whole compiler version, a second control, \texttt{default-switch}, was built with the project's own compiler and \texttt{--without-computed-gotos}; it also has \CzSwitchSites{} site.
@@ -493,7 +493,10 @@ This is the third setting in which the tail-call build retires clearly fewer ins
 \paragraph{What this does and does not say.}
 On this simulated core, with clang 21.1.8 and no PGO in the standard builds, the tail-call design is worth between nothing and about \RRTailWorthMax\%, never more than its instruction saving.
 That is far below the \RRTailReportedFirst\% first reported for 3.14.
-The corrected published figure of \RRTailReportedCorrected\% was measured with PGO on real hardware against a clang-19 build, so this is a statement about this setup and not a refutation.
+% The corrected figure is quoted as 3-5% in What's New in Python 3.14 and by
+% Ken Jin (2025); Elhage's own post says "1-5% or so" (research report, log
+% rows R4 and R5, and section 2.16). The research report's summary uses 3-5%.
+The corrected published figure of \RRTailReportedCorrected\% (What's New in Python 3.14) was measured with PGO on real hardware against a clang-19 build, so this is a statement about this setup and not a refutation.
 Section~\ref{sec:f-dispatch} shows where a large number can come from.
 
 \section{Finding 4: code placement alone moves a kernel by several percent}
@@ -720,14 +723,19 @@ The two hours lost to the workload drift were paid for with these entries.
 Full-system simulation (TLB and kernel costs); LTO; any compiler other than clang (21.1.8, and 19.1.7 for one control); layout controls for the PGO builds and for the 3.13 and 3.14 JIT builds; the mechanism by which two kernels' instruction counts depend on heap state; the cause of 3.12's larger memory footprint and of JIT off retiring fewer instructions than default; why the 3.13 JIT stays behind its control when instruction-cache capacity misses are removed; a comparison with a real machine.
 
 \section*{Sources cited}
-% AUTHOR: the research report checked these sources and records them in its
-% research log (section 0.2, rows R1, R4, R15); complete the bibliographic
-% details in the course's citation style.
+% AUTHOR: these entries print only what the research report's log records
+% (section 0.2, rows R1, R4, R5, R15), where each source was read. Author
+% first names and URLs are not recorded there; complete them in the course's
+% citation style.
 \begin{itemize}
-  \item M.~A. Ertl and D.~Gregg, 2003, on the structure and performance of efficient interpreters (indirect-branch prediction in interpreters).
-  \item E.~Rohou, B.~N. Swamy and A.~Seznec, CGO 2015, on branch prediction and the performance of interpreters (``no longer critical'').
-  \item N.~Elhage, ``Performance of the Python 3.14 tail-call interpreter'', 2025: the correction of the first reported tail-call speedup.
-  \item H.~Xu and F.~Kjolstad, ``Copy-and-Patch Compilation'', OOPSLA 2021; PEP 659 (specializing adaptive interpreter); PEP 744 (JIT compilation); PEP 831 (frame pointers).
+  \item Ertl and Gregg, ``The Structure and Performance of Efficient Interpreters'', JILP 5 (2003), 1--25.
+  \item Rohou, Swamy and Seznec, ``Branch prediction and the performance of interpreters --- Don't trust folklore'', CGO 2015, pp.\ 103--114, DOI 10.1109/CGO.2015.7054191.
+  \item Seznec, ``A 64-Kbytes ITTAGE indirect branch predictor'', INRIA/IRISA, 2011.
+  \item Elhage, ``Performance of the Python 3.14 tail-call interpreter'', 2025-03-09.
+  \item Ken Jin, ``I'm Sorry for Python's tail-calling Interpreter's Results'', 2025-03-08.
+  \item What's New in Python 3.14 (tail-call interpreter) and What's New in Python 3.15 (frame pointers, PEP 831).
+  \item Xu and Kjolstad, ``Copy-and-Patch Compilation: A Fast Compilation Algorithm for High-Level Languages and Bytecode'', Proc.\ ACM Program.\ Lang.\ 5, OOPSLA, Article 136, 2021.
+  \item PEP 659 (specializing adaptive interpreter) and PEP 744 (JIT compilation).
 \end{itemize}
 
 \appendix
