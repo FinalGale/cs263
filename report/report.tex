@@ -755,6 +755,19 @@ P1's four indirect-predictor points were run on all eight kernels.
 
 \input{results-g10.tex}
 
+\subsection{Frame pointers (G11)}
+
+3.15 builds with frame pointers by default (PEP 831). Two control builds of 3.15, \texttt{default-nofp} and \texttt{tailcall-nofp}, are configured with \texttt{--without-frame-pointers}, everything else identical (clang~21.1.8, static, no PGO, no LTO); this is a labelled control, not a replacement for the standard engines.
+
+\begin{table}[H]
+\centering\scriptsize
+\input{\GeneratedDir/tab-g11.tex}
+\caption{G11: the frame-pointer-free builds against the matching 3.15 standard engines at the original baseline and with a 4096-entry store-set table.}
+\label{tab:g11}
+\end{table}
+
+\input{results-g11.tex}
+
 \subsection{Profile-guided optimisation controls (G13)}
 
 Every other build in this study is compiled without PGO, as most published tail-call and JIT figures are not.
@@ -835,6 +848,7 @@ G6 (layout, JIT builds): \LayJitRuns{} planned, \LayJitAccepted{} accepted, \Lay
 G16 v2 (JIT layout at four points, rerun on the restored workload): \LayJpRuns{} planned, \LayJpAccepted{} accepted, \LayJpRejected{} rejected.
 G18 (validation kernels, restored workload): \ValRuns{} planned, \ValAccepted{} accepted, \ValRejected{} rejected; few-executor check: \InaRuns{} planned, \InaAccepted{} accepted.
 G17 (warm-up variant, 48 iterations): 48 planned, 48 accepted, 0 rejected.
+G11 (frame-pointer-free builds): \NofpRuns{} planned, \NofpAccepted{} accepted, \NofpRejected{} rejected.
 G18 fill (R7, deepcopy and generators at three more points): \FilRuns{} planned, \FilAccepted{} accepted, \FilRejected{} rejected.
 G8 (ITTAGE baseline, 3.13 and 3.14): \PGeightRuns{} planned, \PGeightAccepted{} accepted, \PGeightRejected{} rejected, \PGeightPending{} pending.
 G9a (3.14 layout, baseline): \LayFourRuns{} planned, \LayFourAccepted{} accepted, \LayFourRejected{} rejected.

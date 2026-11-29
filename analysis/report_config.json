@@ -832,6 +832,51 @@
         }
       ],
       "note": "Eight-kernel geomean over the 3.15 reference engine named after the build row: speedup = reference cycles / switch-build cycles; instruction and dispatch (committed indirect-jump) ratios switch / reference; mean indirect-mispredictions per 1000 instructions of the switch build and of the reference. Rows alternate the references default and tail-call."
+    },
+    {
+      "key": "Nofp",
+      "id": "g11",
+      "campaign": "x1-nofp-v1",
+      "label": "3.15 nofp",
+      "pairs": [
+        [
+          "default-nofp",
+          "default",
+          "D"
+        ],
+        [
+          "tailcall-nofp",
+          "tailcall",
+          "T"
+        ]
+      ],
+      "points": [
+        {
+          "id": "baseline",
+          "key": "Base",
+          "label": "original baseline",
+          "ref": {
+            "campaign": "baseline-v1",
+            "point": "baseline"
+          }
+        },
+        {
+          "id": "ss-ssit4096",
+          "key": "Ssit",
+          "label": "store-set table 4096",
+          "ref": [
+            {
+              "campaign": "p11-storeset-v1",
+              "point": "ss-ssit4096"
+            },
+            {
+              "campaign": "p11-storeset-rest-v1",
+              "point": "ss-ssit4096"
+            }
+          ]
+        }
+      ],
+      "note": "Eight-kernel geomean over the matching 3.15 standard engine (frame pointers on): speedup = reference cycles / frame-pointer-free build cycles; instruction and dispatch (committed indirect-jump) ratios build / reference; mean indirect mispredictions per 1000 instructions of the build and of the reference."
     }
   ],
   "pgo": {

@@ -745,11 +745,12 @@ def main():
         ver = cv.get("version", "3.15")
         rows_, tbl = [], []
         for pt in cv["points"]:
-            ref_c = campaign_named(pt["ref"]["campaign"])
+            refs_ = pt["ref"] if isinstance(pt["ref"], list) else [pt["ref"]]  # several reference campaigns: the first that holds the run
             for eng, ref_eng, ek in cv["pairs"]:
                 pairs = []
                 for b in BENCHES:
-                    x, r = ccamp.get(pt["id"], ver, eng, b, "r0"), ref_c.get(pt["ref"]["point"], ver, ref_eng, b, "r0")
+                    x = ccamp.get(pt["id"], ver, eng, b, "r0")
+                    r = next((rr for rr in (campaign_named(rf["campaign"]).get(rf["point"], ver, ref_eng, b, "r0") for rf in refs_) if rr is not None), None)
                     if x is None or r is None:
                         pairs = None
                         break
