@@ -109,7 +109,11 @@ if [ -n "$control" ] && [ "$(jq -r '.pgo // false' <<<"$control")" = true ]; the
     files_json="$(jq --arg n "$(basename "$f")" --arg h "$(sha256sum "$f" | cut -d' ' -f1)" --argjson b "$(stat -c %s "$f")" '. + [{name: $n, sha256: $h, bytes: $b}]' <<<"$files_json")"
   done < <(find . -maxdepth 1 \( -name '*.profclangd' -o -name '*.profdata' \) | sort)
   [ "$files_json" != '[]' ] || { echo "PGO build produced no merged profile data" >&2; exit 1; }
-  pgo_json="$(jq -n --argjson f "$files_json" --arg t "$(mk PROFILE_TASK)" --arg m "$(mk LLVM_PROF_MERGER)" '{enabled: true, profile_task: $t, merger: $m, profile_files: $f}')"
+  # regrtest summary of the training run, from make.log (run, failed, skipped, result)
+  train_summary="$(grep -E '^(Total tests|Total test files|Result|Tests result|== Tests result|Failed tests|[0-9]+ tests? (skipped|failed))' make.log | tr '\n' ';' || true)"
+  pgo_json="$(jq -n --argjson f "$files_json" --arg t "$(mk PROFILE_TASK)" --arg m "$(mk LLVM_PROF_MERGER)" \
+    --arg use "$(mk PGO_PROF_USE_FLAG)" --arg gen "$(mk PGO_PROF_GEN_FLAG)" --arg ts "$train_summary" \
+    '{enabled: true, profile_task: $t, merger: $m, prof_use_flag: $use, prof_gen_flag: $gen, training_summary: $ts, profile_files: $f}')"
 fi
 # Engine selection appears either in pyconfig.h (tail-call) or as -D flags in
 # CONFIGURE_CFLAGS_NODIST (JIT: -D_Py_TIER2=3 -D_Py_JIT); record both.

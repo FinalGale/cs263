@@ -61,7 +61,7 @@ def push_rbp_handlers(exe):
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("mode", choices=["switch", "nofp", "v311"])
+    ap.add_argument("mode", choices=["switch", "nofp", "v311", "pgo"])
     mode = ap.parse_args().mode
     d = data_root()
     res = {}
@@ -84,6 +84,30 @@ def main():
             print(v, {k: r[k] for k in r if k != "configure_args"})
         res["nofp_ok"] = all(not res[v]["has_fno_omit"] and not res[v]["has_mno_omit_leaf"] for v in ("default-nofp", "tailcall-nofp")) \
             and "--without-frame-pointers" in res["default-nofp"]["configure_args"]
+    elif mode == "pgo":
+        builds = [("3.15", "default-pgo", "default"), ("3.15", "tailcall-pgo", "tailcall"), ("3.15", "jit-pgo", "jit"),
+                  ("3.14", "default-pgo", "default"), ("3.14", "tailcall-pgo", "tailcall")]
+        for ver, v, bv in builds:
+            m = manifest(ver, v)
+            bm = manifest(ver, bv)
+            pg = m["flags"].get("pgo_info", {})
+            r = {"configure_args": m["configure"]["args"],
+                 "enable_optimizations": "--enable-optimizations" in m["configure"]["args"],
+                 "no_lto": all("lto" not in a for a in m["configure"]["args"]) and not m["flags"].get("lto"),
+                 "pgo_enabled": bool(pg.get("enabled")), "profile_task": pg.get("profile_task"), "prof_use_flag": pg.get("prof_use_flag"),
+                 "training_summary": pg.get("training_summary"), "profile_files": pg.get("profile_files"),
+                 "exe_sha256": m["executable"]["sha256"], "base_exe_sha256": bm["executable"]["sha256"],
+                 "same_commit": m["cpython"]["commit"] == bm["cpython"]["commit"], "same_cc": m["toolchain"]["cc_version"] == bm["toolchain"]["cc_version"],
+                 "c0": c0_dispatch.analyse(m["executable"]["path"]), "c0_base": c0_dispatch.analyse(bm["executable"]["path"])}
+            if bv == "jit":
+                a_, b_ = d / "build/cpython" / ver / bv / "obj", d / "build/cpython" / ver / v / "obj"
+                names = sorted(p.name for p in a_.glob("jit_stencils*.h"))
+                r["stencils_identical"] = bool(names) and all((b_ / n).exists() and (a_ / n).read_bytes() == (b_ / n).read_bytes() for n in names)
+            res[f"{ver}/{v}"] = r
+            print(f"{ver}/{v:13s} pgo={r['pgo_enabled']} lto_free={r['no_lto']} profile={[(f['name'], f['sha256'][:12]) for f in (r['profile_files'] or [])]} "
+                  f"eval jmp*={r['c0']['eval_jmp_indirect']} (base {r['c0_base']['eval_jmp_indirect']}) handlers={r['c0']['tailcall_functions']} (base {r['c0_base']['tailcall_functions']}) "
+                  f"eval bytes={r['c0']['eval_bytes']} (base {r['c0_base']['eval_bytes']}) stencils={r.get('stencils_identical')}")
+            print("    training:", (r["training_summary"] or "")[:200])
     else:
         m = manifest("3.11", "default")
         res = {"tag": m["cpython"]["tag"], "commit": m["cpython"]["commit"], "version_string": m["runtime_probe"]["version"],
