@@ -112,6 +112,11 @@ def load(run_dir):
     _btb = [num(st.get(bp + f"mispredictDueToBTBMiss_0::{t}")) for t in ("DirectCond", "DirectUncond", "CallDirect")]
     row["btb_miss_mispred"] = None if any(v is None for v in _btb) else sum(_btb)
     row["memorder_violations"] = num(st.get(c + "iew.memOrderViolationEvents"))
+    # rename stalls by cause (events); gem5 omits a counter that stayed zero, so a missing one is 0 when other rename counters exist
+    _has_rename = (c + "rename.ROBFullEvents") in st
+    for _k, _n in (("lq_full", "LQFullEvents"), ("iq_full", "IQFullEvents"), ("sq_full", "SQFullEvents"), ("rob_full", "ROBFullEvents")):
+        _v = num(st.get(c + "rename." + _n))
+        row[_k + "_events"] = _v if _v is not None else (0.0 if _has_rename else None)
     row["btb_lookups"] = num(st.get(bp + "BTBLookups"))
     row["btb_hits"] = num(st.get(bp + "BTBHits"))
     for k, name in CACHES.items():
@@ -134,6 +139,8 @@ def load(run_dir):
     row["return_mpki"] = per_k(row["mispred_Return"])
     row["btb_mpki"] = per_k(row["btb_miss_mispred"])
     row["memorder_mpki"] = per_k(row["memorder_violations"])
+    for _k in ("lq_full", "iq_full", "sq_full", "rob_full"):
+        row[_k + "_mpki"] = per_k(row[_k + "_events"])
     for k in CACHES:
         row[f"{k}_mpki"] = per_k(row[f"{k}_misses"])
     row["engine_report"] = engine_report(run_dir)

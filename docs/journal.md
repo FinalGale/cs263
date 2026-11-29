@@ -343,3 +343,8 @@ The captain decided that the research agent chooses the next sweeps and that the
 ## 2026-11-29 01:45Z — Researcher note on the jit-fa64 caveat
 
 - G6 runs as specified, no change. Requirement for the G6 summary and report section: show each build's `_PyEval_EvalFrameDefault` start address mod 64 and mod 4096 beside its results (base jit 0 / 2240; `jit-fa32` 32 / 352; `jit-fa64` 0 / 2240), and label `jit-fa64` a weaker control (the loop moved by whole pages), so a null result from it is not evidence of stability.
+
+## 2026-11-29 02:00Z — F6 complete: load-queue size is a null result
+
+- **Result:** `p12-lq-v1` 96/96 accepted. `config.ini` confirms `LQEntries` 64/128 with `SQEntries` 32. LQ 64 or 128 changes cycles by at most about 1% in any of the twelve engine configs; the 64 and 128 points are identical in every run pair, and the load-queue-full rename stall counter is zero at 64 (3.15 default 3.5 per 1000 instructions at 32), while issue-queue-full stalls rise slightly: the bottleneck moves and cycles do not. Engine contrasts move by less than a point (3.15 JIT on over default 1.372 to 1.369, on these four kernels). No ranking changes.
+- **Pipeline:** F6 added to the report (`results-f6.tex`); the stats loader now records rename stalls by cause (a counter gem5 omits is 0 when other rename counters exist) and the generator emits load- and issue-queue-full MPKI. Summary: `/home/dlu/firstmate/data/cs263-gem5-sweeps/f6-summary/SUMMARY.md`.

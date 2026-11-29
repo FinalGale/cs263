@@ -340,6 +340,30 @@
           "key": "Clear"
         }
       ]
+    },
+    {
+      "key": "PLq",
+      "id": "f6",
+      "campaign": "p12-lq-v1",
+      "title": "Load-queue size (F6)",
+      "short": "load-queue size",
+      "points": [
+        {
+          "id": "baseline",
+          "label": "32 (baseline)",
+          "key": "Base"
+        },
+        {
+          "id": "lq-64",
+          "label": "64",
+          "key": "Sixtyfour"
+        },
+        {
+          "id": "lq-128",
+          "label": "128",
+          "key": "Hundredtwentyeight"
+        }
+      ]
     }
   ],
   "layout_control": {

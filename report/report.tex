@@ -443,6 +443,32 @@ Mem-order MPKI is the mean number of memory-order violations (each squashes the 
 
 \input{results-f5.tex}
 
+\subsection{Load-queue size (F6)}
+
+The load queue of the O3 core (baseline 32 entries, store queue 32) is raised to 64 and 128 entries.
+All twelve engine configurations run on four kernels (nbody, spectral\_norm, fannkuch, deltablue).
+Full-queue MPKI is the mean number of rename stalls on a full load queue or issue queue per 1000 retired instructions.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{\GeneratedDir/fig-f6.pdf}
+\caption{F6, CPython 3.15.2. Left: each engine's cycles relative to its own baseline. Right: speedup over 3.15 default.}
+\end{figure}
+
+\begin{table}[H]
+\centering\scriptsize
+\input{\GeneratedDir/tab-f6-sens.tex}
+\caption{Load-queue sensitivity, all releases and engines.}
+\end{table}
+
+\begin{table}[H]
+\centering\scriptsize
+\input{\GeneratedDir/tab-f6-speedup.tex}
+\caption{Load queue: speedup over the same release's default.}
+\end{table}
+
+\input{results-f6.tex}
+
 \section{Across releases (context)}
 
 \begin{table}[H]
@@ -487,6 +513,7 @@ G1 (ITTAGE baseline, L1I): \PGoneRuns{} planned, \PGoneAccepted{} accepted, \PGo
 G2 (ITTAGE baseline, L1I and BTB): \PGtwoRuns{} planned, \PGtwoAccepted{} accepted, \PGtwoRejected{} rejected, \PGtwoPending{} pending.
 G3 (layout control): \LayCtlRuns{} planned, \LayCtlAccepted{} accepted, \LayCtlRejected{} rejected, \LayCtlPending{} pending.
 F5 (store-set predictor): \PStoreRuns{} planned, \PStoreAccepted{} accepted, \PStoreRejected{} rejected, \PStorePending{} pending.
+F6 (load queue): \PLqRuns{} planned, \PLqAccepted{} accepted, \PLqRejected{} rejected, \PLqPending{} pending.
 Raw output and manifests are under \texttt{\$CS263\_DATA/results/raw/<campaign>/} (not committed); the median run took \HostMinMedian{} host minutes.
 
 \begin{table}[H]
