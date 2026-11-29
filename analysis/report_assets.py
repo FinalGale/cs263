@@ -1050,6 +1050,17 @@ def main():
               note="Executor count of the JIT-on run (after the standard warm-up) and the 3.15 speedup of JIT on over JIT off at each hardware point."))
         write(out, f"tab-{jv['id']}-geo.tex", table("@{}lrrrr@{}", ["Release"] + [tex_escape(pt["label"]) for pt in pts], rows_g,
               note="Geomean over the kernels of cycles(JIT off) / cycles(JIT on) at each hardware point."))
+        rows_d = []
+        for k in kerns:
+            dr = []
+            for ver in ("3.13", "3.14", "3.15"):
+                off, on = vc.get(pts[0]["id"], ver, "jit-off", k, "r0"), vc.get(pts[0]["id"], ver, "jit-on", k, "r0")
+                v = None if off is None or on is None else on["committed_IndirectUncond"] / off["committed_IndirectUncond"]
+                put(f"{key}{kk(k)}{VKEY[ver]}Disp", "---" if v is None else f2(v, ".3f"))
+                dr.append("---" if v is None else f2(v, ".3f"))
+            rows_d.append([tex_escape(k.replace("_", " "))] + dr)
+        write(out, f"tab-{jv['id']}-disp.tex", table("@{}lrrr@{}", ["Kernel", "3.13", "3.14", "3.15"], rows_d,
+              note="Dispatch-count ratio: committed indirect unconditional jumps of the JIT-on run over the JIT-off run (below 1: the JIT removes dispatches), first hardware point."))
         put(f"{key}Runs", str(len(vc.planned)))
         put(f"{key}Accepted", str(len(vc.rows)))
         put(f"{key}Rejected", str(len(vc.rejected)))

@@ -498,3 +498,7 @@ The captain decided that the research agent chooses the next sweeps and that the
 ## 2026-11-29 18:30Z — R4 (G18 v2) and the inactive check complete
 
 - `v1-validation-kernels-v2` 144/144 and `v1-inactive-check-v1` 18/18 accepted on the restored workload; the simInsts gate passes (36 + 18 cells, 0 failures). 3.15 JIT-on over JIT-off (geomean of six kernels): 1.050 baseline, 1.137 with 128 KiB, 0.998 ITTAGE, 1.090 ITTAGE + 128 KiB; same ordering as the standard kernels, smaller magnitudes; 3.13/3.14 mostly below 1. Inactive check: coroutines neutral, deepcopy has zero executors but JIT-on is 0.808–0.865 of JIT-off (cost without compiled code; cause not isolated). Report section G18 and summary `g18-summary` written; the partial v1 attempt differs from v2 by ≤0.15% on 63 runs and is not used.
+
+## 2026-11-29 18:45Z — Researcher's v1.36: R7 added, wording correction (inbox 058)
+
+- Added `v1-validation-fill-v1` (R7: deepcopy and generators at l1i-128k, the baseline-ittage baseline point and b-l1i-128k, JIT off/on, 3.13–3.15; 36 runs) before R6; order: R5 (running), R7, R6, then side entries only if each can finish by 20:00Z. Wording: a kernel is called JIT-inactive only by its dispatch-count ratio, not the executor count. The report gained dispatch-ratio tables (JIT-on / JIT-off committed indirect jumps): deepcopy 0.640 / 0.720 / 0.620 (3.13 / 3.14 / 3.15) with 0 executors, generators 3.15 0.628, coroutines 1.000 everywhere, so only coroutines is inactive. The G18 prose and summary now say so.
