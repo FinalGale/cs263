@@ -364,6 +364,30 @@
           "key": "Hundredtwentyeight"
         }
       ]
+    },
+    {
+      "key": "PDcache",
+      "id": "f7",
+      "campaign": "p6-l1d-v1",
+      "title": "L1 data-cache size (F7)",
+      "short": "L1D size",
+      "points": [
+        {
+          "id": "l1d-16k",
+          "label": "16 KiB",
+          "key": "Sixteen"
+        },
+        {
+          "id": "baseline",
+          "label": "32 KiB (baseline)",
+          "key": "Base"
+        },
+        {
+          "id": "l1d-64k",
+          "label": "64 KiB",
+          "key": "Sixtyfour"
+        }
+      ]
     }
   ],
   "layout_control": {

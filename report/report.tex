@@ -469,6 +469,32 @@ Full-queue MPKI is the mean number of rename stalls on a full load queue or issu
 
 \input{results-f6.tex}
 
+\subsection{L1 data-cache size (F7)}
+
+The L1 data cache (baseline 32~KiB, 8-way) is halved to 16~KiB and doubled to 64~KiB.
+Four kernels (richards, deltablue, raytrace, go) and the default, tail-call and JIT-on engines of every release run at each size.
+L1D MPKI is the mean number of L1D misses per 1000 retired instructions.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{\GeneratedDir/fig-f7.pdf}
+\caption{F7, CPython 3.15.2. Left: each engine's cycles relative to its own baseline. Right: speedup over 3.15 default.}
+\end{figure}
+
+\begin{table}[H]
+\centering\scriptsize
+\input{\GeneratedDir/tab-f7-sens.tex}
+\caption{L1D-size sensitivity, all releases.}
+\end{table}
+
+\begin{table}[H]
+\centering\scriptsize
+\input{\GeneratedDir/tab-f7-speedup.tex}
+\caption{L1D size: speedup over the same release's default.}
+\end{table}
+
+\input{results-f7.tex}
+
 \section{Across releases (context)}
 
 \begin{table}[H]
@@ -480,6 +506,7 @@ Full-queue MPKI is the mean number of rename stalls on a full load queue or issu
 \input{results-crossversion.tex}
 
 \section{Limits}
+\label{sec:limits}
 
 \begin{itemize}
   \item \textbf{No PGO or LTO.} Absolute speeds and some engine gaps differ from release builds; the tail-call interpreter's published numbers assume PGO.
@@ -514,6 +541,7 @@ G2 (ITTAGE baseline, L1I and BTB): \PGtwoRuns{} planned, \PGtwoAccepted{} accept
 G3 (layout control): \LayCtlRuns{} planned, \LayCtlAccepted{} accepted, \LayCtlRejected{} rejected, \LayCtlPending{} pending.
 F5 (store-set predictor): \PStoreRuns{} planned, \PStoreAccepted{} accepted, \PStoreRejected{} rejected, \PStorePending{} pending.
 F6 (load queue): \PLqRuns{} planned, \PLqAccepted{} accepted, \PLqRejected{} rejected, \PLqPending{} pending.
+F7 (L1D size): \PDcacheRuns{} planned, \PDcacheAccepted{} accepted, \PDcacheRejected{} rejected, \PDcachePending{} pending.
 Raw output and manifests are under \texttt{\$CS263\_DATA/results/raw/<campaign>/} (not committed); the median run took \HostMinMedian{} host minutes.
 
 \begin{table}[H]
