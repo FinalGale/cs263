@@ -70,7 +70,7 @@ Ratios below are cycles of one configuration over cycles of another, so a value 
   A build made with profile-guided optimisation gives \RRJitPgoWS, \RRJitPgoWL, \RRJitPgoIS{} and \RRJitPgoIL, and eight kernels that played no part in forming the result give \RRJitValWS, \RRJitValWL, \RRJitValIS{} and \RRJitValIL{} (Section~\ref{sec:f-jit}).
   \item \textbf{One shared dispatch jump costs \RRSharedCostNone\% with no indirect predictor and \RRSharedCostIttage\% with ITTAGE.}
   A build whose bytecode dispatch goes through one indirect jump runs the same dispatches as the standard build and is that much slower. A build made by a different compiler and a build made by the project's own compiler agree (Section~\ref{sec:f-dispatch}).
-  \item \textbf{The tail-call interpreter is worth between nothing and about \RRTailWorthMax\% on this core, never more than its instruction saving} (Section~\ref{sec:f-tailcall}).
+  \item \textbf{The tail-call interpreter is worth between nothing and about \RRTailWorthMax\% in cycles on this core, on the order of its instruction saving, with no large gain} (Section~\ref{sec:f-tailcall}).
   \item \textbf{Code placement alone moves a kernel's cycles by \RRPlaceMedian\%}, so a claim about two different builds needs a layout control (Section~\ref{sec:f-layout}).
 \end{enumerate}
 
@@ -491,7 +491,8 @@ Yet the cycle ratio of the two frame-pointer-free builds, \RRNofpTailVsDefault, 
 This is the third setting in which the tail-call build retires clearly fewer instructions without a matching gain in cycles.
 
 \paragraph{What this does and does not say.}
-On this simulated core, with clang 21.1.8 and no PGO in the standard builds, the tail-call design is worth between nothing and about \RRTailWorthMax\%, never more than its instruction saving.
+On this simulated core, with clang 21.1.8 and no PGO in the standard builds, the tail-call design is worth between nothing and about \RRTailWorthMax\% in cycles once the store-set artifact is removed, on the order of its instruction saving and with no large gain: in 3.15 \RRTailFifteenCyclePct\% fewer cycles for \RRTailFifteenInstPct\% fewer instructions, in 3.14 level for \RRTailFourteenInstPct\% fewer instructions.
+The lowest of the twelve matched geomeans, \RRTailTwelveMin, is the matched pair \RRTailFifteenB{} at the baseline 1024-entry store-set table, before that artifact is removed; with the 4096-entry table the same pair is \RRTailFifteenSsitB.
 That is far below the \RRTailReportedFirst\% first reported for 3.14.
 % The corrected figure is quoted as 3-5% in What's New in Python 3.14 and by
 % Ken Jin (2025); Elhage's own post says "1-5% or so" (research report, log
@@ -778,7 +779,8 @@ G9a (3.14 layout, baseline): \LayFourRuns{} planned, \LayFourAccepted{} accepted
 G9b (3.14 layout, store-set 4096): \LayFourSsitRuns{} planned, \LayFourSsitAccepted{} accepted, \LayFourSsitRejected{} rejected.
 G10 (switch dispatch): \SwRuns{} planned, \SwAccepted{} accepted, \SwRejected{} rejected.
 G13a--c (PGO controls): \PgoAAccepted{}, \PgoBAccepted{} and \PgoCAccepted{} runs accepted of 48 planned each.
-G14 (PGO controls, 128~KiB L1I): \PgoDAccepted{} and \PgoEAccepted{} runs accepted of 48 planned each; G15 (ITTAGE, 128~KiB, spectral\_norm and go, standard builds): 22 of 22.
+G14 (PGO controls, 128~KiB L1I): \PgoDAccepted{} and \PgoEAccepted{} runs accepted of 48 planned each; G15 v2 (ITTAGE, 128~KiB, spectral\_norm and go, standard builds, rerun on the restored workload): 22 of 22.
+R6 (PGO rerun of deltablue and richards on the restored workload): \PgoRerunRuns{} planned, \PgoRerunAccepted{} accepted.
 F5 (store-set predictor): \PStoreRuns{} planned, \PStoreAccepted{} accepted, \PStoreRejected{} rejected, \PStorePending{} pending.
 F6 (load queue): \PLqRuns{} planned, \PLqAccepted{} accepted, \PLqRejected{} rejected, \PLqPending{} pending.
 F7 (L1D size): \PDcacheRuns{} planned, \PDcacheAccepted{} accepted, \PDcacheRejected{} rejected, \PDcachePending{} pending.
