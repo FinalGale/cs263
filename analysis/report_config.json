@@ -729,6 +729,46 @@
           }
         ]
       }
+    },
+    {
+      "prefix": "LayFour",
+      "id": "g9a",
+      "version": "3.14",
+      "campaign": "l6-layout-314-v1",
+      "point": "baseline",
+      "refs": [
+        {
+          "campaign": "baseline-v1",
+          "point": "baseline"
+        }
+      ]
+    },
+    {
+      "prefix": "LayFourSsit",
+      "id": "g9b",
+      "version": "3.14",
+      "campaign": "l7-layout-314-ssit-v1",
+      "point": "ss-ssit4096",
+      "refs": [
+        {
+          "campaign": "p11-storeset-v1",
+          "point": "ss-ssit4096"
+        },
+        {
+          "campaign": "p11-storeset-314-v1",
+          "point": "ss-ssit4096"
+        }
+      ],
+      "compare": {
+        "layout_campaign": "l6-layout-314-v1",
+        "layout_point": "baseline",
+        "ref": [
+          {
+            "campaign": "baseline-v1",
+            "point": "baseline"
+          }
+        ]
+      }
     }
   ],
   "layout_jit": {

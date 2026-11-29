@@ -730,6 +730,15 @@ def main():
         put("LayJitAccepted", str(len(jcamp.rows)))
         put("LayJitRejected", str(len(jcamp.rejected)))
 
+    g314 = data / "analysis/g3-3.14/gate-static.json"
+    if g314.exists():
+        gj = json.loads(g314.read_text())
+        put("LayFourEvalAddr", tex_escape(gj["default-fa32"]["item6"]["base"]["addr"]))
+        for kk, nm in (("Base", None), ("Thirtytwo", "default-fa32"), ("Sixtyfour", "default-fa64")):
+            it = gj["default-fa32"]["item6"]["base"] if nm is None else gj[nm]["item6"]["control"]
+            put(f"LayFourEvalMod{kk}", str(it["mod64"]))
+            put(f"LayFourEvalMoFour{kk}", str(it["mod4096"]))
+
     # ---------------- run accounting and failures
     put("BaseRuns", str(len(base.planned)))
     put("BaseAccepted", str(len(base.rows)))
@@ -754,6 +763,8 @@ def main():
     c0 = json.loads(c0p.read_text())["builds"] if c0p.exists() else {}
     b_rows = []
     for (ver, var), bm in sorted(builds.items()):
+        if bm.get("control") and var != "default-clang19":
+            continue  # the standard builds and the D9 control only; the other controls have their own sections
         c = c0.get(f"{ver}/{var}", {})
         sites = c.get("tailcall_jmp_indirect") if var == "tailcall" else c.get("eval_jmp_indirect")
         b_rows.append([ver, tex_escape(var), tex_escape(bm["cpython"]["commit"][:8]),
@@ -761,7 +772,7 @@ def main():
                        tex_escape((bm["toolchain"].get("jit_stencil_clang") or "---").split(" (")[0]),
                        "---" if sites is None else str(sites),
                        "---" if not c else thousands(c["eval_bytes"])])
-        vk = VKEY[ver]
+        vk = VKEY.get(ver, ver.replace(".", ""))
         vark = "".join(p.capitalize() for p in re.split(r"[-_]", var)).replace("19", "Nineteen")
         if c:
             put(f"Cz{vark}{vk}", str(sites))

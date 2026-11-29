@@ -158,6 +158,11 @@ Record a date, the selected option, evidence, alternatives considered, and effec
 - **Reading rule:** a PGO build is one more placement of the code, and the layout controls (G3–G7) show that one placement per engine cannot settle differences of a few percent. The PGO runs can show whether the large effects (the JIT against its control, the L1I and predictor sensitivities, the instruction counts) carry over to PGO builds; they cannot refine the 1–3% tail-call figure.
 - **Queue:** `build-pgo.sh` builds the five controls one at a time at `nice 19` after the G10–G12 builds; `chainN.sh` waits for `chainM.sh`, waits for the builds, runs the static checks and the native output check, and then runs G13a, G13b and G13c.
 
+### D26 — Standing rule: exceptions to the measurement rules may be queued as side experiments; hard stop at 20:00Z (2026-11-29, captain, inbox 045)
+
+- **Rule 1:** exceptions to the measurement rules (a different compiler, a different build recipe, and so on) may be queued without a captain decision when the researcher judges them justified. Each must be labelled a side/control experiment, must never replace a standard result, and is recorded here with its reason (D9 clang-19 control, D18 layout controls, D24 switch/nofp/3.11, D25 PGO are the cases so far). Anything that needs root or credentials, or that changes or deletes existing results, is still raised as `needs-decision`.
+- **Rule 2 (hard stop):** simulations end about 2026-11-29 20:00Z (noon Pacific). Plan so the last campaign finishes by about 19:30Z with every summary written by 20:00Z. Do not start a campaign that cannot finish by then; prefer work that strengthens the final report. The captain's final report is due 2026-11-30 08:00Z.
+
 ### D10 — Layout perturbation as the repeat unit (2026-11-28, proposal)
 
 - **Proposal:** gem5 is deterministic, so identical repeats give identical results. Repeats instead set `CS263_PAD` in the guest environment to strings of different lengths, which shifts the initial stack layout. The spread across pads estimates sensitivity to memory layout (cf. "measurement bias" from environment size). Pad 0 is the primary run.
