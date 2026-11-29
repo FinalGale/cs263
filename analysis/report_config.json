@@ -845,7 +845,8 @@
             "campaign": "baseline-v1",
             "point": "baseline"
           }
-        ]
+        ],
+        "label": "original baseline"
       },
       {
         "key": "B",
@@ -856,7 +857,8 @@
             "campaign": "p1-indirect-v1",
             "point": "ind-ittage"
           }
-        ]
+        ],
+        "label": "ITTAGE baseline"
       },
       {
         "key": "C",
@@ -875,7 +877,8 @@
             "campaign": "p11-storeset-314-v1",
             "point": "ss-ssit4096"
           }
-        ]
+        ],
+        "label": "store-set table 4096"
       },
       {
         "key": "D",
@@ -894,7 +897,8 @@
             "campaign": "p4-l1i-jitoff-fill-v1",
             "point": "l1i-128k"
           }
-        ]
+        ],
+        "label": "L1I 128 KiB"
       },
       {
         "key": "E",
@@ -913,7 +917,8 @@
             "campaign": "b3-ittage-l1i-xver-v1",
             "point": "b-l1i-128k"
           }
-        ]
+        ],
+        "label": "ITTAGE baseline, L1I 128 KiB"
       }
     ],
     "sensitivity": [

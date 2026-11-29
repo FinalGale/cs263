@@ -687,6 +687,31 @@ P1's four indirect-predictor points were run on all eight kernels.
 
 \input{results-g10.tex}
 
+\subsection{Profile-guided optimisation controls (G13)}
+
+Every other build in this study is compiled without PGO, as most published tail-call and JIT figures are not.
+Five PGO builds (3.15 default, tail-call, JIT; 3.14 default, tail-call) are therefore run as labelled controls at the original baseline, the ITTAGE baseline and with a 4096-entry store-set table (decision D25).
+
+\begin{table}[H]
+\centering\scriptsize
+\input{\GeneratedDir/tab-pgo-a.tex}
+\caption{PGO builds against the standard builds at the original baseline.}
+\end{table}
+
+\begin{table}[H]
+\centering\scriptsize
+\input{\GeneratedDir/tab-pgo-sens.tex}
+\caption{Hardware sensitivity of the PGO builds against that of the standard builds.}
+\end{table}
+
+\begin{table}[H]
+\centering\scriptsize
+\input{\GeneratedDir/tab-pgo-jit.tex}
+\caption{JIT on over JIT off in the 3.15 PGO build.}
+\end{table}
+
+\input{results-g13.tex}
+
 \section{Across releases (context)}
 
 \begin{table}[H]
@@ -739,6 +764,7 @@ G8 (ITTAGE baseline, 3.13 and 3.14): \PGeightRuns{} planned, \PGeightAccepted{} 
 G9a (3.14 layout, baseline): \LayFourRuns{} planned, \LayFourAccepted{} accepted, \LayFourRejected{} rejected.
 G9b (3.14 layout, store-set 4096): \LayFourSsitRuns{} planned, \LayFourSsitAccepted{} accepted, \LayFourSsitRejected{} rejected.
 G10 (switch dispatch): \SwRuns{} planned, \SwAccepted{} accepted, \SwRejected{} rejected.
+G13a--c (PGO controls): \PgoAAccepted{}, \PgoBAccepted{} and \PgoCAccepted{} runs accepted of 48 planned each.
 F5 (store-set predictor): \PStoreRuns{} planned, \PStoreAccepted{} accepted, \PStoreRejected{} rejected, \PStorePending{} pending.
 F6 (load queue): \PLqRuns{} planned, \PLqAccepted{} accepted, \PLqRejected{} rejected, \PLqPending{} pending.
 F7 (L1D size): \PDcacheRuns{} planned, \PDcacheAccepted{} accepted, \PDcacheRejected{} rejected, \PDcachePending{} pending.

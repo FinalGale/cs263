@@ -854,12 +854,27 @@ def main():
             if okk:
                 put(f"Pgo{VKEY[ver]}CheckSpread", str(worst))
         # within-executable contrasts: JIT on over JIT off, PGO against standard, at each point
+        jit_rows = []
         for ptk in [p["key"] for p in pg["points"]]:
-            offs = full(ptk, "15", "JitOff")
-            ons = full(ptk, "15", "JitOn")
+            offs = full(ptk, "15", "JitOff", ref=False)
+            ons = full(ptk, "15", "JitOn", ref=False)
             if offs[0] and ons[0]:
                 put(f"Pgo{ptk}OnVsOff", f2(gmean([o[0]["cycles"] / n[0]["cycles"] for o, n in zip(offs[1], ons[1])]), ".3f"))
-                put(f"Pgo{ptk}StdOnVsOff", f2(gmean([o[1]["cycles"] / n[1]["cycles"] for o, n in zip(offs[1], ons[1])]), ".3f"))
+                stdv = None
+                if all(o[1] is not None for o in offs[1]) and all(n[1] is not None for n in ons[1]):
+                    stdv = gmean([o[1]["cycles"] / n[1]["cycles"] for o, n in zip(offs[1], ons[1])])
+                    put(f"Pgo{ptk}StdOnVsOff", f2(stdv, ".3f"))
+                jit_rows.append([tex_escape(next(p["label"] for p in pg["points"] if p["key"] == ptk)), f2(gmean([o[0]["cycles"] / n[0]["cycles"] for o, n in zip(offs[1], ons[1])]), ".3f"),
+                                 f2(stdv, ".3f"), "--".join(str(f(((n[0]["engine_report"] or {}).get("executors", 0)) for n in ons[1])) for f in (min, max))])
+        if jit_rows:
+            write(out, "tab-pgo-jit.tex", table("@{}lrrr@{}", ["Hardware point", "JIT on over JIT off, PGO", "same, standard build", "executors (PGO, per kernel)"], jit_rows,
+                  note="3.15, eight-kernel geomean of cycles(JIT off) / cycles(JIT on) on the same executable; the standard-build value is shown where its runs cover all eight kernels."))
+        # tail-call against default inside the PGO builds, one placement each
+        for vk, (ver, engs) in PK.items():
+            for ptk in [p["key"] for p in pg["points"]]:
+                dd, tl = full(ptk, vk, "Default", ref=False), full(ptk, vk, "TailCall", ref=False)
+                if dd[0] and tl[0]:
+                    put(f"Pgo{VKEY[ver]}TailVsDef{ptk}", f2(gmean([d_[0]["cycles"] / t_[0]["cycles"] for d_, t_ in zip(dd[1], tl[1])]), ".3f"))
         # sensitivity of each PGO engine to a hardware change, against the same change on the standard build
         for sens in pg.get("sensitivity", []):
             for vk, (ver, engs) in PK.items():
@@ -869,8 +884,32 @@ def main():
                     if a_ok and b_ok:
                         put(f"Pgo{VKEY[ver]}{ek}{sens['key']}Sens", f2(gmean([b[0]["cycles"] / a[0]["cycles"] for a, b in zip(a_rows, b_rows)]), ".3f"))
                         put(f"Pgo{VKEY[ver]}{ek}{sens['key']}StdSens", f2(gmean([b[1]["cycles"] / a[1]["cycles"] for a, b in zip(a_rows, b_rows)]), ".3f"))
-        for ek_ in ("A",):
-            pass
+        pgj = data / "analysis/g10-g12/pgo.json"
+        if pgj.exists():
+            pj = json.loads(pgj.read_text())
+            for key_, vk_, ek_ in (("3.15/default-pgo", "Fifteen", "Default"), ("3.15/tailcall-pgo", "Fifteen", "TailCall"), ("3.15/jit-pgo", "Fifteen", "Jit"),
+                                   ("3.14/default-pgo", "Fourteen", "Default"), ("3.14/tailcall-pgo", "Fourteen", "TailCall")):
+                if key_ in pj:
+                    r_ = pj[key_]
+                    put(f"PgoC{vk_}{ek_}Sites", str(r_["c0"]["eval_jmp_indirect"] if ek_ != "TailCall" else r_["c0"]["tailcall_functions"]))
+                    put(f"PgoC{vk_}{ek_}Bytes", thousands(r_["c0"]["eval_bytes"]))
+                    put(f"PgoC{vk_}{ek_}BaseBytes", thousands(r_["c0_base"]["eval_bytes"]))
+                    mm = re.search(r"Total tests: run=([\d,]+) skipped=([\d,]+)", r_.get("training_summary") or "")
+                    if mm:
+                        put(f"PgoC{vk_}Run", mm.group(1))
+                        put(f"PgoC{vk_}Skipped", mm.group(2))
+                    if "stencils_identical" in r_:
+                        put("PgoCStencils", "byte-identical" if r_["stencils_identical"] else "NOT byte-identical")
+        sens_rows = []
+        for vk, (ver, engs) in PK.items():
+            for ek, peng, seng in engs:
+                cells = []
+                for sens in pg.get("sensitivity", [])[:3]:
+                    cells.append("/".join(macros.get(f"Pgo{VKEY[ver]}{ek}{sens['key']}{suf}", "---") for suf in ("Sens", "StdSens")))
+                sens_rows.append([f"{ver} {peng}"] + cells)
+        if sens_rows:
+            write(out, "tab-pgo-sens.tex", table("@{}llll@{}", ["PGO build", "indirect predictor: ITTAGE / SimpleIndirect (PGO / standard)", "store-set table 4096 / 1024", "L1I 128 KiB / 32 KiB"], sens_rows,
+                  note="Eight-kernel geomean of cycles at the changed hardware point over cycles at the baseline point, for the PGO build and the standard build of the same engine (``---'': the standard-build runs do not cover all eight kernels or the PGO runs are not finished)."))
         for pt in pg["points"]:
             put(f"Pgo{pt['key']}Accepted", str(len(campaign_named(pt["campaign"]).rows)) if pt["campaign"] in {c.name for _, c in sweeps} or True else "0")
 
