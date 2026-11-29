@@ -155,6 +155,7 @@ jq -n \
   --argjson source "$(cat "${src}/.cs263-source.json")" \
   --argjson added "$added_json" \
   --argjson setup_local "$(jq .setup_local "$cfg")" \
+  --argjson setup_local_extra "$(jq --arg v "$ver" '.versions[$v].setup_local_extra // []' "$cfg")" \
   --arg target "$target" \
   --argjson configure_args "$(printf '%s\n' "${configure_args[@]}" | jq -R . | jq -s .)" \
   --argjson common_env "$(jq .common_env "$cfg")" \
@@ -183,7 +184,7 @@ jq -n \
     variant_spec: $variant_spec, base_variant: $base_variant, control: ($is_control == "yes"),
     build_config: {path: "configs/cpython/build.json", sha256: $config_sha256},
     cpython: {tag: $tag, commit: $commit, source: $source,
-              patches: [], added_files: $added, setup_local: $setup_local},
+              patches: [], added_files: $added, setup_local: $setup_local, setup_local_extra: $setup_local_extra},
     target: $target,
     configure: {args: $configure_args, env: ($common_env + $control_configure_env)},
     toolchain: {cc: $cc, cxx: $cxx, ar: $ar, cc_version: $cc_version, ld: $ld_version,
