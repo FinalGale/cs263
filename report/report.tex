@@ -673,6 +673,20 @@ G1 and G2 for 3.15 are extended to 3.13 and 3.14: L1I 64 and 128~KiB from the IT
 
 \input{results-g8.tex}
 
+\subsection{Switch dispatch with the same compiler (G10, side experiment)}
+
+A labelled control build, \texttt{default-switch}: 3.15 \texttt{default} configured with \texttt{--without-computed-gotos}, identical otherwise (decision D24).
+It is the classic switch-dispatch baseline of the dispatch literature, built with the project's compiler, so it removes the caveat that the clang-19 control differs in more than dispatch.
+P1's four indirect-predictor points were run on all eight kernels.
+
+\begin{table}[H]
+\centering\scriptsize
+\input{\GeneratedDir/tab-g10.tex}
+\caption{G10: the switch-dispatch build against 3.15 default and tail-call at the four indirect-predictor points.}
+\end{table}
+
+\input{results-g10.tex}
+
 \section{Across releases (context)}
 
 \begin{table}[H]
@@ -724,6 +738,7 @@ G6 (layout, JIT builds): \LayJitRuns{} planned, \LayJitAccepted{} accepted, \Lay
 G8 (ITTAGE baseline, 3.13 and 3.14): \PGeightRuns{} planned, \PGeightAccepted{} accepted, \PGeightRejected{} rejected, \PGeightPending{} pending.
 G9a (3.14 layout, baseline): \LayFourRuns{} planned, \LayFourAccepted{} accepted, \LayFourRejected{} rejected.
 G9b (3.14 layout, store-set 4096): \LayFourSsitRuns{} planned, \LayFourSsitAccepted{} accepted, \LayFourSsitRejected{} rejected.
+G10 (switch dispatch): \SwRuns{} planned, \SwAccepted{} accepted, \SwRejected{} rejected.
 F5 (store-set predictor): \PStoreRuns{} planned, \PStoreAccepted{} accepted, \PStoreRejected{} rejected, \PStorePending{} pending.
 F6 (load queue): \PLqRuns{} planned, \PLqAccepted{} accepted, \PLqRejected{} rejected, \PLqPending{} pending.
 F7 (L1D size): \PDcacheRuns{} planned, \PDcacheAccepted{} accepted, \PDcacheRejected{} rejected, \PDcachePending{} pending.

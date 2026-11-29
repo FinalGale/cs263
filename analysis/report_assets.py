@@ -739,6 +739,47 @@ def main():
             put(f"LayFourEvalMod{kk}", str(it["mod64"]))
             put(f"LayFourEvalMoFour{kk}", str(it["mod4096"]))
 
+    # ---------------- a control build against its reference engine, per hardware point (G10 switch, G11 nofp, ...)
+    for cv in cfg.get("control_vs_ref", []):
+        ccamp = campaign_named(cv["campaign"])
+        ver = cv.get("version", "3.15")
+        rows_, tbl = [], []
+        for pt in cv["points"]:
+            ref_c = campaign_named(pt["ref"]["campaign"])
+            for eng, ref_eng, ek in cv["pairs"]:
+                pairs = []
+                for b in BENCHES:
+                    x, r = ccamp.get(pt["id"], ver, eng, b, "r0"), ref_c.get(pt["ref"]["point"], ver, ref_eng, b, "r0")
+                    if x is None or r is None:
+                        pairs = None
+                        break
+                    pairs.append((x, r))
+                if pairs is None:
+                    continue
+                k = f"{cv['key']}{ek}{pt['key']}"
+                put(f"{k}Speedup", f2(gmean([r["cycles"] / x["cycles"] for x, r in pairs]), ".3f"))
+                put(f"{k}Insts", f2(gmean([x["insts"] / r["insts"] for x, r in pairs]), ".3f"))
+                put(f"{k}Disp", f2(gmean([x["committed_IndirectUncond"] / r["committed_IndirectUncond"] for x, r in pairs]), ".3f"))
+                put(f"{k}IndMpki", f"{sum(x['indirect_mpki'] for x, _ in pairs) / len(pairs):.2f}")
+                put(f"{k}RefIndMpki", f"{sum(r['indirect_mpki'] for _, r in pairs) / len(pairs):.2f}")
+                put(f"{k}Ipc", f"{sum(x['ipc'] for x, _ in pairs) / len(pairs):.2f}")
+                put(f"{k}RefIpc", f"{sum(r['ipc'] for _, r in pairs) / len(pairs):.2f}")
+                tbl.append([tex_escape(pt["label"]), tex_escape(f"{cv.get('label', eng)} vs {ref_eng}"), f2(gmean([r["cycles"] / x["cycles"] for x, r in pairs]), ".3f"),
+                            f2(gmean([x["insts"] / r["insts"] for x, r in pairs]), ".3f"), f2(gmean([x["committed_IndirectUncond"] / r["committed_IndirectUncond"] for x, r in pairs]), ".3f"),
+                            f"{sum(x['indirect_mpki'] for x, _ in pairs) / len(pairs):.2f}", f"{sum(r['indirect_mpki'] for _, r in pairs) / len(pairs):.2f}"])
+        if tbl:
+            write(out, f"tab-{cv['id']}.tex", table("@{}llrrrrr@{}", ["Hardware point", "Build", "Speedup over reference", "Instruction ratio", "Dispatch ratio", "Indirect MPKI", "Reference MPKI"], tbl,
+                  note=cv.get("note", "Eight-kernel geomean: speedup = reference cycles / build cycles; instruction and dispatch (committed indirect-jump) ratios build / reference; mean indirect MPKI of the build and of the reference.")))
+        put(f"{cv['key']}Runs", str(len(ccamp.planned)))
+        put(f"{cv['key']}Accepted", str(len(ccamp.rows)))
+        put(f"{cv['key']}Rejected", str(len(ccamp.rejected)))
+
+    swj = data / "analysis/g10-g12/switch.json"
+    if swj.exists():
+        sj = json.loads(swj.read_text())
+        put("CzSwitchSites", str(sj["default-switch"]["eval_jmp_indirect"]))
+        put("CzSwitchBytes", thousands(sj["default-switch"]["eval_bytes"]))
+
     # ---------------- run accounting and failures
     put("BaseRuns", str(len(base.planned)))
     put("BaseAccepted", str(len(base.rows)))

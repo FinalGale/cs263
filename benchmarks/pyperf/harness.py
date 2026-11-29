@@ -141,6 +141,121 @@ def make_go(mod, size):
     return it
 
 
+# ---- G18 validation kernels (research report 0.0; D28): same drive pattern, loop bodies of the upstream benchmarks.
+
+
+def make_chaos(mod, size):
+    # Chaosgame.create_image_chaos with width = height = 256 and `size` iterations; the upstream method returns
+    # nothing, so the loop is repeated here (it calls the upstream transform_point) and returns a checksum of the image.
+    import random
+    splines = [
+        mod.Spline([
+            mod.GVector(1.597350, 3.304460, 0.000000), mod.GVector(1.575810, 4.123260, 0.000000),
+            mod.GVector(1.313210, 5.288350, 0.000000), mod.GVector(1.618900, 5.329910, 0.000000),
+            mod.GVector(2.889940, 5.502700, 0.000000), mod.GVector(2.373060, 4.381830, 0.000000),
+            mod.GVector(1.662000, 4.360280, 0.000000)], 3, [0, 0, 0, 1, 1, 1, 2, 2, 2]),
+        mod.Spline([
+            mod.GVector(2.804500, 4.017350, 0.000000), mod.GVector(2.550500, 3.525230, 0.000000),
+            mod.GVector(1.979010, 2.620360, 0.000000), mod.GVector(1.979010, 2.620360, 0.000000)], 3, [0, 0, 0, 1, 1, 1]),
+        mod.Spline([
+            mod.GVector(2.001670, 4.011320, 0.000000), mod.GVector(2.335040, 3.312830, 0.000000),
+            mod.GVector(2.366800, 3.233460, 0.000000), mod.GVector(2.366800, 3.233460, 0.000000)], 3, [0, 0, 0, 1, 1, 1]),
+    ]
+    chaos = mod.Chaosgame(splines, mod.DEFAULT_THICKNESS)
+    w = h = 256
+
+    def it():
+        random.seed(mod.DEFAULT_RNG_SEED)
+        im = [[1] * h for _ in range(w)]
+        point = mod.GVector((chaos.maxx + chaos.minx) / 2, (chaos.maxy + chaos.miny) / 2, 0)
+        for _ in range(size):
+            point = chaos.transform_point(point)
+            x = int((point.x - chaos.minx) / chaos.width * w)
+            y = int((point.y - chaos.miny) / chaos.height * h)
+            if x == w:
+                x -= 1
+            if y == h:
+                y -= 1
+            im[x][h - y - 1] = 0
+        return str(sum(map(sum, im)))
+    return it
+
+
+def make_float(mod, size):
+    def it():  # benchmark(n) loop body; returns the maximised point
+        p = mod.benchmark(size)
+        return f"{p.x!r},{p.y!r},{p.z!r}"
+    return it
+
+
+def make_hexiom(mod, size):
+    # main(loops, level) loop body at level 25, repeated `size` times (the input is the repetition count);
+    # the upstream check against the level's expected solution is kept.
+    import io
+    board, solution = mod.LEVELS[25]
+    board = board.strip()
+    expected = solution.rstrip()
+
+    def it():
+        for _ in range(size):
+            stream = io.StringIO()
+            mod.solve_file(board, mod.Done.FIRST_STRATEGY, mod.DESCENDING, stream)
+            output = stream.getvalue()
+        output = "\n".join(line.rstrip() for line in output.splitlines())
+        if output != expected:
+            raise AssertionError("hexiom: wrong answer")
+        return "ok"
+    return it
+
+
+def make_generators(mod, size):
+    def it():  # bench_generators loop body: build the tree of `size` values and iterate it by generators
+        n = 0
+        for _ in mod.tree(range(size)):
+            n += 1
+        return str(n)
+    return it
+
+
+def make_deepcopy(mod, size):
+    import copy
+
+    def it():  # benchmark(n) body without the timing calls, n = size
+        a = {"list": [1, 2, 3, 43], "t": (1, 2, 3), "str": "hello", "subdict": {"a": True}}
+        dc = mod.A("hello", [1, 2, 3], True)
+        for _ in range(size):
+            for _ in range(30):
+                copy.deepcopy(a)
+            for s in ["red", "blue", "green"]:
+                dc.string = s
+                for kk in range(5):
+                    dc.lst[0] = kk
+                    for b in [True, False]:
+                        dc.boolean = b
+                        copy.deepcopy(dc)
+        return str(size)
+    return it
+
+
+def make_meteor_contest(mod, size):
+    # bench_meteor_contest loop body, `size` solves of the puzzle (the upstream check of the solutions is kept)
+    board, cti, pieces = mod.get_puzzle(mod.WIDTH, mod.HEIGHT)
+    fps = mod.get_footprints(board, cti, pieces)
+    se_nh = mod.get_senh(board, cti)
+
+    def it():
+        for _ in range(size):
+            free = frozenset(range(len(board)))
+            curr_board = [-1] * len(board)
+            pieces_left = list(range(len(pieces)))
+            solutions = []
+            mod.solve(mod.SOLVE_ARG, 0, free, curr_board, pieces_left, solutions, fps, se_nh)
+        if solutions != mod.SOLUTIONS:
+            raise ValueError("unexpected solutions")
+        return str(len(solutions))
+    return it
+
+
 MAKERS = {name[len("make_"):]: fn for name, fn in globals().items() if name.startswith("make_")}
 
 

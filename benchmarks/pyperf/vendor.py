@@ -25,6 +25,8 @@ from pathlib import Path
 TARBALL_SHA256 = "2eb90812292522297bb046e589e0876c00ec5b5f49e8653eca39f8fd942840ed"
 PREFIX = "pyperformance-1.14.0/pyperformance/data-files/benchmarks"
 KERNELS = ["nbody", "spectral_norm", "fannkuch", "nqueens", "richards", "deltablue", "raytrace", "go"]
+# G18 validation kernels (research report 0.0; D28): chosen by the rule there before any simulated result existed.
+VALIDATION_KERNELS = ["chaos", "float", "hexiom", "generators", "deepcopy", "meteor_contest"]
 OUT = Path(__file__).resolve().parent / "kernels"
 
 
@@ -37,7 +39,7 @@ def main():
     with tarfile.open(tar_path) as tar:
         license_text = tar.extractfile("pyperformance-1.14.0/COPYING").read()
         (OUT.parent / "LICENSE.pyperformance").write_bytes(license_text)
-        for name in KERNELS:
+        for name in KERNELS + VALIDATION_KERNELS:
             member = f"{PREFIX}/bm_{name}/run_benchmark.py"
             raw = tar.extractfile(member).read()
             src = raw.decode()
