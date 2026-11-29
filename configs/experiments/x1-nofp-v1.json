@@ -1,0 +1,38 @@
+{
+  "name": "x1-nofp-v1",
+  "description": "G11 (research report 0.0): the two new 3.15 frame-pointer-free builds (default-nofp, tailcall-nofp: configured with --without-frame-pointers) at the baseline hardware and at SSITSize=4096 (baseline-storeset.json), 8 kernels, pad r0. Unperturbed references: 3.15 default and tailcall in baseline-v1 and p11-storeset-v1/p11-storeset-rest-v1. Standing captain approval 2026-11-29 (inbox 041, research report v1.22 'New builds'); D24. Clang 21.1.8, static, no PGO, no LTO.",
+  "hardware": "configs/hardware/baseline.json",
+  "suite": "benchmarks/pyperf/suite.json",
+  "baseline_campaign": "baseline-v1",
+  "versions": [
+    "3.15"
+  ],
+  "controls_only": true,
+  "controls": [
+    "default-nofp",
+    "tailcall-nofp"
+  ],
+  "points": [
+    {
+      "id": "baseline",
+      "parameter": "none",
+      "value": "baseline hardware",
+      "set": []
+    },
+    {
+      "id": "ss-ssit4096",
+      "parameter": "store-set SSIT size",
+      "value": "4096 (baseline 1024)",
+      "set": [
+        "cpu.o3_params.SSITSize=\"4096\""
+      ],
+      "hardware": "configs/hardware/baseline-storeset.json"
+    }
+  ],
+  "repeats": [
+    {
+      "id": "r0",
+      "pad": 0
+    }
+  ]
+}

@@ -61,6 +61,9 @@ ENGINE_RUNTIME = {  # engine config -> (build variant, PYTHON_JIT)
     "jit-fa32-on": ("jit-fa32", "1"),
     "jit-fa64-off": ("jit-fa64", "0"),
     "jit-fa64-on": ("jit-fa64", "1"),
+    "default-switch": ("default-switch", "0"),
+    "default-nofp": ("default-nofp", "0"),
+    "tailcall-nofp": ("tailcall-nofp", "0"),
 }
 VARIANT_ENGINES = {"default": ["default"], "tailcall": ["tailcall"], "jit": ["jit-off", "jit-on"]}
 
@@ -120,7 +123,7 @@ def plan(camp_path):
                         "parameter": point.get("parameter"), "value": point.get("value"),
                         "overrides": point.get("set", []), "version": ver, "engine": eng,
                         "variant": variant, "benchmark": bench, "repeat": rep["id"], "pad": rep["pad"],
-                        "hw": camp["hardware"], "install": str(install),
+                        "hw": point.get("hardware", camp["hardware"]), "install": str(install),
                         "binary": str(install / "bin" / f"python{ver}"),
                         "expected": f"benchmarks/pyperf/expected/{ver}/{bench}.txt",
                         "env": env,

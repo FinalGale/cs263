@@ -401,3 +401,8 @@ The captain decided that the research agent chooses the next sweeps and that the
 
 - **Instruction (inbox 040):** four 3.14 layout builds (default and tailcall, CFLAGS=-falign-functions=32/64) plus 72 runs at the baseline and at SSITSize=4096 on the 8 kernels, queued right after G8; start the builds now if CPU allows without disturbing G8; further researcher-ranked builds and runs need no further approval (D23).
 - **Done:** control definitions extended to 3.14 (`build.json` lists versions 3.15 and 3.14); builds started at `nice 19` with three jobs and one build at a time (the first, `3.14/default-fa32`, is done; three to go); campaigns G9a `l6-layout-314-v1` (32), G9b `l7-layout-314-ssit-v1` (32), G9c `p11-storeset-314-v1` (8) created and checked with `run_queue.py plan`; `layout_gate.py` generalised to `--version`/`--campaign`/`--point`; `chainL.sh` waits for G8's `chainK.sh`, runs the static gate for 3.14 and then the campaigns. G8 was not disturbed (the builds are niced; G8 is simulation-bound).
+
+## 2026-11-29 08:15Z — Researcher queue v1.22: G10–G12 (new builds) queued behind G9
+
+- **Instruction (inbox 041; standing captain approval for researcher-ranked builds):** G10 switch-dispatch build, G11 frame-pointer-free builds, G12 3.11.18; PGO explicitly not built (D24).
+- **Done:** build definitions (`configure_extra` controls, 3.11 pinned at the dereferenced tag commit), run-queue support for point-level hardware, campaigns `p1-switch-v1` (32), `x1-nofp-v1` (32), `x2-311-v1` (24) validated with `plan` and override checks, `analysis/g10_g12_checks.py`, and `chainM.sh`. The four 3.14 layout builds finished and G8 is untouched; the four G10–G12 builds are compiling one at a time at `nice 19` (the 3.11 source download from codeload is slow).

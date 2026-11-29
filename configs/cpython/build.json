@@ -36,6 +36,15 @@
   ],
   "optimization_policy": "CPython default OPT (-DNDEBUG -g -O3 -Wall); PGO and LTO disabled for every version and variant (no PGO training inside gem5, and LTO is off to keep code layout comparable).",
   "versions": {
+    "3.11": {
+      "tag": "v3.11.18",
+      "commit": "26badd80b6dc7786cd8fb63c3608a31f04754219",
+      "variants": [
+        "default"
+      ],
+      "jit_llvm": null,
+      "engines_note": "First specializing-interpreter release (PEP 659); no experimental JIT and no tail-call interpreter. v3.11.18 is the latest 3.11 patch tag (git ls-remote, 2026-11-29); commit is the tag's dereferenced commit."
+    },
     "3.12": {
       "tag": "v3.12.16",
       "commit": "2c2462afc5d978d31f3d073001fc202d269917ff",
@@ -200,6 +209,45 @@
       "description": "Layout control for the JIT (captain decision 2026-11-29, docs/decisions.md D20; research report 0.0 G6): 3.15.2 jit built exactly like 'jit' (same commit, clang 21.1.8 and LLVM 21 stencil compiler, same flags) except configure is run with CFLAGS=-falign-functions=64. Engines: the JIT off and on (PYTHON_JIT=0/1). Used only in l4-layout-jit-v1; accepted only if the G3 static gate passes and the generated stencil header (jit_stencils.h) is byte-identical to the base jit build's.",
       "sweeps": [
         "G6"
+      ]
+    },
+    "default-switch": {
+      "versions": [
+        "3.15"
+      ],
+      "base_variant": "default",
+      "configure_extra": [
+        "--without-computed-gotos"
+      ],
+      "description": "Switch-dispatch control (captain standing approval 2026-11-29, docs/decisions.md D24; research report 0.0 G10): 3.15.2 default configured with --without-computed-gotos, everything else identical (clang 21.1.8). The classic switch-dispatch baseline with the same compiler. C0 records its jmp * site count; used only in p1-switch-v1.",
+      "sweeps": [
+        "G10"
+      ]
+    },
+    "default-nofp": {
+      "versions": [
+        "3.15"
+      ],
+      "base_variant": "default",
+      "configure_extra": [
+        "--without-frame-pointers"
+      ],
+      "description": "Frame-pointer control (D24; research report 0.0 G11): 3.15.2 default configured with --without-frame-pointers (3.15 builds with frame pointers by default, PEP 831), everything else identical. Used only in x1-nofp-v1.",
+      "sweeps": [
+        "G11"
+      ]
+    },
+    "tailcall-nofp": {
+      "versions": [
+        "3.15"
+      ],
+      "base_variant": "tailcall",
+      "configure_extra": [
+        "--without-frame-pointers"
+      ],
+      "description": "Frame-pointer control (D24; research report 0.0 G11): 3.15.2 tailcall configured with --without-frame-pointers (3.15 builds with frame pointers by default, PEP 831), everything else identical. Used only in x1-nofp-v1.",
+      "sweeps": [
+        "G11"
       ]
     }
   }

@@ -49,6 +49,11 @@ prefix="${out}/install"
 rm -rf "$out"; mkdir -p "${out}/obj"
 mapfile -t common_args < <(jq -r '.common_configure[]' "$cfg")
 mapfile -t variant_args < <(jq -r --arg v "$base_variant" '.variants[$v].configure[]' "$cfg")
+# A control may add configure arguments (for example --without-computed-gotos).
+if [ -n "$control" ]; then
+  mapfile -t control_args < <(jq -r '.configure_extra // [] | .[]' <<<"$control")
+  variant_args+=("${control_args[@]}")
+fi
 while IFS='=' read -r k v; do export "$k=$v"; done \
   < <(jq -r '.common_env | to_entries[] | "\(.key)=\(.value)"' "$cfg")
 export CC="$(jq -r .toolchain.cc "$cfg")"
