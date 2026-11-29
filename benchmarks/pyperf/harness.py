@@ -257,16 +257,16 @@ def make_mdp(mod, size):
 
 
 def make_scimark(mod, size):
-    # scimark_fft (the first benchmark in pyperformance's own sorted order of the scimark family): bench_FFT body, N = 1024
-    N = 1024
+    # scimark_fft (the first benchmark of the scimark family in pyperformance's own sorted order): bench_FFT body with one
+    # forward and one inverse transform of 2N points; the input is N (a power of two), upstream default 1024.
+    N = size
     twoN = 2 * N
     init_vec = mod.Random(7).RandomVector(twoN)
 
     def it():
         x = mod.copy_vector(init_vec)
-        for _ in range(size):
-            mod.FFT_transform(twoN, x)
-            mod.FFT_inverse(twoN, x)
+        mod.FFT_transform(twoN, x)
+        mod.FFT_inverse(twoN, x)
         return repr(sum(x))
     return it
 

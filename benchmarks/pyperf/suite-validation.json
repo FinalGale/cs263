@@ -1,7 +1,7 @@
 {
   "name": "pyperf-validation-v1",
   "status": "v1 (validation set, D28)",
-  "note": "G18 validation kernels (research report 0.0): six pyperformance 1.14.0 kernels chosen by the report's selection rule before any simulated result existed (candidates in order chaos, float, hexiom, crypto_pyaes, generators, deepcopy; crypto_pyaes fails rule (i): third-party pyaes; the alternate meteor_contest fails rule (iii): one solve is above 1G instructions; the next alternate coroutines was taken). Same harness and iteration counts as suite v1 (16 warm-up, 1 detailed, 4 measured); size = input per iteration, chosen so one iteration is about 10M guest instructions in 3.15 default (atomic ROI counts: chaos 30 -> 9.87M, float 1200 -> 9.30M, hexiom level 10 -> 9.78M, generators 1000 -> 9.19M, deepcopy 4 -> 11.34M, coroutines 18 -> 10.89M). A separate validation set: never added to the 8-kernel geomeans.",
+  "note": "G18 validation kernels (research report 0.0, rule extended in v1.30): six pyperformance 1.14.0 kernels chosen by the report's rule before any simulated result existed. chaos, float and hexiom; then, in the report's order, the next candidates passing (i)-(iv): mdp fails (iii) (about 700M instructions per evaluation natively, indivisible), scimark passes (its first benchmark in pyperformance's sorted order, fft; size = N), pickle_pure_python is not in the vendored pyperformance 1.14.0, unpack_sequence fails (iv) (no executor in 3.14 or 3.15), tomli_loads fails (i) (third-party tomli), comprehensions passes, pidigits passes. Rejected under (iv) (no JIT activity in 3.15): generators, deepcopy, coroutines, unpack_sequence. Same harness and iteration counts as suite v1 (16 warm-up, 1 detailed, 4 measured); size = input per iteration, chosen so one iteration is about 10M guest instructions in 3.15 default (atomic ROI counts: chaos 30 -> 9.87M, float 1200 -> 9.30M, hexiom level 10 -> 9.78M, scimark fft N=128 -> 7.12M, comprehensions 50 -> 10.47M, pidigits 110 -> 10.38M). A separate validation set: never added to the 8-kernel geomeans.",
   "expected_dir": "benchmarks/pyperf/expected-validation",
   "benchmarks": {
     "chaos": {
@@ -25,26 +25,26 @@
       "measure": 4,
       "behavior": "constraint solver (level 10), branchy"
     },
-    "generators": {
-      "size": 1000,
+    "scimark": {
+      "size": 128,
       "warmup": 16,
       "detail": 1,
       "measure": 4,
-      "behavior": "generator-based tree traversal"
+      "behavior": "scimark fft (N=128 points x2), float array code"
     },
-    "deepcopy": {
-      "size": 4,
+    "comprehensions": {
+      "size": 50,
       "warmup": 16,
       "detail": 1,
       "measure": 4,
-      "behavior": "copy.deepcopy of small structures and dataclasses"
+      "behavior": "list/dict/set comprehensions over dataclass objects"
     },
-    "coroutines": {
-      "size": 18,
+    "pidigits": {
+      "size": 110,
       "warmup": 16,
       "detail": 1,
       "measure": 4,
-      "behavior": "recursive coroutines"
+      "behavior": "big-integer spigot for pi digits"
     }
   }
 }
