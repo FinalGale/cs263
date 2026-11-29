@@ -62,6 +62,10 @@ ENGINE_RUNTIME = {  # engine config -> (build variant, PYTHON_JIT)
     "jit-fa64-off": ("jit-fa64", "0"),
     "jit-fa64-on": ("jit-fa64", "1"),
     "default-switch": ("default-switch", "0"),
+    "default-pgo": ("default-pgo", "0"),
+    "tailcall-pgo": ("tailcall-pgo", "0"),
+    "jit-pgo-off": ("jit-pgo", "0"),
+    "jit-pgo-on": ("jit-pgo", "1"),
     "default-nofp": ("default-nofp", "0"),
     "tailcall-nofp": ("tailcall-nofp", "0"),
 }

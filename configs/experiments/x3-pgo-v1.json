@@ -1,0 +1,49 @@
+{
+  "name": "x3-pgo-v1",
+  "description": "G13 (captain approval 2026-11-29 on research report 7.1f option A; a recorded exception to D3, D25): the PGO control builds (3.15 default, tailcall, jit; 3.14 default, tailcall; --enable-optimizations, no LTO, clang 21.1.8, trained with the standard profile task, profile hashes in the manifests) at the original baseline, the ITTAGE baseline point and SSITSize=4096, on all 8 kernels, with the 3.15 jit build run with the JIT off and on: 6 engine configs x 8 kernels x 3 points = 144 runs. Labelled controls, used only next to the standard builds. References: baseline-v1, p1-indirect-v1 ind-ittage, p11-storeset-v1 (and its completions) for the non-PGO builds.",
+  "hardware": "configs/hardware/baseline.json",
+  "suite": "benchmarks/pyperf/suite.json",
+  "baseline_campaign": "baseline-v1",
+  "versions": [
+    "3.15",
+    "3.14"
+  ],
+  "controls_only": true,
+  "controls": [
+    "default-pgo",
+    "tailcall-pgo",
+    "jit-pgo"
+  ],
+  "points": [
+    {
+      "id": "baseline",
+      "parameter": "none",
+      "value": "baseline hardware",
+      "set": []
+    },
+    {
+      "id": "ind-ittage",
+      "parameter": "indirect predictor",
+      "value": "ITTAGE (64 KB)",
+      "set": [
+        "branch_predictor.indirect.class=ITTAGE",
+        "branch_predictor.indirect.params={}"
+      ]
+    },
+    {
+      "id": "ss-ssit4096",
+      "parameter": "store-set SSIT size",
+      "value": "4096 (baseline 1024)",
+      "set": [
+        "cpu.o3_params.SSITSize=\"4096\""
+      ],
+      "hardware": "configs/hardware/baseline-storeset.json"
+    }
+  ],
+  "repeats": [
+    {
+      "id": "r0",
+      "pad": 0
+    }
+  ]
+}

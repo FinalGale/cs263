@@ -98,6 +98,19 @@ case "$file_out" in
 esac
 
 mk() { sed -n "s/^$1=[[:space:]]*//p" Makefile | head -n 1; }
+# PGO controls: keep the merged profile data next to the build and record its hash (a PGO build cannot be
+# reproduced without it).
+pgo_json='{"enabled": false}'
+if [ -n "$control" ] && [ "$(jq -r '.pgo // false' <<<"$control")" = true ]; then
+  mkdir -p "${out}/profile"
+  files_json='[]'
+  while IFS= read -r f; do
+    cp "$f" "${out}/profile/$(basename "$f")"
+    files_json="$(jq --arg n "$(basename "$f")" --arg h "$(sha256sum "$f" | cut -d' ' -f1)" --argjson b "$(stat -c %s "$f")" '. + [{name: $n, sha256: $h, bytes: $b}]' <<<"$files_json")"
+  done < <(find . -maxdepth 1 \( -name '*.profclangd' -o -name '*.profdata' \) | sort)
+  [ "$files_json" != '[]' ] || { echo "PGO build produced no merged profile data" >&2; exit 1; }
+  pgo_json="$(jq -n --argjson f "$files_json" --arg t "$(mk PROFILE_TASK)" --arg m "$(mk LLVM_PROF_MERGER)" '{enabled: true, profile_task: $t, merger: $m, profile_files: $f}')"
+fi
 # Engine selection appears either in pyconfig.h (tail-call) or as -D flags in
 # CONFIGURE_CFLAGS_NODIST (JIT: -D_Py_TIER2=3 -D_Py_JIT); record both.
 defines="$(grep -E '^#define (_Py_JIT|_Py_TIER2|_?Py_TAIL_CALL_INTERP|Py_GIL_DISABLED|Py_DEBUG)\b' pyconfig.h || true)"
@@ -159,6 +172,7 @@ jq -n \
   --argjson image_manifest "$(cat /opt/manifest/image.json)" \
   --arg built_at "$(date -u +%Y-%m-%dT%H:%M:%SZ)" \
   --arg jobs "$jobs" \
+  --argjson pgo_info "$pgo_json" \
   --argjson extra_make_vars "$(printf '%s\n' "${extra_make[@]}" | jq -R . | jq -s 'map(select(. != ""))')" \
   '{schema: "cs263-cpython-build-manifest/v1", version: $version, variant: $variant,
     variant_spec: $variant_spec, base_variant: $base_variant, control: ($is_control == "yes"),
@@ -173,7 +187,7 @@ jq -n \
                 python_for_regen: $python_for_regen},
     flags: {OPT: $opt, BASECFLAGS: $basecflags, CONFIGURE_CFLAGS: $configure_cflags,
             CONFIGURE_CFLAGS_NODIST: $cflags_nodist, CONFIGURE_LDFLAGS: $ldflags,
-            pgo: false, lto: false},
+            pgo: $pgo_info.enabled, lto: false, pgo_info: $pgo_info},
     pyconfig_defines: ($pyconfig_defines | split("\n") | map(select(. != ""))),
     modules: {missing_optional: $missing_modules, failed: $failed_modules},
     executable: {path: $exe, sha256: $exe_sha256, file: $file_out},

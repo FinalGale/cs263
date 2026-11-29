@@ -249,6 +249,54 @@
       "sweeps": [
         "G11"
       ]
+    },
+    "default-pgo": {
+      "versions": [
+        "3.15",
+        "3.14"
+      ],
+      "base_variant": "default",
+      "configure_extra": [
+        "--enable-optimizations"
+      ],
+      "pgo": true,
+      "description": "PGO control (captain decision 2026-11-29 on research report 7.1f option A; a recorded exception to D3, docs/decisions.md D25): the standard 'default' build configured additionally with --enable-optimizations (PGO, no LTO), clang 21.1.8, trained with CPython's standard profile task (make profile-opt: -m test --pgo) run natively in the builder image. The merged profile data is saved next to the build and its SHA-256 recorded in the build manifest. A labelled control, never a replacement for the standard build; used only in x3-pgo-v1.",
+      "sweeps": [
+        "G13"
+      ]
+    },
+    "tailcall-pgo": {
+      "versions": [
+        "3.15",
+        "3.14"
+      ],
+      "base_variant": "tailcall",
+      "configure_extra": [
+        "--enable-optimizations"
+      ],
+      "pgo": true,
+      "description": "PGO control (captain decision 2026-11-29 on research report 7.1f option A; a recorded exception to D3, docs/decisions.md D25): the standard 'tailcall' build configured additionally with --enable-optimizations (PGO, no LTO), clang 21.1.8, trained with CPython's standard profile task (make profile-opt: -m test --pgo) run natively in the builder image. The merged profile data is saved next to the build and its SHA-256 recorded in the build manifest. A labelled control, never a replacement for the standard build; used only in x3-pgo-v1.",
+      "sweeps": [
+        "G13"
+      ]
+    },
+    "jit-pgo": {
+      "versions": [
+        "3.15"
+      ],
+      "base_variant": "jit",
+      "configure_extra": [
+        "--enable-optimizations"
+      ],
+      "pgo": true,
+      "description": "PGO control (captain decision 2026-11-29 on research report 7.1f option A; a recorded exception to D3, docs/decisions.md D25): the standard 'jit' build configured additionally with --enable-optimizations (PGO, no LTO), clang 21.1.8, trained with CPython's standard profile task (make profile-opt: -m test --pgo) run natively in the builder image. The merged profile data is saved next to the build and its SHA-256 recorded in the build manifest. A labelled control, never a replacement for the standard build; used only in x3-pgo-v1.",
+      "sweeps": [
+        "G13"
+      ],
+      "engine_names": [
+        "jit-pgo-off",
+        "jit-pgo-on"
+      ]
     }
   }
 }
