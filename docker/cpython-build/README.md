@@ -17,13 +17,10 @@ The same clang 21.1.8 compiles all C code of every standard version and variant.
 
 ## Build the image
 
-You need Docker with the buildx plugin, `jq` and `curl`. `scripts/build_cpython_image.sh` downloads the LLVM 21 tarball into `$CS263_DATA/downloads/llvm/` and passes that directory to the build. The Dockerfile also needs the LLVM 19 tarball from the same directory, and **the script does not download it**: on a fresh data root the build fails with `/dl/LLVM-19.1.7-Linux-X64.tar.xz: No such file or directory`. Fetch it first:
+You need Docker with the buildx plugin, `jq` and `curl`. `scripts/build_cpython_image.sh` downloads the LLVM 21 and LLVM 19 tarballs into `$CS263_DATA/downloads/llvm/` (skipping any already there with the pinned SHA-256) and passes that directory to the build.
 
 ```sh
 export CS263_DATA=/path/to/cs263-data   # absolute; unset means the repository root
-mkdir -p "$CS263_DATA/downloads/llvm"
-curl -fL --retry 5 -o "$CS263_DATA/downloads/llvm/LLVM-19.1.7-Linux-X64.tar.xz" \
-    https://github.com/llvm/llvm-project/releases/download/llvmorg-19.1.7/LLVM-19.1.7-Linux-X64.tar.xz
 scripts/build_cpython_image.sh
 ```
 
