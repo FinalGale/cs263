@@ -1,0 +1,55 @@
+% CPython 3.11, added after the study (decision D32). Numbers only through
+% generated macros (names containing "Eleven", written by
+% analysis/report_py311.py) and the study's existing generated macros.
+\subsection{Addition: CPython 3.11, measured after the study}
+\label{sec:py311}
+
+CPython 3.11.18 was built during the study and not run (campaign G12).
+It was measured afterwards, as an addition: \CampaignsEleven{} campaigns mirror every campaign that ran 3.12, with the same hardware points (the baseline and \PointsEleven{} others), the same kernels and layout repeats on each, and the same hash-checked workload.
+\RunsEleven{} runs were planned, \AcceptedEleven{} accepted and \RejectedEleven{} rejected.
+3.11 is the first release with the specializing interpreter and has neither a tail-call interpreter nor a JIT, so only the default engine applies.
+It was built with the same builder image and compiler as the other releases and with CPython 3.11's own default flags.
+One deviation is specific to it: 3.11 builds its extension modules as shared objects, which a static executable cannot load, so \texttt{math}, \texttt{array}, \texttt{\_random}, \texttt{\_bisect} and \texttt{\_sha512} are linked in through \texttt{Modules/Setup.local}.
+Its eval loop keeps replicated dispatch (\CzDefaultEleven{} indirect jumps, against \CzDefaultTwelve{} in 3.12).
+
+Rows marked \emph{(added)} in the tables of this report are these runs (3.11, default engine).
+The text around those tables, the figures, the summary findings and the run totals were written for 3.12 to 3.15 and do not include them.
+
+\begin{table}[H]
+\centering\footnotesize
+\input{\GeneratedDir/tab-py311-releases.tex}
+\caption{The default engine of the five releases on the baseline core (3.11 added).}
+\label{tab:py311-releases}
+\end{table}
+
+\paragraph{3.11 against 3.12.}
+On the baseline core the speedup of 3.11 over 3.12 is \CrossGeoEleven{} (below 1: 3.11 is slower; \CrossGeoMinEleven{} to \CrossGeoMaxEleven{} over the three stack layouts), although it retires \InstsVsTwelveEleven{} times as many instructions as 3.12.
+Its IPC is lower (\MeanIpcDefaultEleven{} against \MeanIpcDefaultTwelve) and it has more mispredicted indirect branches (\MeanIndMpkiDefaultEleven{} against \MeanIndMpkiDefaultTwelve{} per 1000 instructions), more L1 instruction-cache misses (\MeanIcacheMpkiDefaultEleven{} against \MeanIcacheMpkiDefaultTwelve) and more L1 data-cache misses (\MeanDcacheMpkiDefaultEleven{} against \MeanDcacheMpkiDefaultTwelve).
+Which of these causes the difference was not isolated.
+The exceptions to the order are \texttt{deltablue} (\CrossSpElevenDeltablue) and \texttt{go} (\CrossSpElevenGo), where 3.11 is the faster one.
+
+\paragraph{Those two kernels are the memory effect again.}
+They are the two kernels of the L2 campaign (F4).
+The speedup of 3.11 over 3.12 on them is \PLtwoXverElevenSmall{} with a 256~KiB L2, \PLtwoXverElevenBase{} with the baseline 1~MiB and \PLtwoXverElevenBig{} with 4~MiB: the lead of 3.11 disappears when the cache is large enough for 3.12.
+A 4~MiB L2 changes 3.11's own cycles to \PLtwoSensDefaultElevenBig{} of the baseline, against \PLtwoSensDefaultTwelveBig{} for 3.12.
+So the larger memory footprint that F4 found is a property of 3.12 and not of every release before 3.13.
+
+\paragraph{Hardware sensitivity.}
+Table~\ref{tab:py311-points} gives every hardware point.
+At the \PointsAllKernelsEleven{} points besides the baseline that cover all eight kernels, the speedup of 3.11 over 3.12 stays between \PointSpeedAllMinEleven{} and \PointSpeedAllMaxEleven{}; rows with fewer kernels average a different set and are not comparable with it.
+ITTAGE helps 3.11 more than 3.12 (cycles \POneSensDefaultElevenIttage{} against \POneSensDefaultTwelveIttage{} of the baseline), which narrows the speedup of 3.11 over 3.12 from \POneXverElevenBase{} to \POneXverElevenIttage{} without closing it.
+The largest difference from 3.12 in how much a point changes cycles is at \emph{\SensGapMaxWhatEleven}: \SensGapMaxEleven{} for 3.11 against \SensGapMaxTwelveEleven{} for 3.12.
+
+\begin{table}[H]
+\centering\scriptsize
+\input{\GeneratedDir/tab-py311-points.tex}
+\caption{CPython 3.11 added at every hardware point that 3.12 ran.}
+\label{tab:py311-points}
+\end{table}
+
+\paragraph{Uncertainty.}
+3.11 has no layout-control builds, so its comparison with another release is a cross-build, single-placement comparison: context, like the rest of this section.
+Over the three stack layouts its cycles spread by a median of \LayoutSpreadMedianPctEleven\% and at most \LayoutSpreadMaxPctEleven\% (\texttt{\LayoutSpreadMaxWhatEleven}).
+Unlike the default builds of the later releases, its instruction count depends visibly on the size of the guest environment: by \PadInstsMaxPctEleven\% on \texttt{\PadInstsMaxWhatEleven} and at most \PadInstsOtherMaxPctEleven\% on any other kernel.
+At one environment size the count of each kernel is identical at every hardware point, which the generator checks.
+The cause of the dependence was not investigated.
