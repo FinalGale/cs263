@@ -1,0 +1,17 @@
+{
+  "name": "p4-l1i-large-v1-py311",
+  "description": "CPython 3.11.18 default added to p4-l1i-large-v1: the same hardware points, kernels and layout repeats that campaign ran for CPython 3.12 (decision D32). Mirrors configs/experiments/p4-l1i-large-v1.json; 3.11 has no tail-call interpreter and no JIT.",
+  "mirrors": "p4-l1i-large-v1",
+  "hardware": "configs/hardware/baseline.json",
+  "suite": "benchmarks/pyperf/suite.json",
+  "baseline_campaign": "baseline-v1-py311",
+  "versions": ["3.11"],
+  "benchmarks": ["richards", "nbody", "fannkuch", "raytrace", "nqueens", "deltablue"],
+  "points": [
+    {"id": "l1i-128k", "parameter": "L1I size", "value": "128 KiB", "set": ["caches.l1i.size=128KiB"]},
+    {"id": "l1i-512k", "parameter": "L1I size", "value": "512 KiB (capacity-unlimited reference)", "set": ["caches.l1i.size=512KiB"]}
+  ],
+  "repeats": [
+    {"id": "r0", "pad": 0}
+  ]
+}

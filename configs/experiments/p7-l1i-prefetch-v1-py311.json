@@ -1,0 +1,16 @@
+{
+  "name": "p7-l1i-prefetch-v1-py311",
+  "description": "CPython 3.11.18 default added to p7-l1i-prefetch-v1: the same hardware points, kernels and layout repeats that campaign ran for CPython 3.12 (decision D32). Mirrors configs/experiments/p7-l1i-prefetch-v1.json; 3.11 has no tail-call interpreter and no JIT.",
+  "mirrors": "p7-l1i-prefetch-v1",
+  "hardware": "configs/hardware/baseline.json",
+  "suite": "benchmarks/pyperf/suite.json",
+  "baseline_campaign": "baseline-v1-py311",
+  "versions": ["3.11"],
+  "benchmarks": ["nbody", "spectral_norm", "fannkuch", "nqueens", "richards", "deltablue", "raytrace", "go"],
+  "points": [
+    {"id": "l1i-pf-tagged", "parameter": "L1I prefetcher", "value": "TaggedPrefetcher", "set": ["caches.l1i.prefetcher=TaggedPrefetcher"]}
+  ],
+  "repeats": [
+    {"id": "r0", "pad": 0}
+  ]
+}

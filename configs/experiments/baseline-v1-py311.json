@@ -1,0 +1,16 @@
+{
+  "name": "baseline-v1-py311",
+  "description": "CPython 3.11.18 default added to baseline-v1: the same hardware points, kernels and layout repeats that campaign ran for CPython 3.12 (decision D32). Mirrors configs/experiments/baseline.json; 3.11 has no tail-call interpreter and no JIT.",
+  "mirrors": "baseline-v1",
+  "hardware": "configs/hardware/baseline.json",
+  "suite": "benchmarks/pyperf/suite.json",
+  "versions": ["3.11"],
+  "points": [
+    {"id": "baseline", "parameter": null, "value": null, "set": []}
+  ],
+  "repeats": [
+    {"id": "r0", "pad": 0},
+    {"id": "r1", "pad": 40},
+    {"id": "r2", "pad": 1000}
+  ]
+}

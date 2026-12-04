@@ -1,0 +1,17 @@
+{
+  "name": "p11-storeset-v1-py311",
+  "description": "CPython 3.11.18 default added to p11-storeset-v1: the same hardware points, kernels and layout repeats that campaign ran for CPython 3.12 (decision D32). Mirrors configs/experiments/p11-storeset-v1.json; 3.11 has no tail-call interpreter and no JIT.",
+  "mirrors": "p11-storeset-v1",
+  "hardware": "configs/hardware/baseline-storeset.json",
+  "suite": "benchmarks/pyperf/suite.json",
+  "baseline_campaign": "baseline-v1-py311",
+  "versions": ["3.11"],
+  "benchmarks": ["nbody", "nqueens", "richards", "deltablue"],
+  "points": [
+    {"id": "ss-ssit4096", "parameter": "store-set SSIT size", "value": "4096 (baseline 1024)", "set": ["cpu.o3_params.SSITSize=\"4096\""]},
+    {"id": "ss-clear4m", "parameter": "store-set clear period", "value": "4,000,000 (baseline 250,000)", "set": ["cpu.o3_params.store_set_clear_period=4000000"]}
+  ],
+  "repeats": [
+    {"id": "r0", "pad": 0}
+  ]
+}

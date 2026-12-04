@@ -75,7 +75,7 @@ Ratios below are cycles of one configuration over cycles of another, so a value 
 \end{enumerate}
 
 On the last day of simulation an edit to the benchmark harness changed the workload of several campaigns. It was found, the canonical workload was restored and put behind a hash check, and the affected campaigns were rerun as labelled second versions; nothing was deleted (Section~\ref{sec:drift}).
-Three planned side experiments were never run (Section~\ref{sec:notdone}).
+Three planned side experiments were not run during the study (Section~\ref{sec:notdone}); one of them, CPython~3.11, was measured afterwards as an addition (Section~\ref{sec:py311}).
 
 \section{Question and approach}
 \label{sec:approach}
@@ -120,7 +120,7 @@ Each is varied below.
 \begin{table}[H]
 \centering\footnotesize
 \input{\GeneratedDir/tab-builds.tex}
-\caption{Standard builds and the clang-19 control: static x86-64, \texttt{-O3}, no PGO or LTO, frame pointers as each release defaults (on in 3.15 only). The 3.11 build exists but was never measured (Section~\ref{sec:notdone}).}
+\caption{Standard builds and the clang-19 control: static x86-64, \texttt{-O3}, no PGO or LTO, frame pointers as each release defaults (on in 3.15 only). The 3.11 build was measured after the study (Section~\ref{sec:py311}).}
 \label{tab:builds}
 \end{table}
 
@@ -568,6 +568,8 @@ Negative results are part of the answer to the research question: on this core t
 About half of the apparent 3.12 to 3.13 gain on \texttt{deltablue} and \texttt{go} is a memory-footprint effect: the speedup of 3.13 default over 3.12 default on those two kernels is \PLtwoXverThirteenBase{} with the baseline L2 and \PLtwoXverThirteenBig{} with a 4~MiB L2.
 Frame pointers account for most of the growth in instructions from 3.14 to 3.15: the 3.15 default build retires \RRFifteenInstOverFourteen\% more instructions than 3.14 default, and \RRFifteenInstOverFourteenNofp\% more without frame pointers.
 
+\input{results-py311.tex}
+
 \section{The workload-drift episode}
 \label{sec:drift}
 
@@ -617,7 +619,7 @@ Comparisons of PGO builds with standard builds had crossed from a drifted to the
 The JIT placement campaign had compared rebuilds with unperturbed builds on different workloads and was not read at all until its rerun.
 
 \paragraph{What it cost and what it teaches.}
-The episode cost about two hours and \RRDriftLostRuns{} wasted runs, and those two hours are the reason the three side experiments of Section~\ref{sec:notdone} were never run.
+The episode cost about two hours and \RRDriftLostRuns{} wasted runs, and those two hours are the reason the three side experiments of Section~\ref{sec:notdone} were not run during the study.
 The check that would have caught the first drifted run was available from the first day and costs nothing: instruction counts do not depend on the simulated hardware, so any change in them is a change of workload.
 They had been used as an acceptance test for the layout builds and never as a standing check on the workload itself.
 There was a second, smaller error inside the first: an early bound on the PGO drift (``at most \RRDriftEarlyBound\%'') came from comparing the PGO campaigns with each other, and all of them had drifted in the same direction.
@@ -712,10 +714,10 @@ Sizing the kernels needed two corrections: the argument first taken as the \text
 \section{Not done}
 \label{sec:notdone}
 
-\paragraph{Planned and never run, dropped for time.}
+\paragraph{Planned and not run during the study, dropped for time.}
 \begin{itemize}
   \item \textbf{A fetch-width point} (campaign G19, \texttt{fetchWidth=4}). Its prediction stays untested.
-  \item \textbf{CPython 3.11} (G12). It was built, with a recorded deviation (five modules linked statically that later releases build in), but not measured, so the study covers 3.12 to 3.15.
+  \item \textbf{CPython 3.11} (G12). It was built during the study but not run then, so the findings cover 3.12 to 3.15. It was measured afterwards (Section~\ref{sec:py311}).
   \item \textbf{Random function-order layouts} for the tail-call comparison (G20). The eight builds exist and pass their static check; the campaign was never run, so the tail-call verdict rests on three alignment settings per engine.
 \end{itemize}
 The two hours lost to the workload drift were paid for with these entries.
@@ -790,6 +792,7 @@ F10 (BTB, nqueens and deltablue): \PBtbfillRuns{} planned, \PBtbfillAccepted{} a
 F11 (JIT-off BTB): \JitBtbRuns{} planned, \JitBtbAccepted{} accepted, \JitBtbRejected{} rejected, \JitBtbPending{} pending.
 F12 (L1I size, two kernels): \PRestRuns{} planned, \PRestAccepted{} accepted, \PRestRejected{} rejected, \PRestPending{} pending.
 F13 (L1I associativity): \PAssocRuns{} planned, \PAssocAccepted{} accepted, \PAssocRejected{} rejected, \PAssocPending{} pending.
+CPython 3.11 addition (\CampaignsEleven{} campaigns, not counted in the study's totals): \RunsEleven{} planned, \AcceptedEleven{} accepted, \RejectedEleven{} rejected, \PendingEleven{} pending; \RetriedEleven{} earlier attempts rerun.
 Raw output and manifests are under \texttt{\$CS263\_DATA/results/raw/<campaign>/} (not committed); the median run took \HostMinMedian{} host minutes.
 
 \begin{table}[H]

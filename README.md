@@ -109,6 +109,57 @@ Several of these campaign files also cover versions other than 3.15, so add `--o
 
 Not rerun: the other layout repeats (`r1`, `r2`), CPython 3.13 and 3.14, the `tailcall` campaigns, the PGO, validation-kernel, code-layout and frame-pointer results, and every other sweep.
 
+### CPython 3.11 (added 2026-12-04)
+
+CPython 3.11.18 was measured after the study (decision D32) at every hardware point, kernel and layout repeat that 3.12 has: 182 runs in the 16 campaigns `configs/experiments/*-py311.json`, each mirroring one original campaign. Only the interpreter (`default`) exists for 3.11.
+
+```sh
+export CS263_DATA=/path/to/cs263-data
+scripts/build_cpython.sh 3.11:default
+analysis/g10_g12_checks.py v311            # static dispatch counts for the build table; needs host objdump and nm
+benchmarks/pyperf/make_expected.py --check --versions 3.11
+for c in configs/experiments/*-py311.json; do scripts/run_queue.py run "$c" --jobs 6; done
+```
+
+The 3.11 build differs from the others in one way (`configs/cpython/build.json`, `setup_local_extra`): `math`, `array`, `_random`, `_bisect` and `_sha512` are linked in statically through `Modules/Setup.local`, because 3.11 builds extension modules as shared objects.
+
+Every ratio against 3.12 also needs the 3.12 runs of the mirrored campaigns, for the headline number:
+
+```sh
+scripts/build_cpython.sh 3.12:default
+scripts/run_queue.py run configs/experiments/baseline.json --jobs 6 --only __3.12-
+```
+
+The report build reads the 3.11 campaigns (`py311` in `analysis/report_config.json`), so it now needs all of them and `$CS263_DATA/analysis/g10-g12/v311.json`.
+
+**Do not plan the original campaigns again in a data root that already holds their results.** 3.11 is in `build.json`, so a campaign file without a `versions` filter (for example `baseline.json`) now lists 3.11 runs that were never part of it. Any `run_queue.py` action, including `status`, rewrites its `queue.json`, and the report then counts those runs as missing.
+
+Measured on 2026-12-04: the 182 runs took 4 h 25 min at `--jobs 6` while six other gem5 processes shared the 16-core host; median 6.7 host minutes a run, range 3.0 to 11.8.
+
+Expected values. "Over" means cycles of the first divided by cycles of the second; a value below 1 for "3.12 over 3.11" means 3.11 is slower. Geometric means over eight kernels unless noted.
+
+| Result | 3.11 campaign (3.12 campaign) | Original binary | Rebuilt binary |
+| --- | --- | --- | --- |
+| 3.12 over 3.11, baseline | `baseline-v1-py311` (`baseline`) | 0.932 | 0.932 |
+| 3.11 / 3.12 instructions, baseline | same | 0.970 | 0.970 |
+| 3.12 over 3.11, `deltablue` and `go`, baseline | same | 1.112 | 1.117 |
+| 3.12 over 3.11, ITTAGE | `p1-indirect-v1-py311` (`p1-indirect`, `ind-ittage`) | 0.963 | not rerun |
+| 3.11 cycles, ITTAGE / baseline | `p1-indirect-v1-py311` | 0.849 | not rerun |
+| 3.12 over 3.11, `deltablue` and `go`, L2 256 KiB | `p10-l2-xver-v1-py311` (`p10-l2-xver-v1`) | 1.215 | not rerun |
+| 3.12 over 3.11, `deltablue` and `go`, L2 4 MiB | same | 0.974 | not rerun |
+
+ROI instruction counts of the original 3.11 binary at padding 0 (`r0`), identical at every hardware point:
+
+| nbody | spectral_norm | fannkuch | nqueens | richards | deltablue | raytrace | go |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| 33,269,838 | 45,573,664 | 22,649,009 | 66,060,207 | 44,820,019 | 48,196,903 | 45,966,557 | 79,590,137 |
+
+How close to expect, from a rebuild of `3.11:default` in a second data root and a rerun of the eight baseline `r0` runs (all accepted, same gem5 image):
+
+- The build manifests agree in every input. The binary hash, the build time and the hash of `build.json` (which has gained control builds since) differ.
+- **Unlike the 3.15 rebuilds above, instruction counts did not match exactly:** all eight differed, by at most 0.30% (`richards`). Cycles differed by a median of 0.50% and at most 1.54% (`fannkuch`). The eight-kernel ratios in the first two rows did not change at three decimals.
+- 3.11's instruction counts also change with the environment padding (`richards`: 2.0% at `r1`). The rebuild used a data root with a longer path, which is compiled into the binary; whether that explains the differences was not tested.
+
 ## Report
 
 `make report` builds `build/report/report.pdf` from saved runs. It needs Python 3.10+ and a TeX distribution with `latexmk`. `make report-docker` does the same inside a pinned TeX image, which `make report-image` builds once:
@@ -121,7 +172,7 @@ make report-docker CS263_DATA=/path/to/cs263-data   # data root is mounted read-
 `make report` does the following (`report-docker` runs steps 2 and 3 with the libraries already in its image):
 
 1. Creates `.venv/` with the pinned libraries in `analysis/requirements.txt` (matplotlib 3.10.9 and its dependencies).
-2. Runs `analysis/report_assets.py`. It reads the campaigns listed in `analysis/report_config.json`. Without `--draft` it refuses to build if a run of the baseline, sweep, JIT-off, layout-control or JIT-layout campaigns is missing; the other side campaigns tolerate pending runs and count them in the run accounting. In every campaign it refuses to build if an accepted run has the wrong engine or fails its required checks; runs the simulator rejected are counted and listed. It then writes figures, LaTeX tables, and number macros to `build/report/generated/`.
+2. Runs `analysis/report_assets.py`. It reads the campaigns listed in `analysis/report_config.json`. Without `--draft` it refuses to build if a run of the baseline, sweep, JIT-off, layout-control, JIT-layout or CPython 3.11 campaigns is missing; the other side campaigns tolerate pending runs and count them in the run accounting. In every campaign it refuses to build if an accepted run has the wrong engine or fails its required checks; runs the simulator rejected are counted and listed. It then writes figures, LaTeX tables, and number macros to `build/report/generated/`.
 3. Compiles `report/report.tex` with `latexmk`. The report types no measured values. Its tables, figures and most numbers come from the generated macros. The cycle ratios quoted in the main text come from `report/numbers-research.tex`, which copies figures from the research report of the analysis phase (v1.40, kept outside this repository and pinned there by its SHA-256).
 
 `report/report.tex` holds the main text, organised around the research question and four findings. `report/appendix-campaigns.tex` holds the campaign-by-campaign record, with its prose in `report/results-*.tex`.

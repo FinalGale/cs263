@@ -1,0 +1,17 @@
+{
+  "name": "p5-indirect-capacity-v1-py311",
+  "description": "CPython 3.11.18 default added to p5-indirect-capacity-v1: the same hardware points, kernels and layout repeats that campaign ran for CPython 3.12 (decision D32). Mirrors configs/experiments/p5-indirect-capacity-v1.json; 3.11 has no tail-call interpreter and no JIT.",
+  "mirrors": "p5-indirect-capacity-v1",
+  "hardware": "configs/hardware/baseline.json",
+  "suite": "benchmarks/pyperf/suite.json",
+  "baseline_campaign": "baseline-v1-py311",
+  "versions": ["3.11"],
+  "benchmarks": ["richards", "nbody", "fannkuch", "raytrace"],
+  "points": [
+    {"id": "ind-simple64x2", "parameter": "SimpleIndirect capacity", "value": "64 sets x 2 ways", "set": ["branch_predictor.indirect.params.indirectSets=64"]},
+    {"id": "ind-simple4096x4", "parameter": "SimpleIndirect capacity", "value": "4096 sets x 4 ways", "set": ["branch_predictor.indirect.params.indirectSets=4096", "branch_predictor.indirect.params.indirectWays=4"]}
+  ],
+  "repeats": [
+    {"id": "r0", "pad": 0}
+  ]
+}

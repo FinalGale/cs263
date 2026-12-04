@@ -1150,5 +1150,26 @@
       "standard": "baseline-v1",
       "variant": "w1-warmup-v1"
     }
-  ]
+  ],
+  "py311": {
+    "c0": "analysis/g10-g12/v311.json",
+    "campaigns": [
+      "baseline-v1-py311",
+      "p1-indirect-v1-py311",
+      "p2-conditional-v1-py311",
+      "p3-btb-v1-py311",
+      "p3-btb-fill-v1-py311",
+      "p4-l1i-v1-py311",
+      "p4-l1i-fill-v1-py311",
+      "p4-l1i-large-v1-py311",
+      "p4-l1i-rest-v1-py311",
+      "p5-indirect-capacity-v1-py311",
+      "p6-l1d-v1-py311",
+      "p7-l1i-prefetch-v1-py311",
+      "p10-l2-xver-v1-py311",
+      "p11-storeset-v1-py311",
+      "p12-lq-v1-py311",
+      "p13-l1i-assoc-v1-py311"
+    ]
+  }
 }

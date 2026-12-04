@@ -1,0 +1,17 @@
+{
+  "name": "p2-conditional-v1-py311",
+  "description": "CPython 3.11.18 default added to p2-conditional-v1: the same hardware points, kernels and layout repeats that campaign ran for CPython 3.12 (decision D32). Mirrors configs/experiments/p2-conditional.json; 3.11 has no tail-call interpreter and no JIT.",
+  "mirrors": "p2-conditional-v1",
+  "hardware": "configs/hardware/baseline.json",
+  "suite": "benchmarks/pyperf/suite.json",
+  "baseline_campaign": "baseline-v1-py311",
+  "versions": ["3.11"],
+  "points": [
+    {"id": "cond-bimode", "parameter": "conditional predictor", "value": "BiModeBP (gem5 default sizes)", "set": ["branch_predictor.conditional.class=BiModeBP", "branch_predictor.conditional.params={}"]},
+    {"id": "cond-ltage", "parameter": "conditional predictor", "value": "LTAGE", "set": ["branch_predictor.conditional.class=LTAGE", "branch_predictor.conditional.params={}"]},
+    {"id": "cond-tagescl64", "parameter": "conditional predictor", "value": "TAGE-SC-L 64 KB", "set": ["branch_predictor.conditional.class=TAGE_SC_L_64KB", "branch_predictor.conditional.params={}"]}
+  ],
+  "repeats": [
+    {"id": "r0", "pad": 0}
+  ]
+}

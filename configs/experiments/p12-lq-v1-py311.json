@@ -1,0 +1,17 @@
+{
+  "name": "p12-lq-v1-py311",
+  "description": "CPython 3.11.18 default added to p12-lq-v1: the same hardware points, kernels and layout repeats that campaign ran for CPython 3.12 (decision D32). Mirrors configs/experiments/p12-lq-v1.json; 3.11 has no tail-call interpreter and no JIT.",
+  "mirrors": "p12-lq-v1",
+  "hardware": "configs/hardware/baseline.json",
+  "suite": "benchmarks/pyperf/suite.json",
+  "baseline_campaign": "baseline-v1-py311",
+  "versions": ["3.11"],
+  "benchmarks": ["nbody", "spectral_norm", "fannkuch", "deltablue"],
+  "points": [
+    {"id": "lq-64", "parameter": "load-queue entries", "value": "64", "set": ["cpu.o3_params.LQEntries=64"]},
+    {"id": "lq-128", "parameter": "load-queue entries", "value": "128", "set": ["cpu.o3_params.LQEntries=128"]}
+  ],
+  "repeats": [
+    {"id": "r0", "pad": 0}
+  ]
+}

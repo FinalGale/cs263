@@ -1,0 +1,19 @@
+{
+  "name": "p3-btb-v1-py311",
+  "description": "CPython 3.11.18 default added to p3-btb-v1: the same hardware points, kernels and layout repeats that campaign ran for CPython 3.12 (decision D32). Mirrors configs/experiments/p3-btb-v1.json; 3.11 has no tail-call interpreter and no JIT.",
+  "mirrors": "p3-btb-v1",
+  "hardware": "configs/hardware/baseline.json",
+  "suite": "benchmarks/pyperf/suite.json",
+  "baseline_campaign": "baseline-v1-py311",
+  "versions": ["3.11"],
+  "benchmarks": ["richards", "nbody", "fannkuch", "raytrace"],
+  "points": [
+    {"id": "btb-512x1", "parameter": "BTB entries (assoc 1)", "value": "512 entries, 1-way", "set": ["branch_predictor.btb.params.numEntries=512"]},
+    {"id": "btb-1024x1", "parameter": "BTB entries (assoc 1)", "value": "1024 entries, 1-way", "set": ["branch_predictor.btb.params.numEntries=1024"]},
+    {"id": "btb-16384x1", "parameter": "BTB entries (assoc 1)", "value": "16384 entries, 1-way", "set": ["branch_predictor.btb.params.numEntries=16384"]},
+    {"id": "btb-4096x4", "parameter": "BTB associativity", "value": "4096 entries, 4-way", "set": ["branch_predictor.btb.params.associativity=4"]}
+  ],
+  "repeats": [
+    {"id": "r0", "pad": 0}
+  ]
+}
