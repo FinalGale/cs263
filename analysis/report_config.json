@@ -1195,7 +1195,7 @@
         "id": "baseline",
         "key": "Base",
         "label": "original baseline (store-set table 1024)",
-        "short": "baseline",
+        "short": "original baseline",
         "std": [
           {
             "campaign": "baseline-v1",
@@ -1205,13 +1205,14 @@
         "align": {
           "campaign": "l1-layout-baseline-v1",
           "point": "baseline"
-        }
+        },
+        "expect_verdict": "survives"
       },
       {
         "id": "ss-ssit4096",
         "key": "Ssit",
         "label": "store-set table 4096",
-        "short": "SSIT 4096",
+        "short": "store-set table 4096",
         "std": [
           {
             "campaign": "p11-storeset-v1",
@@ -1225,7 +1226,8 @@
         "align": {
           "campaign": "l5-layout-ssit4096-v1",
           "point": "ss-ssit4096"
-        }
+        },
+        "expect_verdict": "survives"
       }
     ]
   }

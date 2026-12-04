@@ -25,6 +25,9 @@ Definitions (all on the measured region, the first stats dump):
   geomean            geometric mean over the eight benchmarks
   sensitivity(e, p)  geomean over benchmarks of cycles(e, p) / cycles(e, baseline)
   layout range       min..max of a quantity over the layout repeats r0..r2
+The random function-order addendum (G21, D33) is written by analysis/shuffle_layouts.py,
+called from here; its macros (prefix Shuf) are tail-call / default CYCLE RATIOS, defined
+in that file.
 """
 
 import argparse

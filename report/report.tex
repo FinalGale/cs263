@@ -11,7 +11,9 @@
 %      analysis/report_config.json. These use the SPEEDUP convention
 %      (reference cycles / engine cycles, above 1 is faster), except the
 %      sensitivity macros (*Sens*), which are cycle ratios of one engine at
-%      two hardware points.
+%      two hardware points, and the addendum's macros (\Shuf*, written by
+%      analysis/shuffle_layouts.py), which are tail-call / default cycle
+%      ratios.
 %   2. Macros in numbers-research.tex (prefix \RR), each copied from one line
 %      of the research report v1.40 and checked by
 %      analysis/check_report_numbers.py. These use the CYCLE-RATIO convention
@@ -76,6 +78,7 @@ Ratios below are cycles of one configuration over cycles of another, so a value 
 
 On the last day of simulation an edit to the benchmark harness changed the workload of several campaigns. It was found, the canonical workload was restored and put behind a hash check, and the affected campaigns were rerun as labelled second versions; nothing was deleted (Section~\ref{sec:drift}).
 Three planned side experiments were not run during the study (Section~\ref{sec:notdone}); one of them, CPython~3.11, was measured afterwards as an addition (Section~\ref{sec:py311}).
+Another, random function orders for the tail-call comparison, was run after this draft and is reported as an addendum (Section~\ref{sec:shuffle}).
 
 \section{Question and approach}
 \label{sec:approach}
@@ -139,9 +142,10 @@ Control build & Single change from the standard build & Used in \\
 \texttt{*-fa32}, \texttt{*-fa64}, \texttt{jit-fa128} (3.15, 3.14) & \texttt{CFLAGS=-falign-functions=}$N$ & Sections~\ref{sec:f-tailcall}, \ref{sec:f-layout}, \ref{sec:f-jit} \\
 \texttt{*-pgo} (3.15, 3.14) & \texttt{--enable-optimizations} (PGO, no LTO) & Sections~\ref{sec:f-jit}, \ref{sec:f-tailcall} \\
 \texttt{*-nofp} (3.15) & \texttt{--without-frame-pointers} & Section~\ref{sec:f-tailcall} \\
+\texttt{*-lld}, \texttt{*-shuf}$N$ (3.15) & linker \texttt{ld.lld}; \texttt{shuf}$N$: random function order & Section~\ref{sec:shuffle} \\
 \bottomrule
 \end{tabular}
-\caption{Control builds. Each is recorded in \texttt{configs/cpython/build.json} and in \texttt{docs/decisions.md} (decisions D9, D18, D20, D23, D24, D25).}
+\caption{Control builds. Each is recorded in \texttt{configs/cpython/build.json} and in \texttt{docs/decisions.md} (decisions D9, D18, D20, D23, D24, D25, D29, D33).}
 \label{tab:controls}
 \end{table}
 
@@ -499,6 +503,7 @@ The lowest of the twelve matched geomeans, \RRTailTwelveMin, is the matched pair
 % rows R4 and R5, and section 2.16). The research report's summary uses 3-5%.
 The corrected published figure of \RRTailReportedCorrected\% (What's New in Python 3.14) was measured with PGO on real hardware against a clang-19 build, so this is a statement about this setup and not a refutation.
 Section~\ref{sec:f-dispatch} shows where a large number can come from.
+Section~\ref{sec:shuffle}, added after this draft, tests the 3.15 figure against ten random function orders per engine.
 
 \section{Finding 4: code placement alone moves a kernel by several percent}
 \label{sec:f-layout}
@@ -541,7 +546,7 @@ They remain in the appendix as written, because the record of what was believed 
 Two or three rebuilds per engine give three or four placements, not a distribution.
 For the computed-goto build the flag moves the eval function as a whole and cannot reorder handlers inside it, so the control is weaker for default than for tail-call.
 One JIT rebuild (\texttt{jit-fa64}) left the eval loop at the same offset within a page and is a weaker control; a third (\texttt{jit-fa128}) was added for that reason.
-Random function-order layouts, the standard way to sample placements, were built but never run (Section~\ref{sec:notdone}).
+Random function-order layouts, the standard way to sample placements, were built but not run for this draft (Section~\ref{sec:notdone}); they were run afterwards for the tail-call comparison (Section~\ref{sec:shuffle}).
 
 \section{What did not separate the engines, and context}
 \label{sec:other}
@@ -705,7 +710,7 @@ Sizing the kernels needed two corrections: the argument first taken as the \text
   \item \textbf{JIT warm-up is finite.} \Warmup{} warm-up iterations push most hot loops past the 3.14 and 3.15 thresholds, but coverage keeps growing after it (Section~\ref{sec:f-jit}). \emph{JIT on} means JIT-capable and enabled; Table~\ref{tab:counters} lists the traces actually installed. The 3.14 JIT forms few traces under the fixed warm-up.
   \item \textbf{Small kernels.} Eight kernels of about \RRRoiInstMin--\RRRoiInstMax{}M measured instructions each, sized for simulation; their data fits in L2, so memory-system effects are understated. Geomeans are statements about these kernels.
   \item \textbf{Syscall emulation.} There is no OS and no page-table walk cost (gem5 SE fills TLB misses for free), so TLB effects are excluded. gem5 ignores the JIT's \texttt{mprotect} calls, but JIT code still executes.
-  \item \textbf{Layout controls are few.} Three alignment settings and one compiler; for the computed-goto build they move the eval loop as a whole. The PGO builds and the 3.13 and 3.14 JIT builds have no layout controls.
+  \item \textbf{Layout controls are few.} Three alignment settings and one compiler; for the computed-goto build they move the eval loop as a whole. The PGO builds and the 3.13 and 3.14 JIT builds have no layout controls. Ten random function orders per engine were added afterwards, for the 3.15 tail-call comparison only (Section~\ref{sec:shuffle}).
   \item \textbf{Cross-release confounds.} The releases also differ in JIT thresholds, JIT stencil compilers (LLVM 18/19/21), frame pointers (on by default in 3.15, PEP 831), garbage collection, and the standard library.
   \item \textbf{Workload drift.} Campaigns run after \RRDriftOnset{} on the last day ran a slightly different workload; the affected cells were rerun or flagged (Section~\ref{sec:drift}). Everything before that time is exact.
   \item \textbf{Two sources of numbers.} The cycle ratios in the text are quoted from the research analysis and the tables are generated from the same raw data by the report generator; the two were cross-checked, but only the generated figures rebuild from the repository alone.
@@ -718,12 +723,14 @@ Sizing the kernels needed two corrections: the argument first taken as the \text
 \begin{itemize}
   \item \textbf{A fetch-width point} (campaign G19, \texttt{fetchWidth=4}). Its prediction stays untested.
   \item \textbf{CPython 3.11} (G12). It was built during the study but not run then, so the findings cover 3.12 to 3.15. It was measured afterwards (Section~\ref{sec:py311}).
-  \item \textbf{Random function-order layouts} for the tail-call comparison (G20). The eight builds exist and pass their static check; the campaign was never run, so the tail-call verdict rests on three alignment settings per engine.
+  \item \textbf{Random function-order layouts} for the tail-call comparison (G20). The eight builds exist and pass their static check; the campaign was never run, so the tail-call verdict rests on three alignment settings per engine. \emph{Run after this draft, with ten seeds instead of three: Section~\ref{sec:shuffle}.}
 \end{itemize}
 The two hours lost to the workload drift were paid for with these entries.
 
 \paragraph{Not attempted.}
 Full-system simulation (TLB and kernel costs); LTO; any compiler other than clang (21.1.8, and 19.1.7 for one control); layout controls for the PGO builds and for the 3.13 and 3.14 JIT builds; the mechanism by which two kernels' instruction counts depend on heap state; the cause of 3.12's larger memory footprint and of JIT off retiring fewer instructions than default; why the 3.13 JIT stays behind its control when instruction-cache capacity misses are removed; a comparison with a real machine.
+
+\input{addendum-shuffle.tex}
 
 \section*{Sources cited}
 % AUTHOR: these entries print only what the research report's log records
@@ -772,6 +779,7 @@ G5 (layout, ITTAGE baseline): \LayIttRuns{} planned, \LayIttAccepted{} accepted,
 G7a (layout, store-set table 4096): \LaySsitRuns{} planned, \LaySsitAccepted{} accepted, \LaySsitRejected{} rejected.
 G6 (layout, JIT builds): \LayJitRuns{} planned, \LayJitAccepted{} accepted, \LayJitRejected{} rejected.
 G16 v2 (JIT layout at four points, rerun on the restored workload): \LayJpRuns{} planned, \LayJpAccepted{} accepted, \LayJpRejected{} rejected.
+G21 (random function orders for the tail-call comparison, added after the draft; Section~\ref{sec:shuffle}): \ShufRuns{} planned, \ShufAccepted{} accepted, \ShufRejected{} rejected.
 G18 (validation kernels, restored workload): \ValRuns{} planned, \ValAccepted{} accepted, \ValRejected{} rejected; few-executor check: \InaRuns{} planned, \InaAccepted{} accepted.
 G17 (warm-up variant, 48 iterations): 48 planned, 48 accepted, 0 rejected.
 G11 (frame-pointer-free builds): \NofpRuns{} planned, \NofpAccepted{} accepted, \NofpRejected{} rejected.
