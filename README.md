@@ -19,6 +19,14 @@ Simulation is complete for the scope that was run, and a draft of the final repo
 
 ## Quick start
 
+You need an x86-64 Linux host (the CPython builder image refuses other architectures), Docker with the buildx plugin, `git`, `make`, `jq`, `curl` and Python 3. Set the data root once per shell. Source trees, builds and raw runs go there; when it is unset they land inside the repository.
+
+```sh
+export CS263_DATA=/path/to/cs263-data   # absolute path
+```
+
+gem5 image and C smoke test:
+
 ```sh
 JOBS=5 scripts/build_gem5_image.sh
 docker run --rm --user "$(id -u):$(id -g)" -v "$PWD":/work cs263-gem5:v26.0.0.0-x86-opt benchmarks/smoke/build.sh
@@ -26,20 +34,95 @@ scripts/run_gem5.py --label smoke-collatz --binary build/benchmarks/smoke/collat
     --expected-stdout benchmarks/smoke/expected_stdout.txt -- 20000
 ```
 
-CPython engines (about 2 min per variant) and the four-engine Python smoke run (about 15 min, in parallel):
+CPython builder image and engines. `build_cpython_image.sh` downloads the LLVM 21 tarball but not the LLVM 19 one the image also needs, so fetch that first (the image build checks its SHA-256):
 
 ```sh
-docker build -t cs263-cpython-build:llvm21.1.8 docker/cpython-build
-scripts/build_cpython.sh default tailcall jit
-scripts/run_python_smoke.sh o3
-analysis/summarize_runs.py results/raw/*-pysmoke-*-o3
+mkdir -p "$CS263_DATA/downloads/llvm"
+curl -fL --retry 5 -o "$CS263_DATA/downloads/llvm/LLVM-19.1.7-Linux-X64.tar.xz" \
+    https://github.com/llvm/llvm-project/releases/download/llvmorg-19.1.7/LLVM-19.1.7-Linux-X64.tar.xz
+scripts/build_cpython_image.sh          # tag: cs263-cpython-build:llvm21.1.8-amd64
+scripts/build_cpython.sh 3.15:default 3.15:tailcall 3.15:jit 3.15:default-switch
 ```
+
+Four-engine Python smoke test. `scripts/run_python_smoke.sh` currently fails with `binary not found` (it looks for the old `build/cpython/<variant>/` layout), so run the four simulations directly:
+
+```bash
+for cfg in default:default:0 tailcall:tailcall:0 jit-off:jit:0 jit-on:jit:1; do
+  IFS=: read -r engine variant jit <<<"$cfg"
+  scripts/run_gem5.py --label "pysmoke-$engine-o3" --engine "cpython-$engine" \
+      --binary "$CS263_DATA/build/cpython/3.15/$variant/install/bin/python3.15" \
+      --expected-stdout benchmarks/python-smoke/expected_stdout.txt \
+      --env PYTHONHASHSEED=0 --env "PYTHON_JIT=$jit" \
+      -- -S -s -B -P /work/benchmarks/python-smoke/collatz.py 2000 &
+done; wait
+analysis/summarize_runs.py "$CS263_DATA"/results/raw/*-pysmoke-*-o3
+```
+
+Campaigns (one JSON file each in `configs/experiments/`):
+
+```sh
+scripts/run_queue.py plan   configs/experiments/baseline.json
+scripts/run_queue.py run    configs/experiments/baseline.json --jobs 14
+scripts/run_queue.py status configs/experiments/baseline.json
+```
+
+A run whose directory already has a `manifest.json` is not run again, so use a fresh data root to repeat finished runs. Every `run_queue.py` action, including `status`, writes `queue.json` into the data root.
+
+Times measured on 2026-12-03 on a 16-core, 23 GB WSL2 host (some steps overlapped):
+
+| Step | Time |
+| --- | --- |
+| gem5 image from scratch, `JOBS=5` | 25 min |
+| gem5 image when the scons cache mount is still present | 3 min |
+| LLVM tarball downloads (2.0 GB and 1.7 GB) | network-bound; 25–30 min each at about 1 MB/s |
+| CPython builder image from scratch, tarballs already downloaded | 10 min |
+| One 3.15 variant, `JOBS=8` (after the source download) | under 35 s |
+| C smoke simulation | under 30 s |
+| Python smoke, four in parallel | 11–16 min (longer with other runs going) |
+| One campaign run (3.15, 15 in parallel) | median 7 min, range 3–14 min |
 
 See [docker/gem5/README.md](docker/gem5/README.md) and [docker/cpython-build/README.md](docker/cpython-build/README.md) for pinned inputs and limits.
 
+## Reproducing the results
+
+These steps were checked on 2026-12-03 at commit `9f1aaa8`, with rebuilt images and a fresh data root:
+
+1. Build both images (the CPython one needs the extra LLVM 19 download above).
+2. C smoke test as documented; Python smoke test with the loop above.
+3. Build 3.15 `default`, `tailcall`, `jit` and `default-switch`. Their `build-manifest.json` inputs match the original builds.
+4. Rerun 96 campaign runs (3.15, repeat `r0`, all eight kernels, only the engines and points in the table), using restricted copies of the campaign files kept outside the repository. All were accepted, and the workload hash gate passed.
+5. `make report-docker` on the original runs gave a byte-identical PDF, and `make report-check` reported 156 macros with 0 problems.
+
+How close to expect:
+
+- **Same CPython binaries, rebuilt gem5 image:** all 96 runs matched the originals in every counter recorded in `key_stats`, cycles included.
+- **Rebuilt CPython binaries:** all 96 ROI instruction counts matched exactly (for example 43,708,127 for 3.15 `default` on deltablue in `baseline-v1`). Cycles did not: the median difference was 0.015% and the largest 0.63%. Eight-kernel ratios moved by at most about 0.001, which can change the third decimal.
+- **Python smoke runs** (whole process, not a region of interest): two sets run with the same binaries and image had identical instruction counts, but cycles differed by up to 0.033%. The cause was not investigated.
+
+Cycle ratios are for CPython 3.15, geometric mean over the eight standard kernels.
+
+| Result | Campaign files | Expected | Rebuilt binaries | Original binaries |
+| --- | --- | --- | --- | --- |
+| JIT on / off, baseline core | `baseline` | 0.928 | 0.928 | 0.928 |
+| JIT on / off, L1I 128 KiB | `p4-l1i-large-v1` (JIT on), `p4-l1i-jitoff-fill-v1` (JIT off), `p4-l1i-rest-v1` (go, spectral_norm) | 0.780 | not rerun | not rerun |
+| JIT on / off, ITTAGE | `p1-indirect` (`ind-ittage`) | 0.999 | 0.998 | 0.999 |
+| JIT on / off, ITTAGE and L1I 128 KiB | `b1-ittage-l1i-v1`, `b4-ittage-l1i128-rest-v2` | 0.829 | 0.829 | 0.829 |
+| `default-switch` / `default`, no indirect predictor | `p1-switch-v1` over `p1-indirect` (`ind-none`) | 1.262 | 1.262 | 1.262 |
+| `default-switch` / `default`, baseline | `p1-switch-v1` over `baseline` | 1.092 | 1.092 | 1.092 |
+| `default-switch` / `default`, ITTAGE | `p1-switch-v1` over `p1-indirect` (`ind-ittage`) | 1.026 | 1.027 | 1.026 |
+
+Not rerun: the other layout repeats (`r1`, `r2`), CPython 3.13 and 3.14, the `tailcall` campaigns, the PGO, validation-kernel, code-layout and frame-pointer results, and every other sweep.
+
 ## Report
 
-`make report` builds `build/report/report.pdf` from saved runs. It needs Python 3.10+ and a TeX distribution with `latexmk`.
+`make report` builds `build/report/report.pdf` from saved runs. It needs Python 3.10+ and a TeX distribution with `latexmk`. `make report-docker` does the same inside a pinned TeX image, which `make report-image` builds once:
+
+```sh
+make report-image                              # about 4 min from scratch
+make report-docker CS263_DATA=/path/to/cs263-data   # data root is mounted read-only
+```
+
+`make report` does the following (`report-docker` runs steps 2 and 3 with the libraries already in its image):
 
 1. Creates `.venv/` with the pinned libraries in `analysis/requirements.txt` (matplotlib 3.10.9 and its dependencies).
 2. Runs `analysis/report_assets.py`. It reads the campaigns listed in `analysis/report_config.json`. Without `--draft` it refuses to build if a run of the baseline, sweep, JIT-off, layout-control or JIT-layout campaigns is missing; the other side campaigns tolerate pending runs and count them in the run accounting. In every campaign it refuses to build if an accepted run has the wrong engine or fails its required checks; runs the simulator rejected are counted and listed. It then writes figures, LaTeX tables, and number macros to `build/report/generated/`.
