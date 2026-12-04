@@ -164,7 +164,7 @@ How close to expect, from a rebuild of `3.11:default` in a second data root and 
 
 A labelled side experiment (decision D33, campaign G21): CPython 3.15 `default` and `tailcall`, each linked by `ld.lld` without shuffling and with ten link-time shuffle seeds, at the original baseline and with a 4096-entry store-set table. It asks whether the tail-call gain stands out from code-placement noise. The report's addendum (`report/addendum-shuffle.tex`) gives the result.
 
-It was run once, on 2026-12-04, from commit `4cf9185` in the lab's data root. The two `-lld` references and seeds 1–3 were built on 2026-11-29 and reused; seeds 4–10 were built on 2026-12-04 with the same builder image. This was not a rerun from a fresh data root; "How close to expect" below says what a partial rebuild showed.
+It was run once, on 2026-12-04, in the lab's data root, with the campaign file, build recipes and scripts as they are in this repository. The two `-lld` references and seeds 1–3 were built on 2026-11-29 and reused; seeds 4–10 were built on 2026-12-04 with the same builder image. This was not a rerun from a fresh data root; "How close to expect" below says what a partial rebuild showed.
 
 1. Build the 22 binaries (1–2 minutes each with `JOBS=6`). `build_cpython.sh` deletes and rebuilds every build it is given, so in a data root that already holds some of them name only the missing ones:
 
