@@ -62,11 +62,15 @@ Campaigns (one JSON file each in `configs/experiments/`):
 
 ```sh
 scripts/run_queue.py plan   configs/experiments/baseline.json
-scripts/run_queue.py run    configs/experiments/baseline.json --jobs 14
+scripts/run_queue.py run    configs/experiments/baseline.json --jobs 14 --only __3.15-
 scripts/run_queue.py status configs/experiments/baseline.json
 ```
 
-A run whose directory already has a `manifest.json` is not run again, so use a fresh data root to repeat finished runs. Every `run_queue.py` action, including `status`, writes `queue.json` into the data root.
+`--only __3.15-` runs only the CPython 3.15 part of the campaign, which is all the builds above cover. `plan` and `status` ignore `--only` and count all 312 runs. To run the whole file, first build every version with `scripts/build_cpython.sh all`. That command does not build control variants, so name those yourself (for example `3.15:default-clang19` for `p1-indirect`).
+
+A run whose directory already has a `manifest.json` is not run again. Use a fresh data root to repeat accepted runs. A run whose binary was missing is recorded as `rejected`, and later runs skip it too unless you add `--retry-rejected`.
+
+Every `run_queue.py` action, including `status`, writes `queue.json` into the data root.
 
 Times measured on 2026-12-03 on a 16-core, 23 GB WSL2 host (some steps overlapped):
 
@@ -90,21 +94,23 @@ These steps were checked on 2026-12-03 at commit `9f1aaa8`, with rebuilt images 
 1. Build both images (the CPython one needs the extra LLVM 19 download above).
 2. C smoke test as documented; Python smoke test with the loop above.
 3. Build 3.15 `default`, `tailcall`, `jit` and `default-switch`. Their `build-manifest.json` inputs match the original builds.
-4. Rerun 96 campaign runs (3.15, repeat `r0`, all eight kernels, only the engines and points in the table), using restricted copies of the campaign files kept outside the repository. All were accepted, and the workload hash gate passed.
+4. Rerun 112 campaign runs (3.15, repeat `r0`, all eight kernels, only the engines and points in the table), using restricted copies of the campaign files kept outside the repository. All were accepted, and the workload hash gate passed.
 5. `make report-docker` on the original runs gave a byte-identical PDF, and `make report-check` reported 156 macros with 0 problems.
 
 How close to expect:
 
-- **Same CPython binaries, rebuilt gem5 image:** all 96 runs matched the originals in every counter recorded in `key_stats`, cycles included.
-- **Rebuilt CPython binaries:** all 96 ROI instruction counts matched exactly (for example 43,708,127 for 3.15 `default` on deltablue in `baseline-v1`). Cycles did not: the median difference was 0.015% and the largest 0.63%. Eight-kernel ratios moved by at most about 0.001, which can change the third decimal.
+- **Same CPython binaries, rebuilt gem5 image:** all 112 runs matched the originals in every counter recorded in `key_stats`, cycles included.
+- **Rebuilt CPython binaries:** all 112 ROI instruction counts matched exactly (for example 43,708,127 for 3.15 `default` on deltablue in `baseline-v1`). Cycles did not: the median absolute difference was 0.016% and the largest 0.63%. Eight-kernel ratios moved by at most about 0.001, which can change the third decimal.
 - **Python smoke runs** (whole process, not a region of interest): two sets run with the same binaries and image had identical instruction counts, but cycles differed by up to 0.033%. The cause was not investigated.
 
 Cycle ratios are for CPython 3.15, geometric mean over the eight standard kernels.
 
+Several of these campaign files also cover versions other than 3.15, so add `--only __3.15-` here too, or build every version first. `p1-indirect` also needs `3.15:default-clang19`, and `p1-switch-v1` needs `3.15:default-switch`. After building a missing binary, use `--retry-rejected` to try its rejected runs again.
+
 | Result | Campaign files | Expected | Rebuilt binaries | Original binaries |
 | --- | --- | --- | --- | --- |
 | JIT on / off, baseline core | `baseline` | 0.928 | 0.928 | 0.928 |
-| JIT on / off, L1I 128 KiB | `p4-l1i-large-v1` (JIT on), `p4-l1i-jitoff-fill-v1` (JIT off), `p4-l1i-rest-v1` (go, spectral_norm) | 0.780 | not rerun | not rerun |
+| JIT on / off, L1I 128 KiB | `p4-l1i-large-v1` (JIT on), `p4-l1i-jitoff-fill-v1` (JIT off), `p4-l1i-rest-v1` (go, spectral_norm) | 0.780 | 0.780 | 0.780 |
 | JIT on / off, ITTAGE | `p1-indirect` (`ind-ittage`) | 0.999 | 0.998 | 0.999 |
 | JIT on / off, ITTAGE and L1I 128 KiB | `b1-ittage-l1i-v1`, `b4-ittage-l1i128-rest-v2` | 0.829 | 0.829 | 0.829 |
 | `default-switch` / `default`, no indirect predictor | `p1-switch-v1` over `p1-indirect` (`ind-none`) | 1.262 | 1.262 | 1.262 |

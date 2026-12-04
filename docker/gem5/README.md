@@ -47,7 +47,7 @@ With the commands above (guest path `/work/build/benchmarks/smoke/collatz`) the 
 
 ## Known limits
 
-- **amd64 pinning is not complete.** `ca-certificates` is installed from the live mirror before apt switches to the snapshot. An image rebuilt on 2026-12-03 had newer `ca-certificates`, `openssl` and `libssl3t64` than the one built on 2026-11-28; every other package and the rest of `image.json` (apart from `built_at`) matched, and 96 campaign runs with the same guest binaries gave identical counters on both.
+- **amd64 pinning is not complete.** `ca-certificates` is installed from the live mirror before apt switches to the snapshot. An image rebuilt on 2026-12-03 had newer `ca-certificates`, `openssl` and `libssl3t64` than the one built on 2026-11-28; every other package and the rest of `image.json` (apart from `built_at`) matched, and 112 campaign runs with the same guest binaries gave identical counters on both.
 - **arm64 package pinning.** `snapshot.ubuntu.com` does not serve `ubuntu-ports` (it returned HTTP 401 on 2026-11-06), so arm64 builds take packages from the live mirror. Rebuilding later can pick up newer Ubuntu point releases of the host compiler or libraries. The exact versions used are in `apt-packages.tsv`; compare them before treating two image builds as identical. The guest binaries and gem5 source do not depend on this, but the gem5 host binary does.
 - **Images built on different host architectures are different images.** An amd64-built and an arm64-built image compile gem5 with different host compilers. Keep all comparative runs on one image ID.
 - `gem5.opt` keeps assertions and debug flags (useful for checking JIT execution with `--debug-flags`); it is slower than `gem5.fast`. Switching variants requires a decision-log entry.
