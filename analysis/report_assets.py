@@ -43,6 +43,7 @@ import matplotlib.pyplot as plt  # noqa: E402
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import cs263stats  # noqa: E402
 import report_py311  # noqa: E402
+import shuffle_layouts  # noqa: E402
 
 REPO = Path(__file__).resolve().parent.parent
 VERSIONS = ["3.12", "3.13", "3.14", "3.15"]
@@ -653,6 +654,12 @@ def main():
         put(f"{pre}Accepted", str(len(lcamp.rows)))
         put(f"{pre}Rejected", str(len(lcamp.rejected)))
         put(f"{pre}Retried", str(len(lcamp.retried)))
+
+    # ---------------- random function orders for the tail-call comparison (G21; D33): analysis/shuffle_layouts.py
+    ls = cfg.get("layout_shuffle")
+    if ls:
+        shuffle_layouts.report(ls, Campaign(raw, ls["campaign"], checks, opts.draft), campaign_named, data, out, put,
+                               sys.modules[__name__], opts.draft)
 
     # ---------------- layout control for the JIT (G6): jit-fa32 / jit-fa64, each with the JIT off and on
     lj = cfg.get("layout_jit")

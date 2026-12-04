@@ -1171,5 +1171,62 @@
       "p12-lq-v1-py311",
       "p13-l1i-assoc-v1-py311"
     ]
+  },
+  "layout_shuffle": {
+    "note": "G21 (D33): random function orders for the tail-call comparison; analysis/shuffle_layouts.py. 'std' names the runs of the standard GNU ld builds at each point and 'align' the campaign with the -falign-functions rebuilds there (the matched pairs under test). 'expect_verdict' is the verdict report/addendum-shuffle.tex was written for; the generator refuses to build if the data give another.",
+    "campaign": "l10-layout-shuffle-seeds-v1",
+    "prefix": "Shuf",
+    "version": "3.15",
+    "seeds": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10
+    ],
+    "static": "analysis/g21/static.json",
+    "points": [
+      {
+        "id": "baseline",
+        "key": "Base",
+        "label": "original baseline (store-set table 1024)",
+        "short": "baseline",
+        "std": [
+          {
+            "campaign": "baseline-v1",
+            "point": "baseline"
+          }
+        ],
+        "align": {
+          "campaign": "l1-layout-baseline-v1",
+          "point": "baseline"
+        }
+      },
+      {
+        "id": "ss-ssit4096",
+        "key": "Ssit",
+        "label": "store-set table 4096",
+        "short": "SSIT 4096",
+        "std": [
+          {
+            "campaign": "p11-storeset-v1",
+            "point": "ss-ssit4096"
+          },
+          {
+            "campaign": "p11-storeset-rest-v1",
+            "point": "ss-ssit4096"
+          }
+        ],
+        "align": {
+          "campaign": "l5-layout-ssit4096-v1",
+          "point": "ss-ssit4096"
+        }
+      }
+    ]
   }
 }
