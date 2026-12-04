@@ -34,27 +34,17 @@ scripts/run_gem5.py --label smoke-collatz --binary build/benchmarks/smoke/collat
     --expected-stdout benchmarks/smoke/expected_stdout.txt -- 20000
 ```
 
-CPython builder image and engines. `build_cpython_image.sh` downloads the LLVM 21 tarball but not the LLVM 19 one the image also needs, so fetch that first (the image build checks its SHA-256):
+CPython builder image and engines:
 
 ```sh
-mkdir -p "$CS263_DATA/downloads/llvm"
-curl -fL --retry 5 -o "$CS263_DATA/downloads/llvm/LLVM-19.1.7-Linux-X64.tar.xz" \
-    https://github.com/llvm/llvm-project/releases/download/llvmorg-19.1.7/LLVM-19.1.7-Linux-X64.tar.xz
 scripts/build_cpython_image.sh          # tag: cs263-cpython-build:llvm21.1.8-amd64
 scripts/build_cpython.sh 3.15:default 3.15:tailcall 3.15:jit 3.15:default-switch
 ```
 
-Four-engine Python smoke test. `scripts/run_python_smoke.sh` currently fails with `binary not found` (it looks for the old `build/cpython/<variant>/` layout), so run the four simulations directly:
+Four-engine Python smoke test (the four simulations run in parallel):
 
-```bash
-for cfg in default:default:0 tailcall:tailcall:0 jit-off:jit:0 jit-on:jit:1; do
-  IFS=: read -r engine variant jit <<<"$cfg"
-  scripts/run_gem5.py --label "pysmoke-$engine-o3" --engine "cpython-$engine" \
-      --binary "$CS263_DATA/build/cpython/3.15/$variant/install/bin/python3.15" \
-      --expected-stdout benchmarks/python-smoke/expected_stdout.txt \
-      --env PYTHONHASHSEED=0 --env "PYTHON_JIT=$jit" \
-      -- -S -s -B -P /work/benchmarks/python-smoke/collatz.py 2000 &
-done; wait
+```sh
+scripts/run_python_smoke.sh o3
 analysis/summarize_runs.py "$CS263_DATA"/results/raw/*-pysmoke-*-o3
 ```
 
@@ -91,8 +81,8 @@ See [docker/gem5/README.md](docker/gem5/README.md) and [docker/cpython-build/REA
 
 These steps were checked on 2026-12-03 at commit `9f1aaa8`, with rebuilt images and a fresh data root:
 
-1. Build both images (the CPython one needs the extra LLVM 19 download above).
-2. C smoke test as documented; Python smoke test with the loop above.
+1. Build both images. At that commit `build_cpython_image.sh` did not download the LLVM 19 tarball, so it was fetched by hand first.
+2. C smoke test as documented. At that commit `run_python_smoke.sh` looked for builds in the wrong place, so the Python smoke test ran its four `run_gem5.py` commands directly.
 3. Build 3.15 `default`, `tailcall`, `jit` and `default-switch`. Their `build-manifest.json` inputs match the original builds.
 4. Rerun 112 campaign runs (3.15, repeat `r0`, all eight kernels, only the engines and points in the table), using restricted copies of the campaign files kept outside the repository. All were accepted, and the workload hash gate passed.
 5. `make report-docker` on the original runs gave a byte-identical PDF, and `make report-check` reported 156 macros with 0 problems.

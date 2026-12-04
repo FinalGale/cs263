@@ -14,7 +14,7 @@
 # mounts the repository at /work and the data root at its own host path.
 # See docs/decisions.md (D1, D3, D4, D8).
 #
-# Build (needs BuildKit/buildx; the LLVM tarball is fetched on the host first
+# Build (needs BuildKit/buildx; both LLVM tarballs are fetched on the host first
 # by scripts/build_cpython_image.sh and passed as a named build context):
 #   docker build --build-context llvm=$CS263_DATA/downloads/llvm \
 #       -t cs263-cpython-build:llvm21.1.8-amd64 docker/cpython-build
