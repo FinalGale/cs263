@@ -43,7 +43,7 @@ The second is needed because the \RRTailFifteenCyclePct\% of Finding~3 was measu
 Every shuffled build runs the same code as its reference: the dispatch count in the measured region differs by at most \ShufDispMax, the instruction count by at most \ShufInstMaxPct\%, and each binary retires the same number of instructions at both hardware points on all \ShufGateCells{} binary and kernel combinations.
 \ShufNDefault{} default and \ShufNTailCall{} tail-call orders pass this acceptance test and enter the result.
 
-\paragraph{The rule, fixed before the first run.}
+\paragraph{The rule, fixed before any shuffled build ran.}
 For one build, take the geometric mean of its cycles over the eight kernels.
 The estimate is the ratio of the tail-call builds' geometric mean of that quantity to the default builds'.
 Its uncertainty is given two ways: an interval of two standard errors, from the spread of each engine's builds, and an exact permutation test, which asks in how many of the \ShufSsitPermSplits{} ways of dividing the twenty builds into two groups of ten the groups differ by at least as much as the engines do.
@@ -106,7 +106,7 @@ Across the ten random orders a kernel's cycles range by a median of \ShufBaseSpr
 A range grows with the number of layouts, so it is not comparable with the three alignment settings of Table~\ref{tab:layout} as it stands.
 Averaged over every choice of three of the ten orders the medians are \ShufBaseTripleDefaultMedian\% and \ShufBaseTripleTailCallMedian\%, against \LayCtlDefaultSpreadMedian\% and \LayCtlTailCallSpreadMedian\% for the three alignment settings; with the larger store-set table they are \ShufSsitTripleDefaultMedian\% and \ShufSsitTripleTailCallMedian\%, against \LaySsitDefaultSpreadMedian\% and \LaySsitTailCallSpreadMedian\%.
 On the baseline random function orders give a band of the size that alignment gave; with the larger table they give a narrower one.
-It is placement and not different work: between orders the instruction count of a kernel differs by at most \ShufInstMaxPct\%.
+It is placement and not different work: between a random order and the reference build the instruction count of a kernel differs by at most \ShufInstMaxPct\%.
 
 Two observations on the reference builds.
 The change of linker alone is small: the unshuffled \texttt{-lld} builds take \ShufBaseLldVsStdDefault{} (default) and \ShufBaseLldVsStdTailCall{} (tail-call) of the cycles of the standard GNU~ld builds on the baseline, and \ShufSsitLldVsStdDefault{} and \ShufSsitLldVsStdTailCall{} with the larger table.
@@ -127,7 +127,7 @@ The limits are these.
 \begin{itemize}
   \item \textbf{A different linker.} The builds are linked by \texttt{ld.lld} with one section per function, so their levels are not those of the standard builds, and no standard result is replaced.
   \item \textbf{The two engines are not shuffled alike.} For default the handlers live inside one function, which the shuffle moves as a whole (it starts at \ShufEvalOffsetsDefault{} different offsets within a page in the ten builds) and cannot reorder; for tail-call every handler is placed anew. The wider spread of the tail-call builds is consistent with that.
-  \item \textbf{Function order only.} Block order inside a function, data layout and the heap are untouched, and about \ShufAdjKeptMinPct\% of neighbouring function pairs stay neighbours, because object files that were not compiled with one section per function (the C library) move as blocks.
+  \item \textbf{Function order only, by design.} Block order inside a function is untouched, and about \ShufAdjKeptMinPct\% of neighbouring function pairs stay neighbours, because object files that were not compiled with one section per function (the C library) move as blocks. Data is not held fixed: the padding between functions depends on their order, so the size of the code, and with it the addresses of the data sections behind it, differ between builds. That is the likely source of the instruction-count differences of at most \ShufInstMaxPct\%, on kernels whose paths depend on addresses.
   \item \textbf{Ten orders per engine.} The interval is two standard errors from ten builds each; the permutation test does not depend on that approximation and agrees with it.
   \item \textbf{Scope.} CPython 3.15, one compiler, one simulated core, eight kernels, no PGO. The 3.14 comparison, which Finding~3 reads as level, was not sampled this way and still rests on three alignment settings.
 \end{itemize}
