@@ -4,8 +4,8 @@ Called by analysis/report_assets.py after it has written its own tables. It
 reads the campaigns listed under "py311" in analysis/report_config.json; each
 mirrors one campaign that ran CPython 3.12 (same points, kernels and layout
 repeats). It only adds: a 3.11 row at the top of the existing per-release
-tables, the 3.11 dispatch counts in the build table, two new tables
-(tab-py311-releases, tab-py311-points) and macros whose names contain
+tables, the 3.11 dispatch counts in the build table, three new tables
+(tab-py311-releases, tab-py311-detail, tab-py311-points) and macros whose names contain
 "Eleven". No 3.11 run enters any other number.
 
 Refuses to build if a 3.11 run's resolved hardware differs from the matching
@@ -127,6 +127,19 @@ def add(g, *, cfg, raw, data, out, checks, draft, base, sweeps, put):
         ["Default", "Speedup", "Insts", "IPC", "Dir.\\ MPKI", "Ind.\\ MPKI", "L1I MPKI", "L1D MPKI", "L2 MPKI"], rel_rows,
         note="Baseline core, eight kernels, r0. Speedup: geomean of cycles of 3.12 default / cycles of the release's default. "
              "Insts: geomean of measured instructions relative to 3.12. Other columns: mean over the kernels."))
+
+    # ---------------- new table: absolute counts behind the 3.11 over 3.12 speedup
+    det = []
+    for b, a, e, s in zip(benches_all, rows12, rows11, speed):
+        if a is None or e is None:
+            continue
+        det.append([tt(b.replace("_", " ")), f2(e["insts"] / 1e6, ".1f"), f2(e["cycles"] / 1e6, ".1f"), f2(e["ipc"]),
+                    f2(a["insts"] / 1e6, ".1f"), f2(a["cycles"] / 1e6, ".1f"), f2(a["ipc"]), f2(s, ".3f")])
+    g.write(out, "tab-py311-detail.tex", g.table(
+        "@{}lrrrrrrr@{}",
+        ["Benchmark", "3.11 Minsts", "3.11 Mcycles", "3.11 IPC", "3.12 Minsts", "3.12 Mcycles", "3.12 IPC",
+         "Speedup"], det,
+        note="Absolute counts per measured region, baseline core, r0. Speedup: cycles of 3.12 / cycles of 3.11."))
 
     # ---------------- 3.11 rows in the sweep tables
     for sw, camp in sweeps:
