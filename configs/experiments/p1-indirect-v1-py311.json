@@ -1,0 +1,17 @@
+{
+  "name": "p1-indirect-v1-py311",
+  "description": "CPython 3.11.18 default added to p1-indirect-v1: the same hardware points, kernels and layout repeats that campaign ran for CPython 3.12 (decision D32). Mirrors configs/experiments/p1-indirect.json; 3.11 has no tail-call interpreter and no JIT.",
+  "mirrors": "p1-indirect-v1",
+  "hardware": "configs/hardware/baseline.json",
+  "suite": "benchmarks/pyperf/suite.json",
+  "baseline_campaign": "baseline-v1-py311",
+  "versions": ["3.11"],
+  "points": [
+    {"id": "ind-none", "parameter": "indirect predictor", "value": "none (BTB only)", "set": ["branch_predictor.indirect.class=none", "branch_predictor.indirect.params={}"]},
+    {"id": "ind-simple1024x4", "parameter": "indirect predictor", "value": "SimpleIndirect 1024x4", "set": ["branch_predictor.indirect.params.indirectSets=1024", "branch_predictor.indirect.params.indirectWays=4"]},
+    {"id": "ind-ittage", "parameter": "indirect predictor", "value": "ITTAGE (64 KB)", "set": ["branch_predictor.indirect.class=ITTAGE", "branch_predictor.indirect.params={}"]}
+  ],
+  "repeats": [
+    {"id": "r0", "pad": 0}
+  ]
+}
