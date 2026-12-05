@@ -238,7 +238,7 @@ def add(g, *, cfg, raw, data, out, checks, draft, base, sweeps, put):
         top = max(moves)
         put("PadInstsMaxPctEleven", f"{top[0]:.1f}")
         put("PadInstsMaxWhatEleven", tt(top[1]))
-        put("PadInstsOtherMaxPctEleven", f"{sorted(moves)[-2][0]:.2f}")
+        put("PadInstsOtherMaxPctEleven", f2(sorted(moves)[-2][0] if len(moves) > 1 else None))
     spreads = []
     for b in benches_all:
         cyc = [eleven("baseline-v1", "baseline", b, r) for r in reps]
