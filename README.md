@@ -276,6 +276,52 @@ Measured on 2026-12-05 UTC on the 16-core host with no other simulations: one pi
 
 How close to expect: the same binaries and image should reproduce every counter, as the check of 2026-12-03 found for other campaigns; that was not repeated for this one. With rebuilt 3.15 binaries that check found identical instruction counts and cycles within 0.63% on the campaigns it reran; fetch-4 was not among them.
 
+#### Switch dispatch at fetch 4 (added after the results above)
+
+Decision D35, campaign `p9-fetchwidth-switch-v1`: the `default-switch` build (3.15 `default` configured `--without-computed-gotos`) with a 4-wide fetch stage, 8 runs. It was added after the results above were seen, under the same definitions and margins. Its fetch-8 reference is the `baseline` point of `p1-switch-v1`. It was run once, on 2026-12-05 UTC, in the lab's data root with the existing build, and was not rerun from a fresh data root.
+
+These steps come on top of steps 1 to 4 above, with the same `CS263_DATA`:
+
+1. Build the variant. As above, this deletes and rebuilds it, so skip this in a data root that already has it:
+
+   ```sh
+   scripts/build_cpython.sh 3.15:default-switch
+   ```
+
+2. The fetch-8 reference, in a data root without it (8 runs):
+
+   ```sh
+   scripts/run_queue.py run configs/experiments/p1-switch-v1.json --jobs 8 --only baseline__
+   ```
+
+3. Run the campaign:
+
+   ```sh
+   scripts/run_queue.py run    configs/experiments/p9-fetchwidth-switch-v1.json --jobs 8
+   scripts/run_queue.py status configs/experiments/p9-fetchwidth-switch-v1.json   # expected: accepted=8
+   ```
+
+`make report-docker` reads all of `p1-switch-v1` (32 runs, the report's switch-dispatch section), so run that campaign without `--only` before building the report.
+
+Expected values, as measured. Speedups as above; the place is the position of `default-switch` among the five configurations (1 fastest).
+
+| `default-switch` | Eight kernels, fetch 8 | Eight kernels, fetch 4 | Three kernels, fetch 8 | Three kernels, fetch 4 |
+| --- | --- | --- | --- | --- |
+| Speedup over `default` | 0.916 | 0.898 | 0.952 | 0.905 |
+| Place of five | 5 | 5 | 5 | 5 |
+
+| Per kernel | `nbody` | `spectral_norm` | `fannkuch` | `nqueens` | `richards` | `deltablue` | `raytrace` | `go` |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Speedup, fetch 8 | 0.989 | 1.041 | 0.838 | 0.917 | 0.858 | 0.944 | 0.921 | 0.839 |
+| Speedup, fetch 4 | 0.881 | 0.977 | 0.861 | 0.898 | 0.868 | 0.934 | 0.937 | 0.840 |
+| Place, fetch 8 / 4 | 5 / 5 | 4 / 5 | 5 / 5 | 4 / 4 | 5 / 5 | 4 / 5 | 4 / 4 | 5 / 5 |
+
+Cycles at fetch 4 over fetch 8 are 1.336 over eight kernels and 1.453 over the three. Switch's place does not change in either geometric mean; the two per-kernel changes are within the 5% margin.
+
+Gates, as measured: 8 accepted, 0 rejected; every run retires exactly the instruction count of its `p1-switch-v1` `baseline` `r0` run (for example 43,010,926 on `nbody`); at most 4 instructions fetched in any cycle; the same binary as the reference (SHA-256 `056a18dd…cdb36`). Seven of the eight manifests record the repository as dirty: `analysis/report_fetchwidth.py` and `analysis/report_config.json` were being edited while they ran, and neither is read by a simulation.
+
+Measured with no other simulations on the host: one pilot run in 3.9 min, then 7 runs at `--jobs 8`; median 5.4 host minutes a run, range 2.9 to 7.8.
+
 ## Report
 
 `make report` builds `build/report/report.pdf` from saved runs. It needs Python 3.10+ and a TeX distribution with `latexmk`. `make report-docker` does the same inside a pinned TeX image, which `make report-image` builds once:
@@ -291,7 +337,7 @@ make report-docker CS263_DATA=/path/to/cs263-data   # data root is mounted read-
 2. Runs `analysis/report_assets.py`. It reads the campaigns listed in `analysis/report_config.json`. Without `--draft` it refuses to build if a run of the baseline, sweep, JIT-off, layout-control, JIT-layout, CPython 3.11, random function-order or fetch-width campaigns is missing; the other side campaigns tolerate pending runs and count them in the run accounting. In every campaign it refuses to build if an accepted run has the wrong engine or fails its required checks; runs the simulator rejected are counted and listed. It then writes figures, LaTeX tables, and number macros to `build/report/generated/`.
 3. Compiles `report/report.tex` with `latexmk`. The report types no measured values. Its tables, figures and most numbers come from the generated macros. The cycle ratios quoted in the main text come from `report/numbers-research.tex`, which copies figures from the research report of the analysis phase (v1.40, kept outside this repository and pinned there by its SHA-256).
 
-`report/report.tex` holds the main text, organised around the research question and four findings. `report/appendix-campaigns.tex` holds the campaign-by-campaign record, with its prose in `report/results-*.tex`. `report/addendum-shuffle.tex` holds the addendum on random function orders, added after the draft; its tables, figure and numbers are written by `analysis/shuffle_layouts.py`, which `analysis/report_assets.py` calls. `report/addendum-fetchwidth.tex` holds the second addendum, on a 4-wide fetch stage; its tables and numbers are written by `analysis/report_fetchwidth.py`.
+`report/report.tex` holds the main text, organised around the research question and four findings. `report/appendix-campaigns.tex` holds the campaign-by-campaign record, with its prose in `report/results-*.tex`. `report/addendum-shuffle.tex` holds the addendum on random function orders, added after the draft; its tables, figure and numbers are written by `analysis/shuffle_layouts.py`, which `analysis/report_assets.py` calls. `report/addendum-fetchwidth.tex` holds the second addendum, on a 4-wide fetch stage; its tables and numbers, including the switch-dispatch rows added afterwards, are written by `analysis/report_fetchwidth.py`.
 
 `make report-check RESEARCH_REPORT=/path/to/report.md` checks every value in `report/numbers-research.tex` against the line of the research report it was copied from.
 

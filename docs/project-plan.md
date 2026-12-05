@@ -19,6 +19,7 @@ The initial comparison is within one CPython release. It cannot by itself establ
 
 ## Status
 
+- 2026-12-05 (UTC): Switch dispatch (`default-switch`) was added to the fetch-width addendum, after its first results (`p9-fetchwidth-switch-v1`, 8 runs, all accepted, D35). It is last of the five configurations at both fetch widths; no earlier number changed.
 - 2026-12-05 (UTC): The last side entry left unrun on 2026-11-29, the fetch-width point (G19, `p9-fetchwidth-v1`, 32 runs, all accepted, D34), was run and added to the report as a second addendum. No change of engine order is resolved with a 4-wide fetch; the leads over `default` shrink on the three kernels the campaign is read on, much of `tailcall`'s share of that being the store-set artifact (1.077; 1.032 with a larger table at fetch 8; 1.013 at fetch 4). No earlier result changed.
 - 2026-12-04: CPython 3.11, one of the three side entries not run during the study, was measured afterwards at every hardware point 3.12 ran (182 runs, all accepted; D32) and added to the report as a labelled addition.
 - 2026-12-04: One of the three side entries left unrun on 2026-11-29, random function-order layouts for the tail-call comparison, was run with ten seeds per engine (G21, `l10-layout-shuffle-seeds-v1`, 352 runs, D33). The 3.15 tail-call gain survives: 0.980 of default's cycles (two standard errors 0.968–0.991) with the store-set artifact removed. It is reported as an addendum to the report draft; no earlier result changed.
