@@ -581,3 +581,23 @@ The captain decided that the research agent chooses the next sweeps and that the
 - **Not expected:** memory-order violations are lower at fetch 4 in all 32 cells (cause not investigated). In particular the narrow fetch makes `nbody`'s memory-order violations in `default` fall from 173,585 to 24, so the store-set artifact of Finding 3 mostly disappears at width 4 and the two widths are not a clean comparison on that kernel. Checked against the existing 4096-entry store-set runs; reported as a post-hoc reference.
 - **Setbacks (report only):** the first version of the addendum renumbered every appendix table as W*n*, because the number format was changed outside a TeX group; found by comparing the PDF text with the reference build, fixed with `\begingroup`/`\endgroup`. A first draft also said `nbody`'s JIT-on lead was not the artifact; the numbers show it is partly (1.799 against 1.610), and the sentence was corrected.
 - **Not done:** `default-switch` at fetch 4 (not in the campaign); a rerun from a fresh data root; layout controls at width 4.
+
+## 2026-12-05 06:43Z — Switch dispatch at fetch 4 (D35)
+
+(2026-12-04 local time.)
+
+- **Why:** the project owner asked for the 8 runs D34 had left out, so that switch dispatch is in the fetch-width ranking.
+- **Before running:** built the report at the unchanged commit as a reference; wrote and committed the campaign and the reading rule (D35). The D34 results were already known.
+- **Runs:** `p9-fetchwidth-switch-v1`, canonical data root, hash gate on, existing `default-switch` build (same SHA-256 as in `p1-switch-v1`). One pilot on `nbody` (06:28Z) with the gates checked by hand, then 7 runs at `--jobs 8` from 06:32Z on an otherwise idle host. 8/8 accepted, no retries; median 5.4 host minutes.
+- **Result:** switch is fifth of five at both widths, over eight and over three kernels. Its eight-kernel speedup at fetch 8 (0.916) equals the G10 figure the report already prints.
+- **Provenance flaw:** I edited the report generator and its config while the 7 runs were going, so their manifests record a dirty tree. Neither file is read by a simulation; the runs were kept as they are.
+- **Report:** a labelled subsection at the end of the fetch-width addendum (tables W4 and W5), one run-accounting line and one changed sentence in its setup. All earlier macros, tables and figures are byte-identical; `make report-docker` and `make report-draft` pass, `make report-check`: 156 macros, 0 problems.
+- **Not done:** switch with the 4096-entry store-set table; a rerun from a fresh data root.
+
+## 2026-12-05 07:15Z — Switch dispatch at fetch 4, second version (D35)
+
+- **Why:** the project owner asked for the review notes on the pull request to be fixed before merging: a hardcoded repeat and an unused argument in `add_switch`, a `--` printed as one dash in the new addendum text, and the dirty tree recorded by 7 of the 8 v1 manifests.
+- **Fixed:** the two code notes; the dash in the new subsection (`-{}-`). The same markup elsewhere in the report predates this work and was left.
+- **Runs:** `p9-fetchwidth-switch-v2`, the same 8 runs, from commit `d06b287` with a clean tree and no tracked file edited while they ran (07:06Z to 07:14Z, `--jobs 8`). 8/8 accepted.
+- **Against v1:** identical cycles, instructions, every other non-`host*` statistic, program output and resolved hardware in all 8 runs. v1 kept; its files' checksums are unchanged.
+- **Later the same day:** the project owner's "fix everything" was extended to the older option names: every literal `--` inside `\texttt` in `report/` is now written `-{}-` (10 places in 5 files), so the PDF prints both hyphens. Typography only; `--` used for ranges stays an en dash.

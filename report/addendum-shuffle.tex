@@ -32,7 +32,7 @@ An alignment setting is a placement policy with a systematic effect, not a rando
 The random function orders that Section~\ref{sec:notdone} lists as built and never run were therefore run, with ten orders per engine instead of the three first planned.
 
 \paragraph{Builds.}
-For each of 3.15 default and tail-call there is one \emph{reference} build, compiled with \texttt{-ffunction-sections} and linked by \texttt{ld.lld} (\ShufLinker) instead of GNU~ld, and \ShufSeeds{} builds that add \texttt{--shuffle-sections=.text*=}$s$ for the seeds $s = 1$ to \ShufSeeds, which makes the linker place the functions in a random order: \ShufBuilds{} builds, the same source, compiler and flags as the standard builds otherwise.
+For each of 3.15 default and tail-call there is one \emph{reference} build, compiled with \texttt{-ffunction-sections} and linked by \texttt{ld.lld} (\ShufLinker) instead of GNU~ld, and \ShufSeeds{} builds that add \texttt{-{}-shuffle-sections=.text*=}$s$ for the seeds $s = 1$ to \ShufSeeds, which makes the linker place the functions in a random order: \ShufBuilds{} builds, the same source, compiler and flags as the standard builds otherwise.
 Before any simulation, \ShufStaticPass{} passed a static check against the reference of the same engine: the same dispatch structure and eval-loop size, a function order that differs from the reference and from every other seed, and a build manifest that differs in the linker flags alone.
 A seed is not a treatment shared by the two engines. They have different function lists (\ShufFunctionsDefault{} and \ShufFunctionsTailCall{} functions), so seed $s$ orders them unrelatedly.
 

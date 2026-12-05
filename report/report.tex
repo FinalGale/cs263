@@ -15,7 +15,7 @@
 %      analysis/shuffle_layouts.py), which are tail-call / default cycle
 %      ratios. The second addendum's macros (\Fetch*, written by
 %      analysis/report_fetchwidth.py) use the speedup convention, except
-%      \FetchSens*, \FetchJit* and \FetchSsitJit*, which are cycle ratios.
+%      \FetchSens*, \FetchSwitchSens*, \FetchJit* and \FetchSsitJit*, which are cycle ratios.
 %   2. Macros in numbers-research.tex (prefix \RR), each copied from one line
 %      of the research report v1.40 and checked by
 %      analysis/check_report_numbers.py. These use the CYCLE-RATIO convention
@@ -141,10 +141,10 @@ Beyond the standard builds, labelled \emph{control builds} each change one thing
 Control build & Single change from the standard build & Used in \\
 \midrule
 \texttt{default-clang19} (3.15) & C compiler clang 19.1.7 (merges dispatch) & Section~\ref{sec:f-dispatch} \\
-\texttt{default-switch} (3.15) & \texttt{--without-computed-gotos} & Section~\ref{sec:f-dispatch} \\
+\texttt{default-switch} (3.15) & \texttt{-{}-without-computed-gotos} & Section~\ref{sec:f-dispatch} \\
 \texttt{*-fa32}, \texttt{*-fa64}, \texttt{jit-fa128} (3.15, 3.14) & \texttt{CFLAGS=-falign-functions=}$N$ & Sections~\ref{sec:f-tailcall}, \ref{sec:f-layout}, \ref{sec:f-jit} \\
-\texttt{*-pgo} (3.15, 3.14) & \texttt{--enable-optimizations} (PGO, no LTO) & Sections~\ref{sec:f-jit}, \ref{sec:f-tailcall} \\
-\texttt{*-nofp} (3.15) & \texttt{--without-frame-pointers} & Section~\ref{sec:f-tailcall} \\
+\texttt{*-pgo} (3.15, 3.14) & \texttt{-{}-enable-optimizations} (PGO, no LTO) & Sections~\ref{sec:f-jit}, \ref{sec:f-tailcall} \\
+\texttt{*-nofp} (3.15) & \texttt{-{}-without-frame-pointers} & Section~\ref{sec:f-tailcall} \\
 \texttt{*-lld}, \texttt{*-shuf}$N$ (3.15) & linker \texttt{ld.lld}; \texttt{shuf}$N$: random function order & Section~\ref{sec:shuffle} \\
 \bottomrule
 \end{tabular}
@@ -402,7 +402,7 @@ A reported interpreter speedup can be a compiler-and-predictor interaction, and 
 The published 3.14 tail-call speedup was first reported as \RRTailReportedFirst\% and later corrected, after Elhage (2025) found that the comparison build had been compiled by a clang release that merges computed-goto dispatch into very few indirect jumps.
 We built that situation twice.
 The clang-19 control build of 3.15 default has \CzDefaultClangNineteenFifteen{} dispatch site in its eval loop, against \CzDefaultFifteen{} for the standard build.
-Because that control differs by a whole compiler version, a second control, \texttt{default-switch}, was built with the project's own compiler and \texttt{--without-computed-gotos}; it also has \CzSwitchSites{} site.
+Because that control differs by a whole compiler version, a second control, \texttt{default-switch}, was built with the project's own compiler and \texttt{-{}-without-computed-gotos}; it also has \CzSwitchSites{} site.
 The switch build executes exactly the same number of dispatches as default (ratio \SwDBaseDisp) and \SwDBaseInsts{} times the instructions, the extra being the switch's bound check and table jump.
 
 \begin{table}[H]
@@ -784,6 +784,7 @@ G6 (layout, JIT builds): \LayJitRuns{} planned, \LayJitAccepted{} accepted, \Lay
 G16 v2 (JIT layout at four points, rerun on the restored workload): \LayJpRuns{} planned, \LayJpAccepted{} accepted, \LayJpRejected{} rejected.
 G21 (random function orders for the tail-call comparison, added after the draft; Section~\ref{sec:shuffle}): \ShufRuns{} planned, \ShufAccepted{} accepted, \ShufRejected{} rejected.
 G19 (fetch width 4, added after the draft; Section~\ref{sec:fetchwidth}): \FetchRuns{} planned, \FetchAccepted{} accepted, \FetchRejected{} rejected.
+Switch dispatch at fetch width 4 (D35, added after the first G19 results; Section~\ref{sec:fetchwidth}): \FetchSwitchRuns{} planned, \FetchSwitchAccepted{} accepted, \FetchSwitchRejected{} rejected (the second version, run from a committed tree; the first version is kept and not counted).
 G18 (validation kernels, restored workload): \ValRuns{} planned, \ValAccepted{} accepted, \ValRejected{} rejected; few-executor check: \InaRuns{} planned, \InaAccepted{} accepted.
 G17 (warm-up variant, 48 iterations): 48 planned, 48 accepted, 0 rejected.
 G11 (frame-pointer-free builds): \NofpRuns{} planned, \NofpAccepted{} accepted, \NofpRejected{} rejected.

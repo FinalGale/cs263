@@ -7,10 +7,14 @@
 % Every measured number here is a generated macro with the prefix \Fetch or a
 % generated table, written by analysis/report_fetchwidth.py (called from
 % analysis/report_assets.py) from the raw runs. Speedups are cycles of default /
-% cycles of the configuration; \FetchSens*, \FetchJit* and \FetchSsitJit* are
+% cycles of the configuration; \FetchSens*, \FetchSwitchSens*, \FetchJit* and \FetchSsitJit* are
 % cycle ratios. The wording was written for the orders, directions and the H32
 % outcome under "fetch_width"/"expect" in analysis/report_config.json; the
 % generator refuses to build if the data give different ones.
+%
+% Switch dispatch (D35, campaign p9-fetchwidth-switch-v2) was added after these
+% results, at the end of the section: macros \FetchSwitch*, tables
+% tab-fetch-switch-*, guarded by "fetch_width"/"switch"/"expect".
 \section{Addendum: does a narrower front end change the ranking?}
 \label{sec:fetchwidth}
 \begingroup
@@ -25,7 +29,7 @@ The baseline core fetches up to \FetchBaseWidth{} instructions per cycle.
 Here it fetches up to \FetchWidth, with one field changed: the decode, rename, issue and commit widths stay as they were, so this narrows the fetch stage and not the whole core.
 CPython 3.15 default, tail-call, JIT off and JIT on ran the eight kernels with the same binaries as the baseline: \FetchRuns{} runs, \FetchAccepted{} accepted, \FetchRejected{} rejected.
 Each retires exactly the instruction count of its baseline run, and no run fetched more than \FetchWidth{} instructions in a cycle.
-The \texttt{default-switch} control was not part of the campaign.
+The \texttt{default-switch} control was not part of the campaign; it was run afterwards and is reported at the end of this section.
 
 The rule for reading the result was fixed before the runs.
 The ranking is the order of the four configurations by speedup over default at the same fetch width.
@@ -99,6 +103,47 @@ Two of them are larger movements than a reshuffle of equals, both on kernels out
 One field was changed, so this says nothing about a narrower core as a whole; and one changed field is not one changed effect, since memory-order violations fall with it.
 There is one placement per build and one stack layout, and no layout control at width 4: cross-build differences of a few percent (tail-call against default, default against JIT off) are not resolved at either width.
 CPython 3.15 only, one compiler, eight kernels, no PGO, and no other fetch width.
+
+\subsection*{Switch dispatch, added after the results above}
+
+\emph{Added on 2026-12-05 (UTC), after the first fetch-width results were seen (decision D35). Nothing above uses these runs.}
+
+The \texttt{default-switch} build (3.15 \texttt{default} configured with \texttt{-{}-without-computed-gotos}, Section~\ref{sec:f-dispatch}) ran the eight kernels at width \FetchWidth{}: \FetchSwitchRuns{} runs, \FetchSwitchAccepted{} accepted, \FetchSwitchRejected{} rejected.
+Its width-8 runs are the baseline-predictor point of campaign G10.
+The acceptance checks, the definitions, the \FetchReadCount{} read kernels and the margins (\FetchMarginGeoPct\% for a geometric mean, \FetchMarginKernelPct\% for one kernel) are those above, fixed for these runs before they were made.
+No prediction was registered.
+
+\paragraph{Switch's place does not change: it is last at both widths.}
+Of the five configurations, switch is fifth over eight kernels at width 8 and at width 4, and fifth over the \FetchReadCount{} read kernels at both.
+It is more than \FetchMarginGeoPct\% away from each of the other four at both widths in both geometric means.
+Its speedup over default goes from \FetchSwitchSpBaseAll{} to \FetchSwitchSpNarrowAll{} over eight kernels and from \FetchSwitchSpBaseRead{} to \FetchSwitchSpNarrowRead{} on the read kernels.
+Its cycles grow \FetchSwitchSensAll{} and \FetchSwitchSensRead{} times, against \FetchSensDefaultAll{} and \FetchSensDefaultRead{} for default.
+
+\begin{table}[H]
+\centering\footnotesize
+\input{\GeneratedDir/tab-fetch-switch-ranking.tex}
+\caption{The ranking of Table~\ref{tab:fetchranking} with switch dispatch added (added after the first fetch-width results).}
+\label{tab:fetchswitchranking}
+\end{table}
+
+\paragraph{Per kernel.}
+Switch is fourth or fifth on every kernel at both widths; it is last on \FetchSwitchKernelsLastBase{} kernels at width 8 and on \FetchSwitchKernelsLastNarrow{} at width 4.
+Where it is fourth at width 4, on \texttt{nqueens} and \texttt{raytrace}, only JIT on is behind it.
+Its place differs between the widths on \FetchSwitchKernelsMoved{} kernels (\FetchSwitchKernelsMovedNames): on \texttt{spectral\_norm} it changes order with \FetchSwitchSwapsWithSpectralNorm{} and on \texttt{deltablue} with \FetchSwitchSwapsWithDeltablue.
+In both pairs the two are within \FetchMarginKernelPct\% of each other at one width at least, so by the rule neither is an engine effect.
+
+\begin{table}[H]
+\centering\scriptsize
+\input{\GeneratedDir/tab-fetch-switch-kernels.tex}
+\caption{Switch dispatch per kernel at both fetch widths (added after the first fetch-width results).}
+\label{tab:fetchswitchkernels}
+\end{table}
+
+\paragraph{Limits.}
+Switch's memory-order violations are also fewer at width 4 in \FetchSwitchViolFellCells{} of \FetchSwitchViolCells{} kernels.
+On \texttt{nbody} at width 8, default has \FetchViolBaseDefaultNbody{} of them and switch \FetchSwitchViolBaseNbody{} (\FetchViolNarrowDefaultNbody{} and \FetchSwitchViolNarrowNbody{} at width 4), so the store-set artifact weighs mostly on default there, which is expected to raise switch's speedup at width 8 (\FetchSwitchSpBaseNbody, against \FetchSwitchSpNarrowNbody{} at width 4).
+Switch has no run with the 4096-entry table, so how much of its fall on the read kernels is that artifact is not known.
+Switch is one build with one placement and one stack layout, like the other four.
 
 \setcounter{table}{\value{fetchsavedtable}}
 \endgroup

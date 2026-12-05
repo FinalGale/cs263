@@ -1,0 +1,30 @@
+{
+  "name": "p9-fetchwidth-switch-v1",
+  "description": "D35: switch dispatch at the G19 fetch-width point, added after the first fetch-width results. 3.15 default-switch (existing build) x all 8 kernels with fetchWidth 4, one field from the baseline (cpu.o3_params.fetchWidth). Fetch-8 reference = p1-switch-v1 point 'baseline' r0; the other four configurations come from p9-fetchwidth-v1 and baseline-v1.",
+  "hardware": "configs/hardware/baseline.json",
+  "suite": "benchmarks/pyperf/suite.json",
+  "baseline_campaign": "p1-switch-v1",
+  "versions": [
+    "3.15"
+  ],
+  "controls_only": true,
+  "controls": [
+    "default-switch"
+  ],
+  "points": [
+    {
+      "id": "fetch-4",
+      "parameter": "fetch width",
+      "value": "4 (baseline 8)",
+      "set": [
+        "cpu.o3_params.fetchWidth=4"
+      ]
+    }
+  ],
+  "repeats": [
+    {
+      "id": "r0",
+      "pad": 0
+    }
+  ]
+}

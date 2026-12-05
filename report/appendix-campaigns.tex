@@ -497,7 +497,7 @@ G1 and G2 for 3.15 are extended to 3.13 and 3.14: L1I 64 and 128~KiB from the IT
 
 \subsection{Switch dispatch with the same compiler (G10, side experiment)}
 
-A labelled control build, \texttt{default-switch}: 3.15 \texttt{default} configured with \texttt{--without-computed-gotos}, identical otherwise (decision D24).
+A labelled control build, \texttt{default-switch}: 3.15 \texttt{default} configured with \texttt{-{}-without-computed-gotos}, identical otherwise (decision D24).
 It is the classic switch-dispatch baseline of the dispatch literature, built with the project's compiler, so it removes the caveat that the clang-19 control differs in more than dispatch.
 P1's four indirect-predictor points were run on all eight kernels.
 
@@ -507,7 +507,7 @@ The G10 table is Table~\ref{tab:g10} in Section~\ref{sec:f-dispatch}.
 
 \subsection{Frame pointers (G11)}
 
-3.15 builds with frame pointers by default (PEP 831). Two control builds of 3.15, \texttt{default-nofp} and \texttt{tailcall-nofp}, are configured with \texttt{--without-frame-pointers}, everything else identical (clang~21.1.8, static, no PGO, no LTO); this is a labelled control, not a replacement for the standard engines.
+3.15 builds with frame pointers by default (PEP 831). Two control builds of 3.15, \texttt{default-nofp} and \texttt{tailcall-nofp}, are configured with \texttt{-{}-without-frame-pointers}, everything else identical (clang~21.1.8, static, no PGO, no LTO); this is a labelled control, not a replacement for the standard engines.
 
 \begin{table}[H]
 \centering\scriptsize
