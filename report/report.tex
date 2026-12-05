@@ -13,7 +13,9 @@
 %      sensitivity macros (*Sens*), which are cycle ratios of one engine at
 %      two hardware points, and the addendum's macros (\Shuf*, written by
 %      analysis/shuffle_layouts.py), which are tail-call / default cycle
-%      ratios.
+%      ratios. The second addendum's macros (\Fetch*, written by
+%      analysis/report_fetchwidth.py) use the speedup convention, except
+%      \FetchSens*, \FetchJit* and \FetchSsitJit*, which are cycle ratios.
 %   2. Macros in numbers-research.tex (prefix \RR), each copied from one line
 %      of the research report v1.40 and checked by
 %      analysis/check_report_numbers.py. These use the CYCLE-RATIO convention
@@ -79,6 +81,7 @@ Ratios below are cycles of one configuration over cycles of another, so a value 
 On the last day of simulation an edit to the benchmark harness changed the workload of several campaigns. It was found, the canonical workload was restored and put behind a hash check, and the affected campaigns were rerun as labelled second versions; nothing was deleted (Section~\ref{sec:drift}).
 Three planned side experiments were not run during the study (Section~\ref{sec:notdone}); one of them, CPython~3.11, was measured afterwards as an addition (Section~\ref{sec:py311}).
 Another, random function orders for the tail-call comparison, was run after this draft and is reported as an addendum (Section~\ref{sec:shuffle}).
+The third, a point with a 4-wide fetch stage, was also run after this draft and is a second addendum (Section~\ref{sec:fetchwidth}).
 
 \section{Question and approach}
 \label{sec:approach}
@@ -231,7 +234,7 @@ The simulations and the analysis were carried out by two automated agents workin
 Three practices from that arrangement shaped the results.
 \begin{itemize}
   \item \textbf{Two readings of every campaign.} The analysis recomputed each campaign's figures from the raw gem5 statistics and compared them with the report generator's. The two agree where they overlap, apart from differences of definition that are noted where they arise (which median, which convention for a band).
-  \item \textbf{Registered predictions.} From the first complete baseline on, each new campaign was queued with a prediction, a falsifying threshold and, later, an aggregation rule. Of the predictions tested against a stated expectation, \RRHypConfirmed{} were confirmed outright, \RRHypHalfWrong{} were half wrong, \RRHypRefuted{} were refuted or narrowed, and \RRHypUntested{} were never tested.
+  \item \textbf{Registered predictions.} From the first complete baseline on, each new campaign was queued with a prediction, a falsifying threshold and, later, an aggregation rule. Of the predictions tested against a stated expectation, \RRHypConfirmed{} were confirmed outright, \RRHypHalfWrong{} were half wrong, \RRHypRefuted{} were refuted or narrowed, and \RRHypUntested{} were never tested (these counts are the study's; the fetch-width prediction, one of the untested ones, was tested after this draft: Section~\ref{sec:fetchwidth}).
   \item \textbf{A decision log and a journal.} Every choice that changes the experiment is in the decision log (\texttt{docs/decisions.md}, cited as D$n$), and every attempt is in the journal (\texttt{docs/journal.md}), dead ends included. Exceptions to the measurement rules (a second compiler, PGO, a different linker) were run only as labelled controls.
 \end{itemize}
 In total \RRTotalRuns{} runs were accepted in \RRTotalCampaigns{} campaigns, counting drifted and superseded runs.
@@ -721,16 +724,16 @@ Sizing the kernels needed two corrections: the argument first taken as the \text
 
 \paragraph{Planned and not run during the study, dropped for time.}
 \begin{itemize}
-  \item \textbf{A fetch-width point} (campaign G19, \texttt{fetchWidth=4}). Its prediction stays untested.
   \item \textbf{CPython 3.11} (G12). It was built during the study but not run then, so the findings cover 3.12 to 3.15. It was measured afterwards (Section~\ref{sec:py311}).
   \item \textbf{Random function-order layouts} for the tail-call comparison (G20). The eight builds exist and pass their static check; the campaign was never run, so the tail-call verdict rests on three alignment settings per engine. \emph{Run after this draft, with ten seeds instead of three: Section~\ref{sec:shuffle}.}
 \end{itemize}
-The two hours lost to the workload drift were paid for with these entries.
+The two hours lost to the workload drift were paid for with these entries and with a fetch-width point (campaign G19), which has since been run (Section~\ref{sec:fetchwidth}) and is no longer listed here.
 
 \paragraph{Not attempted.}
 Full-system simulation (TLB and kernel costs); LTO; any compiler other than clang (21.1.8, and 19.1.7 for one control); layout controls for the PGO builds and for the 3.13 and 3.14 JIT builds; the mechanism by which two kernels' instruction counts depend on heap state; the cause of 3.12's larger memory footprint and of JIT off retiring fewer instructions than default; why the 3.13 JIT stays behind its control when instruction-cache capacity misses are removed; a comparison with a real machine.
 
 \input{addendum-shuffle.tex}
+\input{addendum-fetchwidth.tex}
 
 \section*{Sources cited}
 % AUTHOR: these entries print only what the research report's log records
@@ -780,6 +783,7 @@ G7a (layout, store-set table 4096): \LaySsitRuns{} planned, \LaySsitAccepted{} a
 G6 (layout, JIT builds): \LayJitRuns{} planned, \LayJitAccepted{} accepted, \LayJitRejected{} rejected.
 G16 v2 (JIT layout at four points, rerun on the restored workload): \LayJpRuns{} planned, \LayJpAccepted{} accepted, \LayJpRejected{} rejected.
 G21 (random function orders for the tail-call comparison, added after the draft; Section~\ref{sec:shuffle}): \ShufRuns{} planned, \ShufAccepted{} accepted, \ShufRejected{} rejected.
+G19 (fetch width 4, added after the draft; Section~\ref{sec:fetchwidth}): \FetchRuns{} planned, \FetchAccepted{} accepted, \FetchRejected{} rejected.
 G18 (validation kernels, restored workload): \ValRuns{} planned, \ValAccepted{} accepted, \ValRejected{} rejected; few-executor check: \InaRuns{} planned, \InaAccepted{} accepted.
 G17 (warm-up variant, 48 iterations): 48 planned, 48 accepted, 0 rejected.
 G11 (frame-pointer-free builds): \NofpRuns{} planned, \NofpAccepted{} accepted, \NofpRejected{} rejected.
