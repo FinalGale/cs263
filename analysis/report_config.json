@@ -1186,7 +1186,7 @@
     "store_set_ref": {"point": "ss-ssit4096", "campaigns": ["p11-storeset-v1", "p11-storeset-rest-v1"]},
     "expect": {"first": ["jit-on"], "read_order_unchanged": true, "engine_swaps": 0, "read_tailcall_lead_within_margin": true, "default_least_sensitive": {"Read": true, "Other": false}, "behind_then_within_kernel_margin": {"richards/jit-on": true, "deltablue/jit-off": true}, "read_tailcall_lead_mostly_store_set": true, "nbody_jit_on_lead_partly_store_set": true, "h32": "confirmed"},
     "switch": {
-      "campaign": "p9-fetchwidth-switch-v1",
+      "campaign": "p9-fetchwidth-switch-v2",
       "engine": "default-switch",
       "reference": {
         "campaign": "p1-switch-v1",

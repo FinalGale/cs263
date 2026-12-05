@@ -278,7 +278,7 @@ How close to expect: the same binaries and image should reproduce every counter,
 
 #### Switch dispatch at fetch 4 (added after the results above)
 
-Decision D35, campaign `p9-fetchwidth-switch-v1`: the `default-switch` build (3.15 `default` configured `--without-computed-gotos`) with a 4-wide fetch stage, 8 runs. It was added after the results above were seen, under the same definitions and margins. Its fetch-8 reference is the `baseline` point of `p1-switch-v1`. It was run once, on 2026-12-05 UTC, in the lab's data root with the existing build, and was not rerun from a fresh data root.
+Decision D35, campaign `p9-fetchwidth-switch-v2`: the `default-switch` build (3.15 `default` configured `--without-computed-gotos`) with a 4-wide fetch stage, 8 runs. It was added after the results above were seen, under the same definitions and margins. Its fetch-8 reference is the `baseline` point of `p1-switch-v1`. It was run on 2026-12-05 UTC in the lab's data root with the existing build, twice: the report reads the second version. The first, `p9-fetchwidth-switch-v1`, is kept; 7 of its 8 manifests record a dirty tree because report files were edited while it ran. It was not rerun from a fresh data root.
 
 These steps come on top of steps 1 to 4 above, with the same `CS263_DATA`:
 
@@ -297,8 +297,8 @@ These steps come on top of steps 1 to 4 above, with the same `CS263_DATA`:
 3. Run the campaign:
 
    ```sh
-   scripts/run_queue.py run    configs/experiments/p9-fetchwidth-switch-v1.json --jobs 8
-   scripts/run_queue.py status configs/experiments/p9-fetchwidth-switch-v1.json   # expected: accepted=8
+   scripts/run_queue.py run    configs/experiments/p9-fetchwidth-switch-v2.json --jobs 8
+   scripts/run_queue.py status configs/experiments/p9-fetchwidth-switch-v2.json   # expected: accepted=8
    ```
 
 `make report-docker` reads all of `p1-switch-v1` (32 runs, the report's switch-dispatch section), so run that campaign without `--only` before building the report.
@@ -318,9 +318,11 @@ Expected values, as measured. Speedups as above; the place is the position of `d
 
 Cycles at fetch 4 over fetch 8 are 1.336 over eight kernels and 1.453 over the three. Switch's place does not change in either geometric mean; the two per-kernel changes are within the 5% margin.
 
-Gates, as measured: 8 accepted, 0 rejected; every run retires exactly the instruction count of its `p1-switch-v1` `baseline` `r0` run (for example 43,010,926 on `nbody`); at most 4 instructions fetched in any cycle; the same binary as the reference (SHA-256 `056a18dd…cdb36`). Seven of the eight manifests record the repository as dirty: `analysis/report_fetchwidth.py` and `analysis/report_config.json` were being edited while they ran, and neither is read by a simulation.
+Gates, as measured: 8 accepted, 0 rejected; every run retires exactly the instruction count of its `p1-switch-v1` `baseline` `r0` run (for example 43,010,926 on `nbody`); at most 4 instructions fetched in any cycle; the same binary as the reference (SHA-256 `056a18dd…cdb36`). All 8 manifests record commit `d06b287` with a clean tree.
 
-Measured with no other simulations on the host: one pilot run in 3.9 min, then 7 runs at `--jobs 8`; median 5.4 host minutes a run, range 2.9 to 7.8.
+Measured with no other simulations on the host: 8 runs at `--jobs 8`; median 5.5 host minutes a run, range 2.9 to 7.8.
+
+How close to expect: the second version reproduced the first exactly, with the same binary and image: all 8 runs have identical cycles, instruction counts and every other gem5 statistic apart from the `host*` ones, and identical program output.
 
 ## Report
 

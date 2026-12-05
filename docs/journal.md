@@ -593,3 +593,10 @@ The captain decided that the research agent chooses the next sweeps and that the
 - **Provenance flaw:** I edited the report generator and its config while the 7 runs were going, so their manifests record a dirty tree. Neither file is read by a simulation; the runs were kept as they are.
 - **Report:** a labelled subsection at the end of the fetch-width addendum (tables W4 and W5), one run-accounting line and one changed sentence in its setup. All earlier macros, tables and figures are byte-identical; `make report-docker` and `make report-draft` pass, `make report-check`: 156 macros, 0 problems.
 - **Not done:** switch with the 4096-entry store-set table; a rerun from a fresh data root.
+
+## 2026-12-05 07:15Z — Switch dispatch at fetch 4, second version (D35)
+
+- **Why:** the project owner asked for the review notes on the pull request to be fixed before merging: a hardcoded repeat and an unused argument in `add_switch`, a `--` printed as one dash in the new addendum text, and the dirty tree recorded by 7 of the 8 v1 manifests.
+- **Fixed:** the two code notes; the dash in the new subsection (`-{}-`). The same markup elsewhere in the report predates this work and was left.
+- **Runs:** `p9-fetchwidth-switch-v2`, the same 8 runs, from commit `d06b287` with a clean tree and no tracked file edited while they ran (07:06Z to 07:14Z, `--jobs 8`). 8/8 accepted.
+- **Against v1:** identical cycles, instructions, every other non-`host*` statistic, program output and resolved hardware in all 8 runs. v1 kept; its files' checksums are unchanged.
