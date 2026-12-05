@@ -22,7 +22,7 @@ Definitions (measured region; w is the baseline or the narrow-fetch point):
 Refuses to build if a run's resolved hardware differs from the baseline run's
 in anything but fetchWidth, if its instruction count differs, if any cycle
 fetched more than the configured width, if the I-cache criterion selects other
-kernels than the configured ones, or (with all runs present) if what
+kernels than the configured ones, or (with every run it needs present) if what
 report/addendum-fetchwidth.tex asserts no longer holds ("expect" in the config).
 """
 
@@ -252,12 +252,27 @@ def add(g, *, cfg, raw, out, checks, draft, base, put):
 
     # guard what the text asserts; the order of near-equal configurations is printed from macros and not pinned
     expect = spec.get("expect")
-    if expect is not None and not camp.missing and not camp.rejected:
+    sens_by = {k: {e: sens(e, ks) for _, e in ENGINES} for k, ks in sets[1:]}
+    moved = {f"{b}/{e}": (speed("base", e, [b]), speed("narrow", e, [b]))
+             for b, e in (("richards", "jit-on"), ("deltablue", "jit-off"))}
+    tail_read = [speed("base", "tailcall", read), larger_ratio("default", "tailcall", read),
+                 speed("narrow", "tailcall", read)]
+    jit_on_nbody = [speed("base", "jit-on", ["nbody"]), larger_ratio("default", "jit-on", ["nbody"]),
+                    speed("narrow", "jit-on", ["nbody"])]
+    needed = ([found[n][w] for n in ("All", "Read") for _, w in points] + [found["h32"]]
+              + [v for d in sens_by.values() for v in d.values()] + [v for p in moved.values() for v in p]
+              + tail_read + jit_on_nbody)
+    if expect is not None and all(v is not None for v in needed):
         got = {
             "first": sorted({found[n][w][0] for n in ("All", "Read") for _, w in points}),
             "read_order_unchanged": found["Read"]["base"] == found["Read"]["narrow"],
             "engine_swaps": sum(len(found[n]["engine_swaps"]) for n, _ in sets) + len(found["kernels_engine_swapped"]),
-            "read_tailcall_lead_within_margin": speed("narrow", "tailcall", read) - 1 < spec["margin_geomean"],
+            "read_tailcall_lead_within_margin": tail_read[2] - 1 < spec["margin_geomean"],
+            "default_least_sensitive": {k: min(d, key=d.get) == "default" for k, d in sens_by.items()},
+            "behind_then_within_kernel_margin": {k: a < 1 and abs(b - 1) < spec["margin_kernel"]
+                                                 for k, (a, b) in moved.items()},
+            "read_tailcall_lead_mostly_store_set": tail_read[0] - tail_read[1] > (tail_read[0] - tail_read[2]) / 2,
+            "nbody_jit_on_lead_partly_store_set": jit_on_nbody[2] < jit_on_nbody[1] < jit_on_nbody[0],
             "h32": found["h32"],
         }
         if got != expect:

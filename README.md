@@ -252,7 +252,7 @@ It was run once, on 2026-12-05 UTC (the evening of 2026-12-04 on the host), in t
    scripts/run_queue.py run configs/experiments/p11-storeset-rest-v1.json --jobs 12
    ```
 
-`make report-docker` builds the addendum with the rest of the report, so it needs every campaign of the report. It refuses to build if a `fetch-4` run differs from its baseline run in any hardware field but `fetchWidth` or in instruction count, or if the orders differ from those the text was written for.
+`make report-docker` builds the addendum with the rest of the report, so it needs every campaign of the report. It refuses to build if a `fetch-4` run differs from its baseline run in any hardware field but `fetchWidth` or in instruction count, or if the orders or the directions its text states differ from those the text was written for.
 
 Expected values, as measured. Speedups are cycles of `default` over cycles of the engine at the same fetch width (above 1 is faster), geometric means. "Three kernels" are `nbody`, `spectral_norm` and `fannkuch`, where fetch waits on the I-cache for under 15% of cycles at the baseline in both JIT modes.
 

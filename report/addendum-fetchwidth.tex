@@ -8,9 +8,9 @@
 % generated table, written by analysis/report_fetchwidth.py (called from
 % analysis/report_assets.py) from the raw runs. Speedups are cycles of default /
 % cycles of the configuration; \FetchSens*, \FetchJit* and \FetchSsitJit* are
-% cycle ratios. The wording was written for the orders and the H32 outcome under
-% "fetch_width"/"expect" in analysis/report_config.json; the generator refuses
-% to build if the data give different ones.
+% cycle ratios. The wording was written for the orders, directions and the H32
+% outcome under "fetch_width"/"expect" in analysis/report_config.json; the
+% generator refuses to build if the data give different ones.
 \section{Addendum: does a narrower front end change the ranking?}
 \label{sec:fetchwidth}
 \begingroup
@@ -51,7 +51,7 @@ On the \FetchReadCount{} read kernels the order is the same at both widths: \Fet
 The unchanged order hides a change of size.
 On the read kernels the speedup over default goes from \FetchSpBaseJitOnRead{} to \FetchSpNarrowJitOnRead{} for JIT on, from \FetchSpBaseJitOffRead{} to \FetchSpNarrowJitOffRead{} for JIT off and from \FetchSpBaseTailCallRead{} to \FetchSpNarrowTailCallRead{} for tail-call: default loses the least from the narrow fetch there (\FetchSensDefaultRead{} times its cycles, against \FetchSensTailCallRead{} for tail-call and \FetchSensJitOnRead{} for JIT on).
 Tail-call's lead over default on these kernels ends below the margin of the rule.
-On the other kernels the pattern is not the same: there JIT on loses the least (\FetchSensJitOnOther, against \FetchSensDefaultOther{} for default).
+On the other kernels the pattern is not the same: there default is not the one that loses the least (\FetchSensDefaultOther, against \FetchSensJitOnOther{} for JIT on and \FetchSensJitOffOther{} for JIT off).
 
 \paragraph{Memory-order violations fall too (checked after the runs).}
 Narrowing the fetch stage did not only change how many instructions are fetched.
@@ -65,7 +65,7 @@ With the narrow fetch its memory-order violations in default fall from \FetchVio
 The existing runs with a 4096-entry store-set table remove it at width 8.
 There tail-call's speedup over default on \texttt{nbody} is \FetchSsitSpTailCallNbody{} (\FetchSpBaseTailCallNbody{} on the baseline, \FetchSpNarrowTailCallNbody{} at width 4) and JIT off's is \FetchSsitSpJitOffNbody{} (\FetchSpBaseJitOffNbody, \FetchSpNarrowJitOffNbody).
 For tail-call over default the larger table has runs on all eight kernels: its speedup at width 8 is then \FetchSsitSpTailCallRead{} on the read kernels and \FetchSsitSpTailCallAll{} on all eight, against \FetchSpNarrowTailCallRead{} and \FetchSpNarrowTailCallAll{} at width 4.
-So much of tail-call's fetch-8 lead on the read kernels belongs to that table, and a smaller part still goes away with the narrow fetch.
+So more than half of what tail-call's lead on the read kernels loses at width 4 is already gone at width 8 with that table.
 JIT on's lead on \texttt{nbody} is only partly the artifact: \FetchSpBaseJitOnNbody{} on the baseline, \FetchSsitSpJitOnNbody{} with the larger table at width 8 and \FetchSpNarrowJitOnNbody{} at width 4.
 These reference runs were chosen after the results were seen, and they are a different hardware point, not a decomposition.
 
@@ -73,7 +73,7 @@ These reference runs were chosen after the results were seen, and they are a dif
 Registered during the study: over the read kernels, halving the fetch width raises cycles of JIT on / JIT off by at least 1 point.
 The ratio goes from \FetchJitBaseRead{} to \FetchJitNarrowRead{} (\FetchJitMoveRead{} points), so the prediction is \FetchHypOutcome: the JIT's advantage over its own control is smaller with the narrow fetch there.
 It is not uniform. The move is \FetchJitMoveNbody{} points on \texttt{nbody}, \FetchJitMoveSpectralNorm{} on \texttt{spectral\_norm} and \FetchJitMoveFannkuch{} on \texttt{fannkuch}, and over all eight kernels it is \FetchJitMoveAll{} (\FetchJitBaseAll{} to \FetchJitNarrowAll).
-On \texttt{nbody} the ratio at width 8 does not depend on the store-set table (\FetchSsitJitNbody{} with the larger one).
+On \texttt{nbody} the ratio at width 8 is \FetchSsitJitNbody{} with the larger store-set table, against \FetchJitBaseNbody{} on the baseline.
 The prediction came with a proposed reason, that JIT code has fewer taken branches per instruction; this experiment does not test that reason.
 
 \begin{table}[H]
@@ -86,7 +86,7 @@ The prediction came with a proposed reason, that JIT code has fewer taken branch
 \paragraph{Per kernel.}
 The order is the same at both widths on \FetchKernelsSameOrder{} kernels and differs on \FetchKernelsSwapped{} (\FetchKernelsSwappedNames).
 All \FetchNearTieSwaps{} swapped pairs are within \FetchMarginKernelPct\% of each other at one width at least, so by the rule none is an engine effect.
-Two of them are larger movements than a reshuffle of equals, both on kernels outside the reading set: on \texttt{richards} JIT on goes from \FetchSpBaseJitOnRichards{} to \FetchSpNarrowJitOnRichards, and on \texttt{deltablue} JIT off goes from \FetchSpBaseJitOffDeltablue{} to \FetchSpNarrowJitOffDeltablue, in both cases from behind default to level with it.
+Two of them are larger movements than a reshuffle of equals, both on kernels outside the reading set: on \texttt{richards} JIT on goes from \FetchSpBaseJitOnRichards{} to \FetchSpNarrowJitOnRichards, and on \texttt{deltablue} JIT off goes from \FetchSpBaseJitOffDeltablue{} to \FetchSpNarrowJitOffDeltablue, in both cases from behind default at width 8 to within \FetchMarginKernelPct\% of it at width 4.
 
 \begin{table}[H]
 \centering\scriptsize
