@@ -600,3 +600,4 @@ The captain decided that the research agent chooses the next sweeps and that the
 - **Fixed:** the two code notes; the dash in the new subsection (`-{}-`). The same markup elsewhere in the report predates this work and was left.
 - **Runs:** `p9-fetchwidth-switch-v2`, the same 8 runs, from commit `d06b287` with a clean tree and no tracked file edited while they ran (07:06Z to 07:14Z, `--jobs 8`). 8/8 accepted.
 - **Against v1:** identical cycles, instructions, every other non-`host*` statistic, program output and resolved hardware in all 8 runs. v1 kept; its files' checksums are unchanged.
+- **Later the same day:** the project owner's "fix everything" was extended to the older option names: every literal `--` inside `\texttt` in `report/` is now written `-{}-` (10 places in 5 files), so the PDF prints both hyphens. Typography only; `--` used for ranges stays an en dash.

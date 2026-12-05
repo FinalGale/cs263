@@ -141,10 +141,10 @@ Beyond the standard builds, labelled \emph{control builds} each change one thing
 Control build & Single change from the standard build & Used in \\
 \midrule
 \texttt{default-clang19} (3.15) & C compiler clang 19.1.7 (merges dispatch) & Section~\ref{sec:f-dispatch} \\
-\texttt{default-switch} (3.15) & \texttt{--without-computed-gotos} & Section~\ref{sec:f-dispatch} \\
+\texttt{default-switch} (3.15) & \texttt{-{}-without-computed-gotos} & Section~\ref{sec:f-dispatch} \\
 \texttt{*-fa32}, \texttt{*-fa64}, \texttt{jit-fa128} (3.15, 3.14) & \texttt{CFLAGS=-falign-functions=}$N$ & Sections~\ref{sec:f-tailcall}, \ref{sec:f-layout}, \ref{sec:f-jit} \\
-\texttt{*-pgo} (3.15, 3.14) & \texttt{--enable-optimizations} (PGO, no LTO) & Sections~\ref{sec:f-jit}, \ref{sec:f-tailcall} \\
-\texttt{*-nofp} (3.15) & \texttt{--without-frame-pointers} & Section~\ref{sec:f-tailcall} \\
+\texttt{*-pgo} (3.15, 3.14) & \texttt{-{}-enable-optimizations} (PGO, no LTO) & Sections~\ref{sec:f-jit}, \ref{sec:f-tailcall} \\
+\texttt{*-nofp} (3.15) & \texttt{-{}-without-frame-pointers} & Section~\ref{sec:f-tailcall} \\
 \texttt{*-lld}, \texttt{*-shuf}$N$ (3.15) & linker \texttt{ld.lld}; \texttt{shuf}$N$: random function order & Section~\ref{sec:shuffle} \\
 \bottomrule
 \end{tabular}
@@ -402,7 +402,7 @@ A reported interpreter speedup can be a compiler-and-predictor interaction, and 
 The published 3.14 tail-call speedup was first reported as \RRTailReportedFirst\% and later corrected, after Elhage (2025) found that the comparison build had been compiled by a clang release that merges computed-goto dispatch into very few indirect jumps.
 We built that situation twice.
 The clang-19 control build of 3.15 default has \CzDefaultClangNineteenFifteen{} dispatch site in its eval loop, against \CzDefaultFifteen{} for the standard build.
-Because that control differs by a whole compiler version, a second control, \texttt{default-switch}, was built with the project's own compiler and \texttt{--without-computed-gotos}; it also has \CzSwitchSites{} site.
+Because that control differs by a whole compiler version, a second control, \texttt{default-switch}, was built with the project's own compiler and \texttt{-{}-without-computed-gotos}; it also has \CzSwitchSites{} site.
 The switch build executes exactly the same number of dispatches as default (ratio \SwDBaseDisp) and \SwDBaseInsts{} times the instructions, the extra being the switch's bound check and table jump.
 
 \begin{table}[H]
