@@ -1184,13 +1184,7 @@
     "margin_geomean": 0.02,
     "margin_kernel": 0.05,
     "store_set_ref": {"point": "ss-ssit4096", "campaigns": ["p11-storeset-v1", "p11-storeset-rest-v1"]},
-    "expect": {
-      "All": {"base": ["jit-on", "tailcall", "jit-off", "default"], "narrow": ["jit-on", "jit-off", "default", "tailcall"], "engine_swaps": []},
-      "Read": {"base": ["jit-on", "jit-off", "tailcall", "default"], "narrow": ["jit-on", "jit-off", "tailcall", "default"], "engine_swaps": []},
-      "Other": {"base": ["default", "tailcall", "jit-off", "jit-on"], "narrow": ["jit-off", "default", "tailcall", "jit-on"], "engine_swaps": []},
-      "kernels_engine_swapped": [],
-      "h32": "confirmed"
-    }
+    "expect": {"first": ["jit-on"], "read_order_unchanged": true, "engine_swaps": 0, "read_tailcall_lead_within_margin": true, "h32": "confirmed"}
   },
   "layout_shuffle": {
     "note": "G21 (D33): random function orders for the tail-call comparison; analysis/shuffle_layouts.py. 'std' names the runs of the standard GNU ld builds at each point and 'align' the campaign with the -falign-functions rebuilds there (the matched pairs under test). 'expect_verdict' is the verdict report/addendum-shuffle.tex was written for; the generator refuses to build if the data give another.",

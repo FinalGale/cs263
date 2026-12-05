@@ -15,7 +15,7 @@ The primary outcome is an explanation of _why_ performance differs: branch behav
 
 ## Current status
 
-Simulation is complete for the scope that was run, and a draft of the final report exists; see the [project plan's status](docs/project-plan.md#status). One side experiment was added on 2026-12-04, random function orders for the tail-call comparison; see [its reproduction steps](#random-function-orders-for-the-tail-call-comparison-added-2026-12-04). Another is a [point with a 4-wide fetch stage](#4-wide-fetch-added-2026-12-04). The baseline hardware is in `configs/hardware/baseline.json`.
+Simulation is complete for the scope that was run, and a draft of the final report exists; see the [project plan's status](docs/project-plan.md#status). One side experiment was added on 2026-12-04, random function orders for the tail-call comparison; see [its reproduction steps](#random-function-orders-for-the-tail-call-comparison-added-2026-12-04). Another is a [point with a 4-wide fetch stage](#4-wide-fetch-added-2026-12-05-utc). The baseline hardware is in `configs/hardware/baseline.json`.
 
 ## Quick start
 
@@ -219,11 +219,11 @@ How close to expect:
 - **Rebuilt binaries:** four builds (`default-shuf1`, `tailcall-shuf1`, `default-shuf7`, `tailcall-shuf7`) were rebuilt in a second data root with a longer path and their 32 runs with the 4096-entry store-set table were repeated. A seed reproduces its function order exactly, for a build of 2026-11-29 and for one of 2026-12-04 alike. The executables are not byte-identical: every function moved by one constant, 1,344 bytes in the two `default` builds and 1,408 in the two `tailcall` builds, because `ld.lld` places read-only data, which holds the install path, before the code. That is a different placement, so the cycles do not reproduce run for run: the median absolute difference was 0.81% and the largest 4.1%; one build's eight-kernel geomean moved by 0.04% to 0.95%; the same-seed ratio went from 0.998 to 1.003 for seed 1 and from 0.996 to 1.008 for seed 7. Instruction counts were identical on 22 of the 32 runs and differed by at most 0.006% on the others; dispatch counts differed by at most 6.
 - **What to compare, then:** with rebuilt binaries, compare the estimate and its interval, not single builds or single seeds. A full rebuild is a new sample of ten placements per engine, and its estimate is expected to fall near the interval above; that was not tested with a full rerun. To reproduce single runs closely, build in a data root whose path has the same length as the lab's (`/home/dlu/cs263-data`, 20 characters); this was not tested either.
 
-### 4-wide fetch (added 2026-12-04)
+### 4-wide fetch (added 2026-12-05 UTC)
 
-A labelled side experiment (decision D34, campaign G19): does the order of CPython 3.15's `default`, `tailcall`, JIT-off and JIT-on change when the core fetches 4 instructions per cycle instead of 8? Only `cpu.o3_params.fetchWidth` changes; the other pipeline widths stay 8. The report's second addendum (`report/addendum-fetchwidth.tex`) gives the result: no change of order that one placement per build can resolve, but smaller leads over `default`.
+A labelled side experiment (decision D34, campaign G19): does the order of CPython 3.15's `default`, `tailcall`, JIT-off and JIT-on change when the core fetches 4 instructions per cycle instead of 8? Only `cpu.o3_params.fetchWidth` changes; the other pipeline widths stay 8. The report's second addendum (`report/addendum-fetchwidth.tex`) gives the result: no change of order that one placement per build can resolve, but smaller leads over `default` on the three kernels the campaign is read on. Part of that shrinking is not fetch bandwidth: memory-order violations also fall, and much of `tailcall`'s fetch-8 lead there is the store-set artifact (1.077; 1.032 with the larger table at fetch 8; 1.013 at fetch 4).
 
-It was run once, on 2026-12-04, in the lab's data root, with the existing 3.15 builds. It was not rerun from a fresh data root.
+It was run once, on 2026-12-05 UTC (the evening of 2026-12-04 on the host), in the lab's data root, with the existing 3.15 builds. It was not rerun from a fresh data root.
 
 1. Build the three variants (`jit` gives both JIT engines). `build_cpython.sh` deletes and rebuilds what it is given, so skip this in a data root that already has them:
 
@@ -268,11 +268,11 @@ Expected values, as measured. Speedups are cycles of `default` over cycles of th
 | Eight kernels | 1.310 | 1.336 | 1.313 | 1.325 |
 | Three kernels | 1.381 | 1.469 | 1.451 | 1.521 |
 
-With the 4096-entry store-set table at fetch 8, `tailcall`'s speedup is 1.032 on the three kernels and 1.011 on all eight.
+Memory-order violations are lower at fetch 4 in all 32 engine and kernel cells. With the 4096-entry store-set table at fetch 8, `tailcall`'s speedup is 1.032 on the three kernels and 1.011 on all eight.
 
 Gates, as measured: 32 accepted, 0 rejected; every run retires exactly the instruction count of its `baseline-v1` `r0` run (for example 41,107,393 for `default` on `nbody`); at most 4 instructions fetched in any cycle.
 
-Measured on 2026-12-04 on the 16-core host with no other simulations: one pilot run in under 4 min, then 31 runs in 22 min at `--jobs 12`; median 6.8 host minutes a run, range 3.4 to 10.2.
+Measured on 2026-12-05 UTC on the 16-core host with no other simulations: one pilot run in under 4 min, then 31 runs in 22 min at `--jobs 12`; median 6.8 host minutes a run, range 3.4 to 10.2.
 
 How close to expect: the same binaries and image should reproduce every counter, as the check of 2026-12-03 found for other campaigns; that was not repeated for this one. With rebuilt 3.15 binaries that check found identical instruction counts and cycles within 0.63% on the campaigns it reran; fetch-4 was not among them.
 

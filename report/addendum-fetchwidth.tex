@@ -1,4 +1,4 @@
-% Addendum (2026-12-04): the engines with a 4-wide fetch stage.
+% Addendum (2026-12-05 UTC): the engines with a 4-wide fetch stage.
 % Campaign G19, p9-fetchwidth-v1; decision D34 in docs/decisions.md.
 %
 % Written after the draft of the report. It adds a section and changes no number,
@@ -18,7 +18,7 @@
 \newcounter{fetchsavedtable}\setcounter{fetchsavedtable}{\value{table}}\setcounter{table}{0}
 \renewcommand{\thetable}{W\arabic{table}}\renewcommand{\theHtable}{W\arabic{table}}
 
-\emph{Added on 2026-12-04, after the draft above was written. Campaign G19 was defined during the study and not run (decision D34).}
+\emph{Added on 2026-12-05 (UTC), after the draft above was written. Campaign G19 was defined during the study and not run (decision D34).}
 
 \paragraph{Setup.}
 The baseline core fetches up to \FetchBaseWidth{} instructions per cycle.
@@ -43,7 +43,7 @@ On the other kernels at least one of the two waits longer (the two modes range f
 \paragraph{Answer: no resolved change of ranking.}
 Every configuration needs more cycles with the narrow fetch: \FetchSensCellMin{} to \FetchSensCellMax{} times as many, per kernel and configuration.
 Over eight kernels JIT on stays first (speedup \FetchSpBaseJitOnAll{} at width 8, \FetchSpNarrowJitOnAll{} at width 4).
-The order of the other three changes, from \FetchOrderBaseAll{} to \FetchOrderNarrowAll: tail-call goes from \FetchSpBaseTailCallAll{} to \FetchSpNarrowTailCallAll{} and JIT off from \FetchSpBaseJitOffAll{} to \FetchSpNarrowJitOffAll.
+The full order is \FetchOrderBaseAll{} at width 8 and \FetchOrderNarrowAll{} at width 4: tail-call goes from \FetchSpBaseTailCallAll{} to \FetchSpNarrowTailCallAll{} and JIT off from \FetchSpBaseJitOffAll{} to \FetchSpNarrowJitOffAll.
 In each swapped pair the two are within \FetchMarginGeoPct\% of each other at one width at least, so none of these swaps is resolved (\FetchSwapsAll{} swaps, \FetchSwapsEngineAll{} of them engine effects by the rule).
 On the \FetchReadCount{} read kernels the order is the same at both widths: \FetchOrderNarrowRead.
 
@@ -53,9 +53,15 @@ On the read kernels the speedup over default goes from \FetchSpBaseJitOnRead{} t
 Tail-call's lead over default on these kernels ends below the margin of the rule.
 On the other kernels the pattern is not the same: there JIT on loses the least (\FetchSensJitOnOther, against \FetchSensDefaultOther{} for default).
 
-\paragraph{Part of that shrinking is the store-set artifact (checked after the runs).}
+\paragraph{Memory-order violations fall too (checked after the runs).}
+Narrowing the fetch stage did not only change how many instructions are fetched.
+Memory-order violations are fewer at width 4 in \FetchViolFellCells{} of the \FetchViolCells{} configuration and kernel cells; what remains of the width-8 count has a median of \FetchViolLeftMedianPct\% and is at most \FetchViolLeftMaxPct\%.
+The cause was not investigated.
+Any movement above, on any kernel, may owe something to this as well as to fetch bandwidth, and the runs do not separate the two.
+
+\paragraph{On \texttt{nbody} it is the store-set artifact (checked after the runs).}
 The read kernels include \texttt{nbody}, whose fetch-8 figures carry the store-set artifact of Finding~3.
-With the narrow fetch its memory-order violations in default fall from \FetchViolBaseDefaultNbody{} to \FetchViolNarrowDefaultNbody, so the artifact is largely gone at width 4 and the two widths do not differ in fetch alone as far as \texttt{nbody} is concerned.
+With the narrow fetch its memory-order violations in default fall from \FetchViolBaseDefaultNbody{} to \FetchViolNarrowDefaultNbody, so the artifact is largely gone at width 4.
 The existing runs with a 4096-entry store-set table remove it at width 8.
 There tail-call's speedup over default on \texttt{nbody} is \FetchSsitSpTailCallNbody{} (\FetchSpBaseTailCallNbody{} on the baseline, \FetchSpNarrowTailCallNbody{} at width 4) and JIT off's is \FetchSsitSpJitOffNbody{} (\FetchSpBaseJitOffNbody, \FetchSpNarrowJitOffNbody).
 For tail-call over default the larger table has runs on all eight kernels: its speedup at width 8 is then \FetchSsitSpTailCallRead{} on the read kernels and \FetchSsitSpTailCallAll{} on all eight, against \FetchSpNarrowTailCallRead{} and \FetchSpNarrowTailCallAll{} at width 4.
@@ -90,7 +96,7 @@ Two of them are larger movements than a reshuffle of equals, both on kernels out
 \end{table}
 
 \paragraph{Limits.}
-One field was changed, so this says nothing about a narrower core as a whole.
+One field was changed, so this says nothing about a narrower core as a whole; and one changed field is not one changed effect, since memory-order violations fall with it.
 There is one placement per build and one stack layout, and no layout control at width 4: cross-build differences of a few percent (tail-call against default, default against JIT off) are not resolved at either width.
 CPython 3.15 only, one compiler, eight kernels, no PGO, and no other fetch width.
 

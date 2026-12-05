@@ -22,8 +22,8 @@ Definitions (measured region; w is the baseline or the narrow-fetch point):
 Refuses to build if a run's resolved hardware differs from the baseline run's
 in anything but fetchWidth, if its instruction count differs, if any cycle
 fetched more than the configured width, if the I-cache criterion selects other
-kernels than the configured ones, or (with all runs present) if the ranking or
-the H32 outcome differ from what report/addendum-fetchwidth.tex was written for.
+kernels than the configured ones, or (with all runs present) if what
+report/addendum-fetchwidth.tex asserts no longer holds ("expect" in the config).
 """
 
 import json
@@ -187,6 +187,19 @@ def add(g, *, cfg, raw, out, checks, draft, base, put):
     put(f"{pre}HypOutcome", outcome or "---")
     found["h32"] = outcome
 
+    # memory-order violations, narrow fetch against baseline, every configuration and kernel
+    viol = []
+    for _, eng in ENGINES:
+        for b in benches:
+            x, y = base.get("baseline", ver, eng, b, primary), camp.get(point, ver, eng, b, primary)
+            viol.append(None if x is None or y is None else (y["memorder_violations"], x["memorder_violations"]))
+    complete = all(v is not None for v in viol)
+    put(f"{pre}ViolCells", str(len(viol)))
+    put(f"{pre}ViolFellCells", str(sum(n < o for n, o in viol)) if complete else "---")
+    shares = [n / o * 100 for n, o in viol if o] if complete else []
+    put(f"{pre}ViolLeftMaxPct", g.f2(max(shares) if shares else None, ".0f"))
+    put(f"{pre}ViolLeftMedianPct", g.f2(sorted(shares)[len(shares) // 2] if shares else None, ".0f"))
+
     # ---------------- ranges over kernels and engines, the I-cache criterion, accounting
     def span(name, vals, spec_=".3f"):
         ok = vals and all(v is not None for v in vals)
@@ -237,10 +250,19 @@ def add(g, *, cfg, raw, out, checks, draft, base, put):
                     ("Narrow", camp.get(point, ver, "default", "nbody", primary))):
         put(f"{pre}Viol{pk}DefaultNbody", "---" if row is None else g.thousands(row["memorder_violations"]))
 
+    # guard what the text asserts; the order of near-equal configurations is printed from macros and not pinned
     expect = spec.get("expect")
-    if expect is not None and not camp.missing and not camp.rejected and found != expect:
-        raise g.ReportError(f"[{camp.name}] the data give {json.dumps(found)}, "
-                            f"report/addendum-fetchwidth.tex was written for {json.dumps(expect)}")
+    if expect is not None and not camp.missing and not camp.rejected:
+        got = {
+            "first": sorted({found[n][w][0] for n in ("All", "Read") for _, w in points}),
+            "read_order_unchanged": found["Read"]["base"] == found["Read"]["narrow"],
+            "engine_swaps": sum(len(found[n]["engine_swaps"]) for n, _ in sets) + len(found["kernels_engine_swapped"]),
+            "read_tailcall_lead_within_margin": speed("narrow", "tailcall", read) - 1 < spec["margin_geomean"],
+            "h32": found["h32"],
+        }
+        if got != expect:
+            raise g.ReportError(f"[{camp.name}] the data give {json.dumps(got)}, "
+                                f"report/addendum-fetchwidth.tex was written for {json.dumps(expect)}")
 
     # ---------------- tables
     tt = g.tex_escape
