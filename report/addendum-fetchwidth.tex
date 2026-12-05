@@ -7,7 +7,7 @@
 % Every measured number here is a generated macro with the prefix \Fetch or a
 % generated table, written by analysis/report_fetchwidth.py (called from
 % analysis/report_assets.py) from the raw runs. Speedups are cycles of default /
-% cycles of the configuration; \FetchSens*, \FetchJit* and \FetchSsitJit* are
+% cycles of the configuration; \FetchSens*, \FetchSwitchSens*, \FetchJit* and \FetchSsitJit* are
 % cycle ratios. The wording was written for the orders, directions and the H32
 % outcome under "fetch_width"/"expect" in analysis/report_config.json; the
 % generator refuses to build if the data give different ones.
@@ -141,7 +141,7 @@ In both pairs the two are within \FetchMarginKernelPct\% of each other at one wi
 
 \paragraph{Limits.}
 Switch's memory-order violations are also fewer at width 4 in \FetchSwitchViolFellCells{} of \FetchSwitchViolCells{} kernels.
-On \texttt{nbody} at width 8, default has \FetchViolBaseDefaultNbody{} of them and switch \FetchSwitchViolBaseNbody{} (\FetchViolNarrowDefaultNbody{} and \FetchSwitchViolNarrowNbody{} at width 4), so the store-set artifact weighs on default there and raises switch's speedup at width 8 (\FetchSwitchSpBaseNbody, against \FetchSwitchSpNarrowNbody{} at width 4).
+On \texttt{nbody} at width 8, default has \FetchViolBaseDefaultNbody{} of them and switch \FetchSwitchViolBaseNbody{} (\FetchViolNarrowDefaultNbody{} and \FetchSwitchViolNarrowNbody{} at width 4), so the store-set artifact weighs mostly on default there, which is expected to raise switch's speedup at width 8 (\FetchSwitchSpBaseNbody, against \FetchSwitchSpNarrowNbody{} at width 4).
 Switch has no run with the 4096-entry table, so how much of its fall on the read kernels is that artifact is not known.
 Switch is one build with one placement and one stack layout, like the other four.
 

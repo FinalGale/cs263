@@ -582,7 +582,7 @@ The captain decided that the research agent chooses the next sweeps and that the
 - **Setbacks (report only):** the first version of the addendum renumbered every appendix table as W*n*, because the number format was changed outside a TeX group; found by comparing the PDF text with the reference build, fixed with `\begingroup`/`\endgroup`. A first draft also said `nbody`'s JIT-on lead was not the artifact; the numbers show it is partly (1.799 against 1.610), and the sentence was corrected.
 - **Not done:** `default-switch` at fetch 4 (not in the campaign); a rerun from a fresh data root; layout controls at width 4.
 
-## 2026-12-05 06:45Z — Switch dispatch at fetch 4 (D35)
+## 2026-12-05 06:43Z — Switch dispatch at fetch 4 (D35)
 
 (2026-12-04 local time.)
 
