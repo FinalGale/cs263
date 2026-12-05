@@ -1,0 +1,135 @@
+% Addendum (2026-12-04): the tail-call comparison across random function orders.
+% Campaign G21, l10-layout-shuffle-seeds-v1; decision D33 in docs/decisions.md.
+%
+% Written after the draft of the report. It adds a section and changes no number,
+% table or figure of the sections before it. A LABELLED SIDE EXPERIMENT: the
+% builds use a different linker (ld.lld) and replace no standard result.
+%
+% Every number here is a generated macro with the prefix \Shuf, written by
+% analysis/shuffle_layouts.py (called from analysis/report_assets.py) from the
+% raw runs. Unlike the other generated macros these are CYCLE RATIOS, tail-call
+% cycles over default cycles (below 1: tail-call faster), the convention of the
+% main text, computed from the cycle counts and never as a reciprocal.
+% The wording of the verdict below was written for the verdict the generator
+% computed ("expect_verdict" in analysis/report_config.json); the generator
+% refuses to build if the data give a different one.
+\section{Addendum: the tail-call comparison across random function orders}
+\label{sec:shuffle}
+% Long \texttt words (linker options) need some stretch to break lines; scoped to this section.
+\begingroup\emergencystretch=3em
+% The addendum numbers its own tables and figure (S1, S2, ...) and restores the
+% counters afterwards, so that no table or figure of the report before or after
+% it is renumbered.
+\newcounter{shufsavedtable}\setcounter{shufsavedtable}{\value{table}}\setcounter{table}{0}
+\newcounter{shufsavedfigure}\setcounter{shufsavedfigure}{\value{figure}}\setcounter{figure}{0}
+\renewcommand{\thetable}{S\arabic{table}}\renewcommand{\theHtable}{S\arabic{table}}
+\renewcommand{\thefigure}{S\arabic{figure}}\renewcommand{\theHfigure}{S\arabic{figure}}
+
+\emph{Added on 2026-12-04, after the draft above was written. This is a labelled side experiment (campaign G21, decision D33): its builds use a different linker, and it replaces no result of the sections above.}
+
+Finding~3 puts the 3.15 tail-call interpreter at \RRTailFifteenCyclePct\% fewer cycles than default, from three matched alignment pairs, and Finding~4 shows that placement alone moves one kernel by \RRPlaceMedian\%.
+An alignment setting is a placement policy with a systematic effect, not a random sample of placements, so three of them cannot say whether a gain that small stands out from placement noise.
+The random function orders that Section~\ref{sec:notdone} lists as built and never run were therefore run, with ten orders per engine instead of the three first planned.
+
+\paragraph{Builds.}
+For each of 3.15 default and tail-call there is one \emph{reference} build, compiled with \texttt{-ffunction-sections} and linked by \texttt{ld.lld} (\ShufLinker) instead of GNU~ld, and \ShufSeeds{} builds that add \texttt{--shuffle-sections=.text*=}$s$ for the seeds $s = 1$ to \ShufSeeds, which makes the linker place the functions in a random order: \ShufBuilds{} builds, the same source, compiler and flags as the standard builds otherwise.
+Before any simulation, \ShufStaticPass{} passed a static check against the reference of the same engine: the same dispatch structure and eval-loop size, a function order that differs from the reference and from every other seed, and a build manifest that differs in the linker flags alone.
+A seed is not a treatment shared by the two engines. They have different function lists (\ShufFunctionsDefault{} and \ShufFunctionsTailCall{} functions), so seed $s$ orders them unrelatedly.
+
+\paragraph{Runs.}
+The campaign is \ShufBuilds{} builds $\times$ 8 kernels $\times$ 2 hardware points, \ShufRuns{} runs, on the canonical workload behind its hash check: \ShufAccepted{} accepted, \ShufRejected{} rejected.
+The two points are the original baseline and the baseline with a 4096-entry store-set table.
+The second is needed because the \RRTailFifteenCyclePct\% of Finding~3 was measured there, with the \texttt{nbody} store-set artifact removed; on the original baseline the three matched pairs are \RRTailFifteenA, \RRTailFifteenB{} and \RRTailFifteenC{} and include the artifact.
+Every shuffled build runs the same code as its reference: the dispatch count in the measured region differs by at most \ShufDispMax, the instruction count by at most \ShufInstMaxPct\%, and each binary retires the same number of instructions at both hardware points on all \ShufGateCells{} binary and kernel combinations.
+\ShufNDefault{} default and \ShufNTailCall{} tail-call orders pass this acceptance test and enter the result.
+
+\paragraph{The rule, fixed before any shuffled build ran.}
+For one build, take the geometric mean of its cycles over the eight kernels.
+The estimate is the ratio of the tail-call builds' geometric mean of that quantity to the default builds'.
+Its uncertainty is given two ways: an interval of two standard errors, from the spread of each engine's builds, and an exact permutation test, which asks in how many of the \ShufSsitPermSplits{} ways of dividing the twenty builds into two groups of ten the groups differ by at least as much as the engines do.
+The gain \emph{stands out from placement noise} if the interval lies wholly below 1 and $p < 0.05$, and the figure of Finding~3 \emph{survives} if, in addition, the interval overlaps the range of the three matched pairs.
+Every combination of one default order with one tail-call order is also reported, because that is what a study with one build per engine would have seen.
+Combining orders across engines is right here although Section~\ref{sec:f-tailcall} rejects it for the alignment builds: an alignment is one setting applied to both engines, and mixing two of them confounds alignment with design, whereas two random orders have nothing in common whatever their seeds.
+
+\begin{table}[H]
+\centering\scriptsize
+\input{\GeneratedDir/tab-shuffle-summary.tex}
+\caption{Tail-call against default across random function orders (G21), with the matched alignment pairs of Finding~3 for comparison. All values are cycle ratios, tail-call / default.}
+\label{tab:shufflesummary}
+\end{table}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.92\textwidth]{\GeneratedDir/fig-shuffle.pdf}
+\caption{One mark per build: the eight-kernel geomean of its cycles, relative to the mean of the default builds at the same hardware point. Filled marks are the random function orders, the bar is their geometric mean, and the open diamond is the unshuffled \texttt{-lld} reference build.}
+\label{fig:shuffle}
+\end{figure}
+
+\paragraph{Result: the gain is there, and it is the size Finding~3 gave.}
+With the 4096-entry store-set table, the point at which Finding~3 states its figure, the tail-call / default cycle ratio over the random orders is \ShufSsitRatio, with an interval of \ShufSsitLo{} to \ShufSsitHi{} and $p = \ShufSsitPermP$ (Table~\ref{tab:shufflesummary}, Figure~\ref{fig:shuffle}).
+That is \ShufSsitGainPct\% fewer cycles (\ShufSsitGainLoPct\% to \ShufSsitGainHiPct\%), where the three matched alignment pairs gave \ShufSsitAlignMin{} to \ShufSsitAlignMax, the \RRTailFifteenCyclePct\% of Finding~3.
+By the rule fixed in advance the gain stands out from placement noise, and the figure of Finding~3 survives: the interval lies wholly below 1 and overlaps the range of the matched pairs.
+The instruction saving is unchanged, \ShufSsitInstGainPct\% fewer instructions retired, so the conclusion of Finding~3 stands as written: a gain of about the size of the instruction saving, and nothing larger.
+
+On the original baseline the ratio is \ShufBaseRatio{} (\ShufBaseLo{} to \ShufBaseHi, $p = \ShufBasePermP$), against \ShufBaseAlignMin{} to \ShufBaseAlignMax{} for the matched pairs.
+The larger gain there is the store-set artifact of Finding~3 again: on \texttt{nbody} the ratio is \ShufBaseRatioNbody{} on the baseline and \ShufSsitRatioNbody{} with the larger table.
+As expected of a collision between two instructions inside one function, moving the functions does not remove it.
+
+\paragraph{It stands out only as an average.}
+One build's eight-kernel geomean moves with the function order by a standard deviation of \ShufSsitSdDefaultPct\% for default and \ShufSsitSdTailCallPct\% for tail-call, so the ratio of one tail-call build to one default build has a standard deviation of about \ShufSsitPairSdPct\%, as large as the effect.
+Of the \ShufSsitCrossN{} combinations of one default order with one tail-call order, \ShufSsitCrossFaster{} have tail-call ahead and \ShufSsitCrossSlower{} have it behind, and the ratios run from \ShufSsitCrossMin{} to \ShufSsitCrossMax: a study with one build per engine could have reported anything from a \ShufSsitCrossGainMaxPct\% gain to a \ShufSsitCrossLossMaxPct\% loss.
+Ten builds per engine bring two standard errors of the mean down to \ShufSsitTwoSePct\%, which is what lets a gain of this size be seen.
+This is the rule of Section~\ref{sec:f-layout} from the other side: one pair of builds cannot support a geomean claim of this size, and a sample of placements can.
+
+\begin{table}[H]
+\centering\scriptsize
+\input{\GeneratedDir/tab-shuffle-ssit.tex}
+\caption{Random function orders with a 4096-entry store-set table (G21), per kernel.}
+\label{tab:shufflessit}
+\end{table}
+
+\begin{table}[H]
+\centering\scriptsize
+\input{\GeneratedDir/tab-shuffle-base.tex}
+\caption{Random function orders on the original baseline (G21), per kernel.}
+\label{tab:shufflebase}
+\end{table}
+
+\paragraph{Per kernel.}
+The gain is not spread evenly (Table~\ref{tab:shufflessit}).
+With the larger store-set table the interval lies wholly below 1 on \ShufSsitKernelsBelow{} of the eight kernels (\texttt{fannkuch}, \texttt{richards}, \texttt{deltablue} and \texttt{go}, ratios \ShufSsitRatioFannkuch, \ShufSsitRatioRichards, \ShufSsitRatioDeltablue{} and \ShufSsitRatioGo), includes 1 on the other \ShufSsitKernelsLevel, and lies above 1 on none.
+Tail-call is ahead in every one of the \ShufSsitCrossN{} combinations on \ShufSsitKernelSignStable{} kernels only, \texttt{deltablue} and \texttt{go}; on the baseline the count is \ShufBaseKernelSignStable.
+A per-kernel sign taken from one pair of builds is therefore still not a property of the design, as Section~\ref{sec:f-layout} concluded.
+
+\paragraph{The placement band, sampled.}
+Across the ten random orders a kernel's cycles range by a median of \ShufBaseSpreadDefaultMedian\% for default and \ShufBaseSpreadTailCallMedian\% for tail-call on the baseline, and by up to \ShufBaseSpreadMax\% for either engine (Table~\ref{tab:shufflebase}).
+A range grows with the number of layouts, so it is not comparable with the three alignment settings of Table~\ref{tab:layout} as it stands.
+Averaged over every choice of three of the ten orders the medians are \ShufBaseTripleDefaultMedian\% and \ShufBaseTripleTailCallMedian\%, against \LayCtlDefaultSpreadMedian\% and \LayCtlTailCallSpreadMedian\% for the three alignment settings; with the larger store-set table they are \ShufSsitTripleDefaultMedian\% and \ShufSsitTripleTailCallMedian\%, against \LaySsitDefaultSpreadMedian\% and \LaySsitTailCallSpreadMedian\%.
+On the baseline random function orders give a band of the size that alignment gave; with the larger table they give a narrower one.
+It is placement and not different work: between a random order and the reference build the instruction count of a kernel differs by at most \ShufInstMaxPct\%.
+
+Two observations on the reference builds.
+The change of linker alone is small: the unshuffled \texttt{-lld} builds take \ShufBaseLldVsStdDefault{} (default) and \ShufBaseLldVsStdTailCall{} (tail-call) of the cycles of the standard GNU~ld builds on the baseline, and \ShufSsitLldVsStdDefault{} and \ShufSsitLldVsStdTailCall{} with the larger table.
+But the linker's own order is not a typical placement: on the baseline \ShufBaseBeatRefDefault{} of the ten random orders of default and \ShufBaseBeatRefTailCall{} of tail-call are faster than the unshuffled build of the same engine (\ShufSsitBeatRefDefault{} and \ShufSsitBeatRefTailCall{} with the larger table), and the mean random order takes \ShufBaseShufVsLldDefault{} and \ShufBaseShufVsLldTailCall{} of its cycles (Table~\ref{tab:shufflelayouts}).
+The cause was not investigated.
+It is one more reason not to read a design difference from one build of each engine.
+
+\begin{table}[H]
+\centering\scriptsize
+\input{\GeneratedDir/tab-shuffle-layouts.tex}
+\caption{Every build of G21: eight-kernel geomean of cycles, relative to the mean of the default builds with a random order at the same hardware point.}
+\label{tab:shufflelayouts}
+\end{table}
+
+\paragraph{What this does and does not say.}
+For CPython 3.15 on this core, the tail-call gain of Finding~3 no longer rests on three alignment settings: sampled over ten random function orders per engine it is about \ShufSsitGainPct\%, distinguishable from placement noise, and of the order of the \RRTailFifteenInstPct\% instruction saving.
+The limits are these.
+\begin{itemize}
+  \item \textbf{A different linker.} The builds are linked by \texttt{ld.lld} with one section per function, so their levels are not those of the standard builds, and no standard result is replaced.
+  \item \textbf{The two engines are not shuffled alike.} For default the handlers live inside one function, which the shuffle moves as a whole (it starts at \ShufEvalOffsetsDefault{} different offsets within a page in the ten builds) and cannot reorder; for tail-call every handler is placed anew. The wider spread of the tail-call builds is consistent with that.
+  \item \textbf{Function order only, by design.} Block order inside a function is untouched, and about \ShufAdjKeptMinPct\% of neighbouring function pairs stay neighbours, because object files that were not compiled with one section per function (the C library) move as blocks. Data is not held fixed: the padding between functions depends on their order, so the size of the code, and with it the addresses of the data sections behind it, differ between builds. That is the likely source of the instruction-count differences of at most \ShufInstMaxPct\%, on kernels whose paths depend on addresses.
+  \item \textbf{Ten orders per engine.} The interval is two standard errors from ten builds each; the permutation test does not depend on that approximation and agrees with it.
+  \item \textbf{Scope.} CPython 3.15, one compiler, one simulated core, eight kernels, no PGO. The 3.14 comparison, which Finding~3 reads as level, was not sampled this way and still rests on three alignment settings.
+\end{itemize}
+\setcounter{table}{\value{shufsavedtable}}\setcounter{figure}{\value{shufsavedfigure}}
+\endgroup

@@ -15,7 +15,7 @@ The primary outcome is an explanation of _why_ performance differs: branch behav
 
 ## Current status
 
-Simulation is complete for the scope that was run, and a draft of the final report exists; see the [project plan's status](docs/project-plan.md#status). The baseline hardware is in `configs/hardware/baseline.json`.
+Simulation is complete for the scope that was run, and a draft of the final report exists; see the [project plan's status](docs/project-plan.md#status). One side experiment was added on 2026-12-04, random function orders for the tail-call comparison; see [its reproduction steps](#random-function-orders-for-the-tail-call-comparison-added-2026-12-04). The baseline hardware is in `configs/hardware/baseline.json`.
 
 ## Quick start
 
@@ -160,6 +160,65 @@ How close to expect, from a rebuild of `3.11:default` in a second data root and 
 - **Unlike the 3.15 rebuilds above, instruction counts did not match exactly:** all eight differed, by at most 0.30% (`richards`). Cycles differed by a median of 0.50% and at most 1.54% (`fannkuch`). The eight-kernel ratios in the first two rows did not change at three decimals.
 - 3.11's instruction counts also change with the environment padding (`richards`: 2.0% at `r1`). The rebuild used a data root with a longer path, which is compiled into the binary; whether that explains the differences was not tested.
 
+### Random function orders for the tail-call comparison (added 2026-12-04)
+
+A labelled side experiment (decision D33, campaign G21): CPython 3.15 `default` and `tailcall`, each linked by `ld.lld` without shuffling and with ten link-time shuffle seeds, at the original baseline and with a 4096-entry store-set table. It asks whether the tail-call gain stands out from code-placement noise. The report's addendum (`report/addendum-shuffle.tex`) gives the result.
+
+It was run once, on 2026-12-04, in the lab's data root, with the campaign file, build recipes and scripts as they are in this repository. The two `-lld` references and seeds 1–3 were built on 2026-11-29 and reused; seeds 4–10 were built on 2026-12-04 with the same builder image. This was not a rerun from a fresh data root; "How close to expect" below says what a partial rebuild showed.
+
+1. Build the 22 binaries (1–2 minutes each with `JOBS=6`). `build_cpython.sh` deletes and rebuilds every build it is given, so in a data root that already holds some of them name only the missing ones:
+
+   ```sh
+   builds=(3.15:default-lld 3.15:tailcall-lld)
+   for n in 1 2 3 4 5 6 7 8 9 10; do builds+=("3.15:default-shuf$n" "3.15:tailcall-shuf$n"); done
+   JOBS=6 scripts/build_cpython.sh "${builds[@]}"
+   ```
+
+2. Run the static acceptance check. It needs `nm`, `objdump` and `readelf` (binutils) on the host and writes `$CS263_DATA/analysis/g21/static.json`:
+
+   ```sh
+   analysis/g20_checks.py --seeds 1-10 --out analysis/g21/static.json
+   ```
+
+   Expected: `all pass: True`. Every `default` build has 282 `jmp*` sites, 65,817 eval bytes and 12,671 functions; every `tailcall` build has 242 handlers, 65,293 bytes and 12,913 functions; the linker is `LLD 21.1.8`; about 1,275 adjacent function pairs are kept in each shuffled build.
+
+3. Run the campaign: 352 runs (22 builds × 8 kernels × 2 hardware points). It took 6 h 40 min with `--jobs 6` on the 16-core host while six other simulations ran.
+
+   ```sh
+   scripts/run_queue.py run    configs/experiments/l10-layout-shuffle-seeds-v1.json --jobs 6
+   scripts/run_queue.py status configs/experiments/l10-layout-shuffle-seeds-v1.json   # expected: accepted=352
+   ```
+
+   To run one pair of builds at a time, add `--only=-lld__` or `--only=-shuf1__`, and so on. Write it with `=`: the value starts with a dash, and `--only -shuf1__` is rejected.
+
+4. Print the result from this campaign alone (plain Python 3, no other campaign needed):
+
+   ```sh
+   analysis/shuffle_layouts.py
+   ```
+
+   `make report-docker` builds the addendum's tables and figure with the rest of the report. It needs every campaign of the report, and it refuses to build if the verdict differs from the one the addendum was written for.
+
+Expected output of step 4, as measured. Ratios are cycles of `tailcall` over cycles of `default`, geometric mean over the eight kernels and the ten random orders of each engine; below 1 means `tailcall` is faster.
+
+| Quantity | Original baseline | Store-set table 4096 |
+| --- | --- | --- |
+| `tailcall` / `default` | 0.973 | 0.980 |
+| Interval of two standard errors | 0.962 to 0.983 | 0.968 to 0.991 |
+| Exact permutation p (184,756 splits) | 4.3e-05 | 0.0017 |
+| Cross pairs: smallest to largest, share below 1 | 0.934 to 1.006, 97/100 | 0.935 to 1.023, 91/100 |
+| Standard deviation of one build's geomean, `default` / `tailcall` | 0.96% / 1.47% | 1.05% / 1.47% |
+| Unshuffled `-lld` pair | 0.979 | 0.984 |
+| Matched alignment pairs of the standard builds, for comparison | 0.961 to 0.983 | 0.974 to 0.990 |
+
+Gates, as measured: 352 accepted, 0 rejected; dispatch count within 6 of the `-lld` reference of the same engine (limit 10); instruction count within 0.012% of it; identical instruction counts at the two hardware points on 176 of 176 binary and kernel combinations. For example `default-lld` on nbody retires 41,107,393 instructions at both points, the count of the standard `default` build.
+
+How close to expect:
+
+- **Same binaries:** gem5 is deterministic, so rerunning the campaign on the same binaries should reproduce every counter, as the check of 2026-12-03 above found for the standard builds. That was not repeated for these builds.
+- **Rebuilt binaries:** four builds (`default-shuf1`, `tailcall-shuf1`, `default-shuf7`, `tailcall-shuf7`) were rebuilt in a second data root with a longer path and their 32 runs with the 4096-entry store-set table were repeated. A seed reproduces its function order exactly, for a build of 2026-11-29 and for one of 2026-12-04 alike. The executables are not byte-identical: every function moved by one constant, 1,344 bytes in the two `default` builds and 1,408 in the two `tailcall` builds, because `ld.lld` places read-only data, which holds the install path, before the code. That is a different placement, so the cycles do not reproduce run for run: the median absolute difference was 0.81% and the largest 4.1%; one build's eight-kernel geomean moved by 0.04% to 0.95%; the same-seed ratio went from 0.998 to 1.003 for seed 1 and from 0.996 to 1.008 for seed 7. Instruction counts were identical on 22 of the 32 runs and differed by at most 0.006% on the others; dispatch counts differed by at most 6.
+- **What to compare, then:** with rebuilt binaries, compare the estimate and its interval, not single builds or single seeds. A full rebuild is a new sample of ten placements per engine, and its estimate is expected to fall near the interval above; that was not tested with a full rerun. To reproduce single runs closely, build in a data root whose path has the same length as the lab's (`/home/dlu/cs263-data`, 20 characters); this was not tested either.
+
 ## Report
 
 `make report` builds `build/report/report.pdf` from saved runs. It needs Python 3.10+ and a TeX distribution with `latexmk`. `make report-docker` does the same inside a pinned TeX image, which `make report-image` builds once:
@@ -172,10 +231,10 @@ make report-docker CS263_DATA=/path/to/cs263-data   # data root is mounted read-
 `make report` does the following (`report-docker` runs steps 2 and 3 with the libraries already in its image):
 
 1. Creates `.venv/` with the pinned libraries in `analysis/requirements.txt` (matplotlib 3.10.9 and its dependencies).
-2. Runs `analysis/report_assets.py`. It reads the campaigns listed in `analysis/report_config.json`. Without `--draft` it refuses to build if a run of the baseline, sweep, JIT-off, layout-control, JIT-layout or CPython 3.11 campaigns is missing; the other side campaigns tolerate pending runs and count them in the run accounting. In every campaign it refuses to build if an accepted run has the wrong engine or fails its required checks; runs the simulator rejected are counted and listed. It then writes figures, LaTeX tables, and number macros to `build/report/generated/`.
+2. Runs `analysis/report_assets.py`. It reads the campaigns listed in `analysis/report_config.json`. Without `--draft` it refuses to build if a run of the baseline, sweep, JIT-off, layout-control, JIT-layout, CPython 3.11 or random function-order campaigns is missing; the other side campaigns tolerate pending runs and count them in the run accounting. In every campaign it refuses to build if an accepted run has the wrong engine or fails its required checks; runs the simulator rejected are counted and listed. It then writes figures, LaTeX tables, and number macros to `build/report/generated/`.
 3. Compiles `report/report.tex` with `latexmk`. The report types no measured values. Its tables, figures and most numbers come from the generated macros. The cycle ratios quoted in the main text come from `report/numbers-research.tex`, which copies figures from the research report of the analysis phase (v1.40, kept outside this repository and pinned there by its SHA-256).
 
-`report/report.tex` holds the main text, organised around the research question and four findings. `report/appendix-campaigns.tex` holds the campaign-by-campaign record, with its prose in `report/results-*.tex`.
+`report/report.tex` holds the main text, organised around the research question and four findings. `report/appendix-campaigns.tex` holds the campaign-by-campaign record, with its prose in `report/results-*.tex`. `report/addendum-shuffle.tex` holds the addendum on random function orders, added after the draft; its tables, figure and numbers are written by `analysis/shuffle_layouts.py`, which `analysis/report_assets.py` calls.
 
 `make report-check RESEARCH_REPORT=/path/to/report.md` checks every value in `report/numbers-research.tex` against the line of the research report it was copied from.
 

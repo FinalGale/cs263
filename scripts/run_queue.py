@@ -80,6 +80,8 @@ ENGINE_RUNTIME = {  # engine config -> (build variant, PYTHON_JIT)
     "default-nofp": ("default-nofp", "0"),
     "tailcall-nofp": ("tailcall-nofp", "0"),
 }
+# Random function orders, seeds 4-10 (D33; seeds 1-3 are listed above): l10-layout-shuffle-seeds-v1 only.
+ENGINE_RUNTIME.update({f"{_e}-shuf{_n}": (f"{_e}-shuf{_n}", "0") for _e in ("default", "tailcall") for _n in range(4, 11)})
 VARIANT_ENGINES = {"default": ["default"], "tailcall": ["tailcall"], "jit": ["jit-off", "jit-on"]}
 
 
