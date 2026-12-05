@@ -226,9 +226,8 @@ def add(g, *, cfg, raw, data, out, checks, draft, base, sweeps, put):
     by_pad = [geo([None if a is None or e is None else a["cycles"] / e["cycles"] for a, e in
                    ((base.get("baseline", "3.12", "default", b, r), eleven("baseline-v1", "baseline", b, r))
                     for b in benches_all)]) for r in reps]
-    if complete(by_pad):
-        put("CrossGeoMinEleven", f2(min(by_pad), ".3f"))
-        put("CrossGeoMaxEleven", f2(max(by_pad), ".3f"))
+    put("CrossGeoMinEleven", f2(min(by_pad) if complete(by_pad) else None, ".3f"))
+    put("CrossGeoMaxEleven", f2(max(by_pad) if complete(by_pad) else None, ".3f"))
     moves = []  # largest change of a kernel's instruction count with the environment padding
     for b in benches_all:
         n = [eleven("baseline-v1", "baseline", b, r) for r in reps]
