@@ -291,8 +291,8 @@ def add(g, *, cfg, raw, out, checks, draft, base, put):
                                 f"report/addendum-fetchwidth.tex was written for {json.dumps(expect)}")
 
     if spec.get("switch"):
-        add_switch(g, spec=spec, raw=raw, out=out, checks=checks, draft=draft, base=base, narrow=camp,
-                   cyc=cyc, read=read, put=put)
+        add_switch(g, spec=spec, raw=raw, out=out, checks=checks, draft=draft, base=base,
+                   cyc=cyc, read=read, primary=primary, put=put)
 
     # ---------------- tables
     tt = g.tex_escape
@@ -341,7 +341,7 @@ def add(g, *, cfg, raw, out, checks, draft, base, put):
              "cycles at fetch-8. on/off: cycles of JIT on / JIT off. * read kernel."))
 
 
-def add_switch(g, *, spec, raw, out, checks, draft, base, narrow, cyc, read, put):
+def add_switch(g, *, spec, raw, out, checks, draft, base, cyc, read, primary, put):
     """Switch dispatch beside the four configurations (D35). cyc holds their cycles."""
     sw = spec["switch"]
     eng = sw["engine"]
@@ -349,7 +349,6 @@ def add_switch(g, *, spec, raw, out, checks, draft, base, narrow, cyc, read, put
     refs = g.Campaign(raw, sw["reference"]["campaign"], checks, draft)
     pre, point, ver, width = spec["prefix"] + "Switch", spec["point"], spec["version"], spec["width"]
     benches = g.BENCHES
-    primary = "r0"
     engines = [e for _, e in ENGINES] + [eng]
     label = {**g.ELABEL, eng: "switch"}
     cyc = dict(cyc)
