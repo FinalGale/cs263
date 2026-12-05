@@ -15,7 +15,7 @@ The primary outcome is an explanation of _why_ performance differs: branch behav
 
 ## Current status
 
-Simulation is complete for the scope that was run, and a draft of the final report exists; see the [project plan's status](docs/project-plan.md#status). One side experiment was added on 2026-12-04, random function orders for the tail-call comparison; see [its reproduction steps](#random-function-orders-for-the-tail-call-comparison-added-2026-12-04). The baseline hardware is in `configs/hardware/baseline.json`.
+Simulation is complete for the scope that was run, and a draft of the final report exists; see the [project plan's status](docs/project-plan.md#status). One side experiment was added on 2026-12-04, random function orders for the tail-call comparison; see [its reproduction steps](#random-function-orders-for-the-tail-call-comparison-added-2026-12-04). Another is a [point with a 4-wide fetch stage](#4-wide-fetch-added-2026-12-04). The baseline hardware is in `configs/hardware/baseline.json`.
 
 ## Quick start
 
@@ -219,6 +219,63 @@ How close to expect:
 - **Rebuilt binaries:** four builds (`default-shuf1`, `tailcall-shuf1`, `default-shuf7`, `tailcall-shuf7`) were rebuilt in a second data root with a longer path and their 32 runs with the 4096-entry store-set table were repeated. A seed reproduces its function order exactly, for a build of 2026-11-29 and for one of 2026-12-04 alike. The executables are not byte-identical: every function moved by one constant, 1,344 bytes in the two `default` builds and 1,408 in the two `tailcall` builds, because `ld.lld` places read-only data, which holds the install path, before the code. That is a different placement, so the cycles do not reproduce run for run: the median absolute difference was 0.81% and the largest 4.1%; one build's eight-kernel geomean moved by 0.04% to 0.95%; the same-seed ratio went from 0.998 to 1.003 for seed 1 and from 0.996 to 1.008 for seed 7. Instruction counts were identical on 22 of the 32 runs and differed by at most 0.006% on the others; dispatch counts differed by at most 6.
 - **What to compare, then:** with rebuilt binaries, compare the estimate and its interval, not single builds or single seeds. A full rebuild is a new sample of ten placements per engine, and its estimate is expected to fall near the interval above; that was not tested with a full rerun. To reproduce single runs closely, build in a data root whose path has the same length as the lab's (`/home/dlu/cs263-data`, 20 characters); this was not tested either.
 
+### 4-wide fetch (added 2026-12-04)
+
+A labelled side experiment (decision D34, campaign G19): does the order of CPython 3.15's `default`, `tailcall`, JIT-off and JIT-on change when the core fetches 4 instructions per cycle instead of 8? Only `cpu.o3_params.fetchWidth` changes; the other pipeline widths stay 8. The report's second addendum (`report/addendum-fetchwidth.tex`) gives the result: no change of order that one placement per build can resolve, but smaller leads over `default`.
+
+It was run once, on 2026-12-04, in the lab's data root, with the existing 3.15 builds. It was not rerun from a fresh data root.
+
+1. Build the three variants (`jit` gives both JIT engines). `build_cpython.sh` deletes and rebuilds what it is given, so skip this in a data root that already has them:
+
+   ```sh
+   export CS263_DATA=/path/to/cs263-data
+   scripts/build_cpython.sh 3.15:default 3.15:tailcall 3.15:jit
+   ```
+
+2. The baseline point is repeat `r0` of the baseline campaign. In a data root without it:
+
+   ```sh
+   scripts/run_queue.py run configs/experiments/baseline.json --jobs 12 --only __3.15- --only __r0
+   ```
+
+3. Run the campaign (32 runs):
+
+   ```sh
+   scripts/run_queue.py run    configs/experiments/p9-fetchwidth-v1.json --jobs 12
+   scripts/run_queue.py status configs/experiments/p9-fetchwidth-v1.json   # expected: accepted=32
+   ```
+
+4. The post-hoc store-set reference uses the 3.15 `default` and `tailcall` runs at `ss-ssit4096` (and all four engines on `nbody`) from two existing campaigns:
+
+   ```sh
+   scripts/run_queue.py run configs/experiments/p11-storeset-v1.json --jobs 12 --only __3.15-
+   scripts/run_queue.py run configs/experiments/p11-storeset-rest-v1.json --jobs 12
+   ```
+
+`make report-docker` builds the addendum with the rest of the report, so it needs every campaign of the report. It refuses to build if a `fetch-4` run differs from its baseline run in any hardware field but `fetchWidth` or in instruction count, or if the orders differ from those the text was written for.
+
+Expected values, as measured. Speedups are cycles of `default` over cycles of the engine at the same fetch width (above 1 is faster), geometric means. "Three kernels" are `nbody`, `spectral_norm` and `fannkuch`, where fetch waits on the I-cache for under 15% of cycles at the baseline in both JIT modes.
+
+| Quantity | Eight kernels, fetch 8 | Eight kernels, fetch 4 | Three kernels, fetch 8 | Three kernels, fetch 4 |
+| --- | --- | --- | --- | --- |
+| `tailcall` speedup | 1.018 | 0.998 | 1.077 | 1.013 |
+| JIT off speedup | 1.017 | 1.014 | 1.088 | 1.035 |
+| JIT on speedup | 1.095 | 1.083 | 1.491 | 1.354 |
+| Cycles, JIT on / JIT off | 0.928 | 0.937 | 0.730 | 0.765 |
+
+| Cycles at fetch 4 over fetch 8 | `default` | `tailcall` | JIT off | JIT on |
+| --- | --- | --- | --- | --- |
+| Eight kernels | 1.310 | 1.336 | 1.313 | 1.325 |
+| Three kernels | 1.381 | 1.469 | 1.451 | 1.521 |
+
+With the 4096-entry store-set table at fetch 8, `tailcall`'s speedup is 1.032 on the three kernels and 1.011 on all eight.
+
+Gates, as measured: 32 accepted, 0 rejected; every run retires exactly the instruction count of its `baseline-v1` `r0` run (for example 41,107,393 for `default` on `nbody`); at most 4 instructions fetched in any cycle.
+
+Measured on 2026-12-04 on the 16-core host with no other simulations: one pilot run in under 4 min, then 31 runs in 22 min at `--jobs 12`; median 6.8 host minutes a run, range 3.4 to 10.2.
+
+How close to expect: the same binaries and image should reproduce every counter, as the check of 2026-12-03 found for other campaigns; that was not repeated for this one. With rebuilt 3.15 binaries that check found identical instruction counts and cycles within 0.63% on the campaigns it reran; fetch-4 was not among them.
+
 ## Report
 
 `make report` builds `build/report/report.pdf` from saved runs. It needs Python 3.10+ and a TeX distribution with `latexmk`. `make report-docker` does the same inside a pinned TeX image, which `make report-image` builds once:
@@ -231,10 +288,10 @@ make report-docker CS263_DATA=/path/to/cs263-data   # data root is mounted read-
 `make report` does the following (`report-docker` runs steps 2 and 3 with the libraries already in its image):
 
 1. Creates `.venv/` with the pinned libraries in `analysis/requirements.txt` (matplotlib 3.10.9 and its dependencies).
-2. Runs `analysis/report_assets.py`. It reads the campaigns listed in `analysis/report_config.json`. Without `--draft` it refuses to build if a run of the baseline, sweep, JIT-off, layout-control, JIT-layout, CPython 3.11 or random function-order campaigns is missing; the other side campaigns tolerate pending runs and count them in the run accounting. In every campaign it refuses to build if an accepted run has the wrong engine or fails its required checks; runs the simulator rejected are counted and listed. It then writes figures, LaTeX tables, and number macros to `build/report/generated/`.
+2. Runs `analysis/report_assets.py`. It reads the campaigns listed in `analysis/report_config.json`. Without `--draft` it refuses to build if a run of the baseline, sweep, JIT-off, layout-control, JIT-layout, CPython 3.11, random function-order or fetch-width campaigns is missing; the other side campaigns tolerate pending runs and count them in the run accounting. In every campaign it refuses to build if an accepted run has the wrong engine or fails its required checks; runs the simulator rejected are counted and listed. It then writes figures, LaTeX tables, and number macros to `build/report/generated/`.
 3. Compiles `report/report.tex` with `latexmk`. The report types no measured values. Its tables, figures and most numbers come from the generated macros. The cycle ratios quoted in the main text come from `report/numbers-research.tex`, which copies figures from the research report of the analysis phase (v1.40, kept outside this repository and pinned there by its SHA-256).
 
-`report/report.tex` holds the main text, organised around the research question and four findings. `report/appendix-campaigns.tex` holds the campaign-by-campaign record, with its prose in `report/results-*.tex`. `report/addendum-shuffle.tex` holds the addendum on random function orders, added after the draft; its tables, figure and numbers are written by `analysis/shuffle_layouts.py`, which `analysis/report_assets.py` calls.
+`report/report.tex` holds the main text, organised around the research question and four findings. `report/appendix-campaigns.tex` holds the campaign-by-campaign record, with its prose in `report/results-*.tex`. `report/addendum-shuffle.tex` holds the addendum on random function orders, added after the draft; its tables, figure and numbers are written by `analysis/shuffle_layouts.py`, which `analysis/report_assets.py` calls. `report/addendum-fetchwidth.tex` holds the second addendum, on a 4-wide fetch stage; its tables and numbers are written by `analysis/report_fetchwidth.py`.
 
 `make report-check RESEARCH_REPORT=/path/to/report.md` checks every value in `report/numbers-research.tex` against the line of the research report it was copied from.
 

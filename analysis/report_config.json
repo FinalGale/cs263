@@ -1172,6 +1172,26 @@
       "p13-l1i-assoc-v1-py311"
     ]
   },
+  "fetch_width": {
+    "note": "G19 (D34): fetchWidth 4, run after the draft; analysis/report_fetchwidth.py. 'read_kernels' are the campaign's reading set (fetch waits on the I-cache under 'icache_wait_limit' of cycles at the baseline in jit-off and jit-on; checked against the data). Margins are D34's, fixed before the runs. 'expect' is what report/addendum-fetchwidth.tex was written for; the generator refuses to build if the data give another.",
+    "campaign": "p9-fetchwidth-v1",
+    "prefix": "Fetch",
+    "point": "fetch-4",
+    "version": "3.15",
+    "width": 4,
+    "read_kernels": ["nbody", "spectral_norm", "fannkuch"],
+    "icache_wait_limit": 0.15,
+    "margin_geomean": 0.02,
+    "margin_kernel": 0.05,
+    "store_set_ref": {"point": "ss-ssit4096", "campaigns": ["p11-storeset-v1", "p11-storeset-rest-v1"]},
+    "expect": {
+      "All": {"base": ["jit-on", "tailcall", "jit-off", "default"], "narrow": ["jit-on", "jit-off", "default", "tailcall"], "engine_swaps": []},
+      "Read": {"base": ["jit-on", "jit-off", "tailcall", "default"], "narrow": ["jit-on", "jit-off", "tailcall", "default"], "engine_swaps": []},
+      "Other": {"base": ["default", "tailcall", "jit-off", "jit-on"], "narrow": ["jit-off", "default", "tailcall", "jit-on"], "engine_swaps": []},
+      "kernels_engine_swapped": [],
+      "h32": "confirmed"
+    }
+  },
   "layout_shuffle": {
     "note": "G21 (D33): random function orders for the tail-call comparison; analysis/shuffle_layouts.py. 'std' names the runs of the standard GNU ld builds at each point and 'align' the campaign with the -falign-functions rebuilds there (the matched pairs under test). 'expect_verdict' is the verdict report/addendum-shuffle.tex was written for; the generator refuses to build if the data give another.",
     "campaign": "l10-layout-shuffle-seeds-v1",

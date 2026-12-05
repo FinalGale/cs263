@@ -569,3 +569,16 @@ The captain decided that the research agent chooses the next sweeps and that the
 
 - **Found in review of the pull request:** the addendum's sentence "a kernel's cycles range ... by up to 14.9%" printed the tail-call maximum, while it reads as the bound over both engines. The number was right (default's largest range is 11.4%), but nothing tied the sentence to the larger of the two.
 - **Fixed:** `analysis/shuffle_layouts.py` writes one more macro per hardware point, the largest per-kernel range over both engines (`ShufBaseSpreadMax` 14.9, `ShufSsitSpreadMax` 11.5), and the sentence uses it and says "for either engine". No printed number changed: the generated files differ from the previous build only by the two new macro lines; `make report-check`: 156 macros, 0 problems.
+
+## 2026-12-05 04:30Z — G19: the engines with a 4-wide fetch (D34)
+
+(2026-12-04 local time.)
+
+- **Why:** the project owner asked for the fetch-width point, the last side entry of the study that was never run: does a narrower front end change the ranking?
+- **Before running:** built the report at the unchanged commit as a reference; wrote and committed the reading rule (D34), with the research report's registered prediction H32.
+- **Runs:** `p9-fetchwidth-v1` as defined, canonical data root, hash gate on. One pilot first (03:40Z) to check that `fetchWidth=4` reached `config.ini`, was the only hardware difference from the baseline run and left the instruction count unchanged; then 31 runs at `--jobs 12` (03:44Z to 04:06Z) on an otherwise idle host. 32/32 accepted, no retries; median 6.8 host minutes.
+- **Result:** no change of order that counts under D34; `jit-on` stays first over eight kernels. The leads over `default` shrink on the three read kernels. H32 confirmed (+3.5 points).
+- **Not expected:** the narrow fetch makes `nbody`'s memory-order violations in `default` fall from 173,585 to 24, so the store-set artifact of Finding 3 mostly disappears at width 4 and the two widths are not a clean comparison on that kernel. Checked against the existing 4096-entry store-set runs; reported as a post-hoc reference.
+- **Setbacks (report only):** the first version of the addendum renumbered every appendix table as W*n*, because the number format was changed outside a TeX group; found by comparing the PDF text with the reference build, fixed with `\begingroup`/`\endgroup`. A first draft also said `nbody`'s JIT-on lead was not the artifact; the numbers show it is partly (1.799 against 1.610), and the sentence was corrected.
+- **Not done:** `default-switch` at fetch 4 (not in the campaign); a rerun from a fresh data root; layout controls at width 4.
+
