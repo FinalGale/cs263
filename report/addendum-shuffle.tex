@@ -102,7 +102,7 @@ Tail-call is ahead in every one of the \ShufSsitCrossN{} combinations on \ShufSs
 A per-kernel sign taken from one pair of builds is therefore still not a property of the design, as Section~\ref{sec:f-layout} concluded.
 
 \paragraph{The placement band, sampled.}
-Across the ten random orders a kernel's cycles range by a median of \ShufBaseSpreadDefaultMedian\% for default and \ShufBaseSpreadTailCallMedian\% for tail-call on the baseline, and by up to \ShufBaseSpreadTailCallMax\% (Table~\ref{tab:shufflebase}).
+Across the ten random orders a kernel's cycles range by a median of \ShufBaseSpreadDefaultMedian\% for default and \ShufBaseSpreadTailCallMedian\% for tail-call on the baseline, and by up to \ShufBaseSpreadMax\% for either engine (Table~\ref{tab:shufflebase}).
 A range grows with the number of layouts, so it is not comparable with the three alignment settings of Table~\ref{tab:layout} as it stands.
 Averaged over every choice of three of the ten orders the medians are \ShufBaseTripleDefaultMedian\% and \ShufBaseTripleTailCallMedian\%, against \LayCtlDefaultSpreadMedian\% and \LayCtlTailCallSpreadMedian\% for the three alignment settings; with the larger store-set table they are \ShufSsitTripleDefaultMedian\% and \ShufSsitTripleTailCallMedian\%, against \LaySsitDefaultSpreadMedian\% and \LaySsitTailCallSpreadMedian\%.
 On the baseline random function orders give a band of the size that alignment gave; with the larger table they give a narrower one.

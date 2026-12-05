@@ -300,6 +300,8 @@ def report(ls, camp, campaign_named, data, out, put, h, draft):
             put(f"{pk}Spread{ek}Min", f"{min(spreads[eng]):.1f}")
             put(f"{pk}Triple{ek}Median", f"{median(triples[eng]):.1f}")
             put(f"{pk}KernelSd{ek}Median", f"{median(sds[eng]):.1f}")
+        # the largest per-kernel range over both engines: the bound the text states for "a kernel"
+        put(f"{pk}SpreadMax", f"{max(max(spreads[eng]) for _, eng in ENGINES):.1f}")
         h.write(out, f"tab-shuffle-{point['key'].lower()}.tex", table2(
             "@{}lrrrrrrrrr@{}",
             [r" & \multicolumn{2}{c}{range (\%)} & \multicolumn{2}{c}{s.d.\ (\%)} & instr. & \multicolumn{4}{c}{tail-call / default cycles} \\",

@@ -564,3 +564,8 @@ The captain decided that the research agent chooses the next sweeps and that the
 
 - **Why:** the CPython 3.11 addition (D32) merged first; both tasks added to the same places (README reproduction section, report summary and "Not done" list, `analysis/report_config.json`, the decisions, this journal). Every conflict was resolved by keeping both additions.
 - **Checked again on the rebased branch:** report built at the merged main and at the rebased branch. All 9,194 macros of main and its 91 other generated files are byte-identical; the branch adds 158 `Shuf` macros, four tables and one figure. In the PDF text the differences from main are the addendum, the pointer sentences to it, the control-table row and decision list, "never run" → "not run for this draft" in Finding 4, and page numbers. `make report-check`: 156 macros, 0 problems. The earlier counts in this journal (9,043 macros) are from the same comparison before the rebase.
+
+## 2026-12-05 00:50Z — G21 addendum: the "up to" bound now comes from both engines
+
+- **Found in review of the pull request:** the addendum's sentence "a kernel's cycles range ... by up to 14.9%" printed the tail-call maximum, while it reads as the bound over both engines. The number was right (default's largest range is 11.4%), but nothing tied the sentence to the larger of the two.
+- **Fixed:** `analysis/shuffle_layouts.py` writes one more macro per hardware point, the largest per-kernel range over both engines (`ShufBaseSpreadMax` 14.9, `ShufSsitSpreadMax` 11.5), and the sentence uses it and says "for either engine". No printed number changed: the generated files differ from the previous build only by the two new macro lines; `make report-check`: 156 macros, 0 problems.
