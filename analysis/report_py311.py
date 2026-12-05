@@ -212,15 +212,13 @@ def add(g, *, cfg, raw, data, out, checks, draft, base, sweeps, put):
              "the baseline, same release and kernels."))
     put("PointsEleven", str(len(points)))
     eight = [x for x in point_speed if x[2] == len(benches_all)]
-    if eight:
-        put("PointsAllKernelsEleven", str(len(eight)))
-        put("PointSpeedAllMinEleven", f2(min(eight)[0], ".3f"))
-        put("PointSpeedAllMaxEleven", f2(max(eight)[0], ".3f"))
-    if gaps:
-        top = max(gaps)
-        put("SensGapMaxWhatEleven", tt(top[1]))
-        put("SensGapMaxEleven", f2(top[2], ".3f"))
-        put("SensGapMaxTwelveEleven", f2(top[3], ".3f"))
+    put("PointsAllKernelsEleven", str(len(eight)) if eight else f2(None))
+    put("PointSpeedAllMinEleven", f2(min(eight)[0] if eight else None, ".3f"))
+    put("PointSpeedAllMaxEleven", f2(max(eight)[0] if eight else None, ".3f"))
+    top = max(gaps) if gaps else None
+    put("SensGapMaxWhatEleven", tt(top[1]) if top else f2(None))
+    put("SensGapMaxEleven", f2(top[2] if top else None, ".3f"))
+    put("SensGapMaxTwelveEleven", f2(top[3] if top else None, ".3f"))
 
     # ---------------- layout spread of the 3.11 build (kept apart from the study's figures)
     by_pad = [geo([None if a is None or e is None else a["cycles"] / e["cycles"] for a, e in
@@ -233,11 +231,10 @@ def add(g, *, cfg, raw, data, out, checks, draft, base, sweeps, put):
         n = [eleven("baseline-v1", "baseline", b, r) for r in reps]
         if complete(n):
             moves.append((max(abs(x["insts"] / n[0]["insts"] - 1) for x in n) * 100, b))
-    if moves:
-        top = max(moves)
-        put("PadInstsMaxPctEleven", f"{top[0]:.1f}")
-        put("PadInstsMaxWhatEleven", tt(top[1]))
-        put("PadInstsOtherMaxPctEleven", f2(sorted(moves)[-2][0] if len(moves) > 1 else None))
+    top = max(moves) if moves else None
+    put("PadInstsMaxPctEleven", f2(top[0] if top else None, ".1f"))
+    put("PadInstsMaxWhatEleven", tt(top[1]) if top else f2(None))
+    put("PadInstsOtherMaxPctEleven", f2(sorted(moves)[-2][0] if len(moves) > 1 else None))
     spreads = []
     for b in benches_all:
         cyc = [eleven("baseline-v1", "baseline", b, r) for r in reps]
@@ -245,11 +242,10 @@ def add(g, *, cfg, raw, data, out, checks, draft, base, sweeps, put):
             cs = [c["cycles"] for c in cyc]
             spreads.append(((max(cs) - min(cs)) / cs[0] * 100, b))
     spreads.sort()
-    if spreads:
-        n = len(spreads)
-        put("LayoutSpreadMedianPctEleven", f"{(spreads[(n - 1) // 2][0] + spreads[n // 2][0]) / 2:.2f}")
-        put("LayoutSpreadMaxPctEleven", f"{spreads[-1][0]:.2f}")
-        put("LayoutSpreadMaxWhatEleven", tt(spreads[-1][1]))
+    n = len(spreads)
+    put("LayoutSpreadMedianPctEleven", f2((spreads[(n - 1) // 2][0] + spreads[n // 2][0]) / 2 if n else None))
+    put("LayoutSpreadMaxPctEleven", f2(spreads[-1][0] if n else None))
+    put("LayoutSpreadMaxWhatEleven", tt(spreads[-1][1]) if n else f2(None))
 
     # ---------------- run accounting
     cs = list(camps.values())
