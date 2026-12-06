@@ -9,6 +9,7 @@ The primary outcome is an explanation of _why_ performance differs: branch behav
 - [Project plan](docs/project-plan.md): milestones and deliverables.
 - [Experiment design](docs/experiment-design.md): comparisons, controls, measurements, and feasibility gates.
 - [Decision log](docs/decisions.md): choices that still need evidence or a team decision.
+- [Methodology and infrastructure guide](docs/methodology.md): how the pipeline fits together, how to run and extend it, and the methodological pitfalls (for new students and instructors).
 - [Final report draft](report/report.tex): build with `make report` (see [Report](#report)).
 - [Agent instructions](AGENTS.md): rules for reproducible work in this repository.
 - [Repository skills](.agents/skills/): focused workflows for CPython builds, gem5 runs, result analysis, debugging, and verification.
