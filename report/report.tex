@@ -78,6 +78,8 @@ Ratios below are cycles of one configuration over cycles of another, so a value 
   \item \textbf{Code placement alone moves a kernel's cycles by \RRPlaceMedian\%}, so a claim about two different builds needs a layout control (Section~\ref{sec:f-layout}).
 \end{enumerate}
 
+Every result is for one simulated core. Section~\ref{sec:scope} separates what the study says about CPython's engines (instruction and dispatch counts, the mechanisms) from what depends on the simulated microarchitecture (the sizes, and gem5-specific artifacts), and Section~\ref{sec:extrapolation} states what can and cannot be carried to real hardware.
+
 On the last day of simulation an edit to the benchmark harness changed the workload of several campaigns. It was found, the canonical workload was restored and put behind a hash check, and the affected campaigns were rerun as labelled second versions; nothing was deleted (Section~\ref{sec:drift}).
 Three planned side experiments were not run during the study (Section~\ref{sec:notdone}); one of them, CPython~3.11, was measured afterwards as an addition (Section~\ref{sec:py311}).
 Another, random function orders for the tail-call comparison, was run after this draft and is reported as an addendum (Section~\ref{sec:shuffle}).
@@ -703,6 +705,103 @@ Sizing the kernels needed two corrections: the argument first taken as the \text
   \item Know what each counter counts before leaning on it.
   \item Write the prediction, its threshold and its aggregation before the run. The predictions written that way are the only ones whose outcome could not be argued into agreement afterwards.
 \end{enumerate}
+
+\section{Which conclusions are about CPython and which are about the simulated core}
+\label{sec:scope}
+
+Every number in this report comes from one simulated machine, so each conclusion has to be read with the question: would it change if the engine were the same and the core were different, or if the core were the same and the engine were different?
+The study was built to answer exactly that question for the hardware structures it varied (Section~\ref{sec:approach}), but it could not vary everything.
+Table~\ref{tab:scope} sorts the findings by what they depend on; the paragraphs after it give the reasons.
+
+\begin{table}[H]
+\centering\small
+\begin{tabular}{@{}p{0.30\textwidth}p{0.34\textwidth}p{0.28\textwidth}@{}}
+\toprule
+Conclusion & What it rests on & Status \\
+\midrule
+\multicolumn{3}{@{}l}{\emph{About the engines: independent of the simulated hardware}} \\
+The JIT removes \RRDispatchRemoved\% of bytecode dispatches, and 3.15's JIT saves \RRInstSavingFifteen\% of instructions against about \RRInstSavingOlder\% for 3.13 and 3.14 &
+Instruction and dispatch counts, which are the same at every hardware point (Section~\ref{sec:setup}) &
+Property of the engine and build; exact for these kernels and binaries \\
+Tail-call retires \RRTailFifteenInstPct\% fewer instructions than default in 3.15; clang~21.1.8 replicates dispatch, clang~19 merges it (Section~\ref{sec:setup}) &
+Instruction counts and the static count of dispatch sites &
+Property of the compiler and source; does not depend on the core \\
+\midrule
+\multicolumn{3}{@{}l}{\emph{About the engine and the core together: the outcome is set by the interaction}} \\
+Whether the JIT pays off (Finding~1) &
+The JIT's code needs more instruction cache than the interpreter's and its dispatches need less indirect prediction; the sign follows the core (Table~\ref{tab:corners}) &
+Mechanism is engine-side; the size and sign are core-side \\
+What one shared dispatch jump costs (Finding~2) &
+The same dispatches, run through one jump or many, at four indirect predictors (Table~\ref{tab:dispatch}) &
+A cost per structure, measured against this core's predictors \\
+\midrule
+\multicolumn{3}{@{}l}{\emph{About the simulated core or the method, not about CPython}} \\
+The size of the tail-call advantage (Finding~3): between nothing and about \RRTailWorthMax\% &
+One compiler, no PGO in the standard builds, one placement per build, this core's 1024- and 4096-entry store-set tables &
+A statement about this setup; the artifact is gem5's \\
+The placement band (Finding~4) &
+Function-alignment rebuilds on this front end &
+A method result; its size is core-dependent \\
+\bottomrule
+\end{tabular}
+\caption{What each conclusion depends on.}
+\label{tab:scope}
+\end{table}
+
+\paragraph{Conclusions about the engines.}
+Counts of instructions and dispatches do not change with the simulated hardware: for one binary and kernel the retired-instruction count is identical at every hardware point (Section~\ref{sec:setup}), and the report uses that as a fingerprint of the workload.
+So the instruction savings of the JIT and of the tail-call interpreter, the share of dispatches the JIT removes, and the dispatch structure of each compiler's output are statements about CPython and the build, and they would be the same on any core that ran these binaries.
+The same holds for the observation that instruction count does not predict speed (Section~\ref{sec:base-main}): the counts are the engines', the cycles are the combination.
+What is also about the engines is the \emph{direction} of each mechanism: JIT code has a larger instruction footprint than the interpreter it replaces, and the interpreter's bytecode dispatch is an indirect jump the JIT mostly removes.
+
+\paragraph{Conclusions about the engines on a core.}
+Cycles are not a property of an engine.
+Finding~1 is the plainest case: the same executable with the JIT off and on goes from slower to faster than its control as the instruction cache and the indirect predictor change (Table~\ref{tab:corners}), and the study shows that the two effects multiply.
+What the study establishes is the mechanism and the \emph{shape} of the dependence: a bigger instruction cache favours the JIT, a better indirect predictor favours the interpreter.
+It does not establish the size at any real processor.
+The 3.13 and 3.14 JITs are slower than their own control at some corners and the 3.15 JIT is not, but the releases also differ in thresholds, stencil compilers and trace coverage (Section~\ref{sec:limits}), so that order is not attributed to engine design.
+Finding~2 is likewise a statement about a structure, one shared indirect jump, and about how much a predictor hides it; the cost quoted for each predictor is the cost against that predictor.
+
+\paragraph{Conclusions about the simulated core and the method.}
+Some results say more about gem5's O3 model than about CPython.
+The 1024-entry store-set table gave the tail-call build an edge on \texttt{nbody} of about \RRNbodyArtifactPct\% that disappears with a 4096-entry table (Section~\ref{sec:f-tailcall}); this is a collision between two instructions in a simulator table, and it says nothing about CPython's handlers on a real memory-dependence predictor.
+The baseline core is gem5's default and has no instruction prefetcher, so the size of the instruction-cache effect on the JIT, and the part a prefetcher recovers, are properties of that configuration (Section~\ref{sec:f-jit}).
+The small default indirect predictor is the reason the shared-jump cost and the interpreter's gain from ITTAGE are as large as they are.
+The tail-call result \RRTailWorthMax\% is a bound for this compiler, this core and one placement per build (with ten random function orders added for 3.15 in Section~\ref{sec:shuffle}), and the placement band of Finding~4 is measured on this front end.
+The study's own checks reflect this: the store-set artifact, the placement band and the workload drift were found only because the comparison was repeated, and each is a reason to read a single simulated ratio with care.
+
+\paragraph{Where a conclusion is on the line between the two.}
+Three results are easy to put on the wrong side.
+(i) \emph{The tail-call interpreter is worth little.} Its instruction saving belongs to the engine; the cycle result is for this core, this compiler and no PGO, and the corrected published figure of \RRTailReportedCorrected\% was measured with PGO on real hardware (Section~\ref{sec:f-tailcall}), so the two numbers are not in conflict.
+(ii) \emph{The JIT is ahead of its control only with a strong predictor and a large cache.} This is an interaction claim; whether a given real processor sits at that corner is not something this study measured.
+(iii) \emph{A different dispatch structure looks faster.} The mechanism is general, but its size is set by the predictor and, per Finding~4, a single pair of builds cannot resolve differences under about \RRClaimGeoPoints{} points.
+
+\section{Extrapolating to real hardware: implications and limits}
+\label{sec:extrapolation}
+
+The baseline core is gem5's default out-of-order configuration, one core in syscall-emulation mode, not a model of a real processor (Section~\ref{sec:setup}).
+The results should therefore be used for what they can support: a direction, a mechanism, and a size that is conditional on the hardware point.
+
+\paragraph{What carries over, with care.}
+\begin{itemize}
+  \item \textbf{The structure of the answer.} On any core the JIT's payoff depends on how well the instruction cache holds the JIT's code and how well the indirect predictor handles the interpreter's dispatch, and the two effects combined by their product here (within about \RRProductWithin{} points). A benchmark on one machine measures one corner of that table.
+  \item \textbf{A warning for published comparisons.} A speedup between two builds can come from the compiler's dispatch structure meeting the machine's indirect predictor (Finding~2), from code placement (Finding~4) or from a micro-architectural table (Finding~3). The study reproduced these in simulation; it did not show that any published number was one of them.
+  \item \textbf{The methodology.} A within-executable control, matched layout pairs, an instruction-count fingerprint of the workload and counterfactual hardware points apply on any platform, real or simulated.
+\end{itemize}
+
+\paragraph{What does not carry over.}
+\begin{itemize}
+  \item \textbf{Absolute sizes.} A real processor has its own indirect predictor, instruction cache, BTB and memory-dependence predictor. The values quoted at the four corners (Table~\ref{tab:corners}) are for the small default predictor, ITTAGE, and 32 or 128~KiB of L1I in gem5; they are not predictions for a particular CPU, and ITTAGE as implemented in gem5 is not a model of a vendor's predictor.
+  \item \textbf{The net sign of two opposite errors.} The baseline's small indirect predictor overstates the JIT's relative gain from the indirect side and the missing instruction prefetcher understates its relative gain from the cache side (Section~\ref{sec:limits}). The two errors act in opposite directions and their net effect on the 3.15 result was not measured.
+  \item \textbf{Memory-system effects.} The kernels are small, with data that fits in L2; in syscall emulation TLB misses are filled for free and there is no operating system, so TLB, page-fault and kernel costs, and the shared-cache and memory interference of a loaded machine, are outside the measurement.
+  \item \textbf{Other front ends.} Every run is one core with the fetch width of Section~\ref{sec:fetchwidth} at 8 or 4. A 4-wide fetch changed the sizes of the leads and not their order for 3.15, which supports the order as a result of these two fetch widths and does not extend it to a different front-end design.
+  \item \textbf{Builds and workloads.} One compiler (with a clang-19 control), no PGO or LTO in the standard builds, no layout controls for the PGO or the 3.13 and 3.14 JIT builds, and eight kernels of a few million measured instructions each. The PGO controls leave the JIT result and the hardware sensitivities unchanged to within \RRPgoWithin{} points, which is evidence of robustness on this simulator and not a statement about release builds.
+  \item \textbf{Simulator artifacts.} The store-set artifact shows that a single table can move one kernel by about \RRNbodyArtifactPct\%. Other such tables may exist that the study did not look at; the study checked those it varied.
+\end{itemize}
+
+\paragraph{How to read the numbers.}
+Quote a ratio together with its hardware point and the placement band of Finding~4; treat a difference that survives the layout controls and a hardware change (the JIT's two effects, the shared-jump cost at the weak end) as a result about CPython on cores of that kind; and treat any claim that rests on one placement, one table size or one gem5 default as a hypothesis for a real machine to confirm.
+The most direct test is the one this study did not attempt: the same four corners on real processors with known predictor and cache sizes, using the same within-executable JIT control (Section~\ref{sec:notdone}).
 
 \section{Limits}
 \label{sec:limits}
