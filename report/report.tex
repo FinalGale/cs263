@@ -729,8 +729,8 @@ Property of the compiler and source; does not depend on the core \\
 \midrule
 \multicolumn{3}{@{}l}{\emph{About the engine and the core together: the outcome is set by the interaction}} \\
 Whether the JIT pays off (Finding~1) &
-The JIT's code needs more instruction cache than the interpreter's and its dispatches need less indirect prediction; the sign follows the core (Table~\ref{tab:corners}) &
-Mechanism is engine-side; the size and sign are core-side \\
+The JIT's code needs more instruction cache than the interpreter's and its dispatches need less indirect prediction; the size of the gap, and for 3.14 its sign, follow the core (Table~\ref{tab:corners}) &
+Mechanism is engine-side; the size, and for 3.14 the sign, are core-side \\
 What one shared dispatch jump costs (Finding~2) &
 The same dispatches, run through one jump or many, at four indirect predictors (Table~\ref{tab:dispatch}) &
 A cost per structure, measured against this core's predictors \\
@@ -756,10 +756,10 @@ What is also about the engines is the \emph{direction} of each mechanism: JIT co
 
 \paragraph{Conclusions about the engines on a core.}
 Cycles are not a property of an engine.
-Finding~1 is the plainest case: the same executable with the JIT off and on goes from slower to faster than its control as the instruction cache and the indirect predictor change (Table~\ref{tab:corners}), and the study shows that the two effects multiply.
+Finding~1 is the plainest case: as the instruction cache and the indirect predictor change, the 3.14 JIT goes from slower to faster than its own control, the 3.15 JIT goes from level to well ahead, and the 3.13 JIT's deficit grows and shrinks (Table~\ref{tab:corners}); the study shows that the two effects multiply.
 What the study establishes is the mechanism and the \emph{shape} of the dependence: a bigger instruction cache favours the JIT, a better indirect predictor favours the interpreter.
 It does not establish the size at any real processor.
-The 3.13 and 3.14 JITs are slower than their own control at some corners and the 3.15 JIT is not, but the releases also differ in thresholds, stencil compilers and trace coverage (Section~\ref{sec:limits}), so that order is not attributed to engine design.
+The 3.13 JIT is slower than its own control at every corner, the 3.14 JIT at all but one, and the 3.15 JIT at none, but the releases also differ in thresholds, stencil compilers and trace coverage (Section~\ref{sec:limits}), so that order is not attributed to engine design.
 Finding~2 is likewise a statement about a structure, one shared indirect jump, and about how much a predictor hides it; the cost quoted for each predictor is the cost against that predictor.
 
 \paragraph{Conclusions about the simulated core and the method.}
@@ -773,7 +773,7 @@ The study's own checks reflect this: the store-set artifact, the placement band 
 \paragraph{Where a conclusion is on the line between the two.}
 Three results are easy to put on the wrong side.
 (i) \emph{The tail-call interpreter is worth little.} Its instruction saving belongs to the engine; the cycle result is for this core, this compiler and no PGO, and the corrected published figure of \RRTailReportedCorrected\% was measured with PGO on real hardware (Section~\ref{sec:f-tailcall}), so the two numbers are not in conflict.
-(ii) \emph{The JIT is ahead of its control only with a strong predictor and a large cache.} This is an interaction claim; whether a given real processor sits at that corner is not something this study measured.
+(ii) \emph{Whether the JIT is ahead of its control depends on the corner and the release.} The 3.15 JIT is ahead at every corner except a strong predictor with a small cache, where it is level; the 3.14 JIT is ahead only with the weak predictor and the large cache; the 3.13 JIT is behind at all four. This is an interaction claim; which corner a given real processor resembles is not something this study measured.
 (iii) \emph{A different dispatch structure looks faster.} The mechanism is general, but its size is set by the predictor and, per Finding~4, a single pair of builds cannot resolve differences under about \RRClaimGeoPoints{} points.
 
 \section{Extrapolating to real hardware: implications and limits}
